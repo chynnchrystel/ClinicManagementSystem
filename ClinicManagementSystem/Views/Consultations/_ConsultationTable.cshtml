@@ -1,0 +1,37 @@
+@model ConsultationListViewModel
+<div class="table-responsive">
+    <table class="table table-app">
+        <thead><tr><th>#</th><th>Date</th><th>Patient</th>@if (!Model.IsDoctor) { <th>Doctor</th> }<th>Diagnosis</th><th>Follow-up</th><th>Status</th><th>Released</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.Records)
+            {
+                <tr>
+                    <td class="text-muted">#@c.ConsultationId</td>
+                    <td class="text-nowrap">@c.ConsultationDate.ToString("MMM d, yyyy")</td>
+                    <td><a asp-controller="Consultations" asp-action="History" asp-route-patientId="@c.PatientId" class="fw-semibold text-body">@c.Patient!.FullName</a></td>
+                    @if (!Model.IsDoctor) { <td>@c.Doctor!.FullName</td> }
+                    <td class="small" style="max-width:260px">@c.Diagnosis</td>
+                    <td class="small">@(c.FollowUpDate?.ToString("MMM d, yyyy") ?? "—")</td>
+                    <td><span class="badge rounded-pill @(c.Status == ConsultationStatus.Finalized ? "badge-soft-success" : "badge-soft-warning")">@c.Status</span></td>
+                    <td>@if (c.IsReleasedToPatient) { <i class="bi bi-eye text-teal" title="Summary released to patient"></i> } else { <i class="bi bi-eye-slash text-muted" title="Not released"></i> }</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-controller="Consultations" asp-action="Details" asp-route-id="@c.ConsultationId" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a>
+                        @if (Model.IsDoctor)
+                        {
+                            <a asp-controller="Consultations" asp-action="Edit" asp-route-id="@c.ConsultationId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!Model.Records.Any())
+            {
+                <tr><td colspan="9"><div class="empty-state"><div class="empty-icon"><i class="bi bi-journal-x"></i></div><div>No consultation records found.</div></div></td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="px-3 pb-3">
+    <partial name="_Pagination" model='new PagerModel(Model.Records.PageIndex, Model.Records.TotalPages, Model.Records.TotalCount,
+        Model.Records.FirstItemIndex, Model.Records.LastItemIndex, "Index",
+        new Dictionary<string, string?> { ["search"] = Model.Search, ["status"] = Model.Status?.ToString() }, "#consultResults")' />
+</div>

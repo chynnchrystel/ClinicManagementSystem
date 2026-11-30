@@ -1,0 +1,55 @@
+@model LoginViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AuthLayout";
+}
+<h1 class="auth-title">Welcome back</h1>
+<p class="text-muted mb-4">Sign in to manage appointments and patient records.</p>
+
+<form asp-action="Login" method="post" novalidate data-loading>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input asp-for="Email" class="form-control" placeholder="you@example.com" autocomplete="username" autofocus />
+        </div>
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <div class="d-flex justify-content-between">
+            <label asp-for="Password" class="form-label"></label>
+            <a asp-action="ForgotPassword" class="small">Forgot password?</a>
+        </div>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+            <button type="button" class="btn btn-light border password-toggle" data-toggle-password="#Password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="form-check mb-4">
+        <input asp-for="RememberMe" class="form-check-input" />
+        <label asp-for="RememberMe" class="form-check-label small"></label>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
+</form>
+
+<p class="text-center small text-muted mt-4 mb-0">New patient? <a asp-action="Register" class="fw-semibold">Create an account</a></p>
+
+@if (Env.IsDevelopment())
+{
+    <div class="demo-accounts mt-4">
+        <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Demo accounts (development only)</div>
+        <div>Admin: <code>admin@clinic.local</code></div>
+        <div>Receptionist: <code>reception@clinic.local</code></div>
+        <div>Doctor: <code>dr.santos@clinic.local</code></div>
+        <div>Patient: <code>patient@clinic.local</code></div>
+        <div class="text-muted mt-1">Password: the <code>Seed:DemoPassword</code> value in appsettings.Development.json</div>
+    </div>
+}
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

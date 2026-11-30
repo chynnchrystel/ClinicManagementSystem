@@ -1,0 +1,61 @@
+@model GlobalSearchViewModel
+@{
+    ViewData["Title"] = "Search";
+    var total = Model.Patients.Count + Model.Doctors.Count + Model.Appointments.Count;
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Search results</h1>
+        <p class="page-subtitle">@(Model.Query.Length < 2 ? "Type at least 2 characters in the search bar." : $"{total} result(s) for “{Model.Query}”")</p>
+    </div>
+</div>
+
+@if (Model.Patients.Any())
+{
+    <div class="card table-card mb-3">
+        <div class="card-header"><h2 class="card-title"><i class="bi bi-people me-2 text-primary"></i>Patients</h2></div>
+        <div class="list-group list-group-flush">
+            @foreach (var p in Model.Patients)
+            {
+                <a asp-controller="Patients" asp-action="Details" asp-route-id="@p.PatientId" class="list-group-item list-group-item-action d-flex justify-content-between">
+                    <span><strong>@p.FullName</strong> <span class="text-muted small">#@p.PatientId · @p.ContactNumber</span></span>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </a>
+            }
+        </div>
+    </div>
+}
+@if (Model.Doctors.Any())
+{
+    <div class="card table-card mb-3">
+        <div class="card-header"><h2 class="card-title"><i class="bi bi-person-badge me-2 text-teal"></i>Doctors</h2></div>
+        <div class="list-group list-group-flush">
+            @foreach (var d in Model.Doctors)
+            {
+                <a asp-controller="Doctors" asp-action="Details" asp-route-id="@d.DoctorId" class="list-group-item list-group-item-action d-flex justify-content-between">
+                    <span><strong>@d.FullName</strong> <span class="text-muted small">@d.Specialization?.Name</span></span>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </a>
+            }
+        </div>
+    </div>
+}
+@if (Model.Appointments.Any())
+{
+    <div class="card table-card mb-3">
+        <div class="card-header"><h2 class="card-title"><i class="bi bi-calendar2-week me-2 text-primary"></i>Appointments</h2></div>
+        <div class="list-group list-group-flush">
+            @foreach (var a in Model.Appointments)
+            {
+                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                    <span><strong>#@a.AppointmentId</strong> @a.Patient?.FullName with @a.Doctor?.FullName <span class="text-muted small">· @a.AppointmentDate.ToString("MMM d, yyyy") · @a.ReasonForVisit</span></span>
+                    <partial name="_StatusBadge" model="a.Status" />
+                </a>
+            }
+        </div>
+    </div>
+}
+@if (total == 0 && Model.Query.Length >= 2)
+{
+    <div class="card"><div class="empty-state"><div class="empty-icon"><i class="bi bi-search"></i></div><div>No matches found.</div></div></div>
+}

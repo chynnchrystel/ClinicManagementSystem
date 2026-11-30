@@ -1,0 +1,280 @@
+using ClinicManagementSystem.Data;
+using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Services;
+using ClinicManagementSystem.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClinicManagementSystem.Controllers;
+
+/// <summary>
+/// Consultation records are confidential:
+///  * Doctors create/edit their own records and can read the history of patients assigned to them.
+///  * Administrators can read records (oversight) but not edit clinical notes.
+///  * Receptionists have no access.
+///  * Patients only see the plain-language summary of records explicitly released to them.
+/// </summary>
+[Authorize]
+public class ConsultationsController : AppController
+{
+    private readonly ApplicationDbContext _db;
+    private readonly IUserContextService _me;
+    private readonly IAppointmentService _appointments;
+    private readonly IActivityLogService _activity;
+    private readonly TimeProvider _clock;
+
+    public ConsultationsController(ApplicationDbContext db, IUserContextService me, IAppointmentService appointments,
+        IActivityLogService activity, TimeProvider clock)
+    {
+        _db = db;
+        _me = me;
+        _appointments = appointments;
+        _activity = activity;
+        _clock = clock;
+    }
+
+    private bool IsAdmin => User.IsInRole(Roles.Administrator);
+    private DateTime Today => _clock.GetLocalNow().Date;
+
+    /// <summary>True when the doctor has (had) at least one appointment with the patient.</summary>
+    private Task<bool> IsAssignedPatient(int doctorId, int patientId) =>
+        _db.Appointments.AnyAsync(a => a.DoctorId == doctorId && a.PatientId == patientId);
+
+    [Authorize(Roles = Roles.AdminOrDoctor)]
+    public async Task<IActionResult> Index(string? search, ConsultationStatus? status, int page = 1)
+    {
+        var query = _db.ConsultationRecords.AsNoTracking().Include(c => c.Patient).Include(c => c.Doctor).AsQueryable();
+        var isDoctor = !IsAdmin;
+        if (isDoctor)
+        {
+            var doctorId = await _me.GetDoctorIdAsync(User);
+            if (doctorId is null) return Forbid();
+            query = query.Where(c => c.DoctorId == doctorId);
+        }
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var t = search.Trim();
+            query = query.Where(c => c.Diagnosis.Contains(t) || c.Patient!.FirstName.Contains(t) || c.Patient.LastName.Contains(t)
+                                     || c.Doctor!.LastName.Contains(t));
+        }
+        if (status.HasValue) query = query.Where(c => c.Status == status);
+
+        var vm = new ConsultationListViewModel
+        {
+            Search = search, Status = status, IsDoctor = isDoctor,
+            Records = await PaginatedList<ConsultationRecord>.CreateAsync(
+                query.OrderByDescending(c => c.ConsultationDate).ThenByDescending(c => c.ConsultationId), page, PageSize)
+        };
+        if (IsAjaxRequest) return PartialView("_ConsultationTable", vm);
+        return View(vm);
+    }
+
+    [Authorize(Roles = Roles.AdminOrDoctor)]
+    public async Task<IActionResult> Details(int id)
+    {
+        var record = await _db.ConsultationRecords.AsNoTracking()
+            .Include(c => c.Patient).Include(c => c.Doctor).ThenInclude(d => d!.Specialization).Include(c => c.Appointment)
+            .FirstOrDefaultAsync(c => c.ConsultationId == id);
+        if (record is null) return NotFound();
+
+        if (!IsAdmin)
+        {
+            var doctorId = await _me.GetDoctorIdAsync(User);
+            if (doctorId is null || (record.DoctorId != doctorId && !await IsAssignedPatient(doctorId.Value, record.PatientId)))
+                return Forbid();
+            ViewBag.CanEdit = record.DoctorId == doctorId;
+        }
+        else ViewBag.CanEdit = false;
+        return View(record);
+    }
+
+    /// <summary>Full consultation history of one patient (doctor must be assigned to the patient).</summary>
+    [Authorize(Roles = Roles.AdminOrDoctor)]
+    public async Task<IActionResult> History(int patientId)
+    {
+        var patient = await _db.Patients.AsNoTracking().FirstOrDefaultAsync(p => p.PatientId == patientId);
+        if (patient is null) return NotFound();
+        if (!IsAdmin)
+        {
+            var doctorId = await _me.GetDoctorIdAsync(User);
+            if (doctorId is null || !await IsAssignedPatient(doctorId.Value, patientId)) return Forbid();
+        }
+        return View(new PatientHistoryViewModel
+        {
+            Patient = patient,
+            Records = await _db.ConsultationRecords.AsNoTracking().Include(c => c.Doctor).ThenInclude(d => d!.Specialization)
+                .Where(c => c.PatientId == patientId).OrderByDescending(c => c.ConsultationDate).ToListAsync()
+        });
+    }
+
+    // ------------------------------------------------------------------ Create
+    [Authorize(Roles = Roles.Doctor), HttpGet]
+    public async Task<IActionResult> Create(int appointmentId)
+    {
+        var (appointment, error) = await LoadOwnAppointmentForConsultation(appointmentId);
+        if (error is not null) return error;
+        return View(new ConsultationFormViewModel
+        {
+            AppointmentId = appointment!.AppointmentId,
+            PatientId = appointment.PatientId,
+            PatientName = appointment.Patient!.FullName,
+            DoctorName = appointment.Doctor!.FullName,
+            AppointmentDate = appointment.AppointmentDate,
+            ReasonForVisit = appointment.ReasonForVisit,
+            ConsultationDate = appointment.AppointmentDate > Today ? Today : appointment.AppointmentDate,
+            AppointmentAlreadyCompleted = appointment.Status == AppointmentStatus.Completed
+        });
+    }
+
+    [Authorize(Roles = Roles.Doctor), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(ConsultationFormViewModel model)
+    {
+        var (appointment, error) = await LoadOwnAppointmentForConsultation(model.AppointmentId);
+        if (error is not null) return error;
+
+        if (!ModelState.IsValid)
+        {
+            FillContext(model, appointment!);
+            return View(model);
+        }
+
+        var record = new ConsultationRecord
+        {
+            AppointmentId = appointment!.AppointmentId,
+            PatientId = appointment.PatientId,
+            DoctorId = appointment.DoctorId,
+            CreatedDate = DateTime.Now
+        };
+        Apply(model, record);
+        _db.ConsultationRecords.Add(record);
+        await _db.SaveChangesAsync();
+
+        if (model.CompleteAppointment && appointment.Status != AppointmentStatus.Completed)
+        {
+            var done = await _appointments.ChangeStatusAsync(appointment.AppointmentId, AppointmentStatus.Completed, "Completed",
+                "Consultation recorded.", Actor);
+            if (!done.Succeeded) Toast($"Consultation saved, but the appointment could not be completed: {done.Error}", "warning");
+        }
+        await _activity.LogAsync("Consultation Recorded", $"Consultation #{record.ConsultationId} recorded for appointment #{appointment.AppointmentId}.",
+            "ConsultationRecord", record.ConsultationId);
+        if (TempData["ToastMessage"] is null) Toast("Consultation record saved.");
+        return RedirectToAction(nameof(Details), new { id = record.ConsultationId });
+    }
+
+    // ------------------------------------------------------------------ Edit (author only)
+    [Authorize(Roles = Roles.Doctor), HttpGet]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var record = await _db.ConsultationRecords.AsNoTracking().Include(c => c.Appointment).ThenInclude(a => a!.Patient)
+            .Include(c => c.Doctor).FirstOrDefaultAsync(c => c.ConsultationId == id);
+        if (record is null) return NotFound();
+        if (record.DoctorId != await _me.GetDoctorIdAsync(User)) return Forbid();
+
+        var vm = new ConsultationFormViewModel
+        {
+            ConsultationId = record.ConsultationId, AppointmentId = record.AppointmentId,
+            ConsultationDate = record.ConsultationDate, Diagnosis = record.Diagnosis, TreatmentNotes = record.TreatmentNotes,
+            PrescriptionNotes = record.PrescriptionNotes, FollowUpDate = record.FollowUpDate, Status = record.Status,
+            PatientSummary = record.PatientSummary, IsReleasedToPatient = record.IsReleasedToPatient,
+            AppointmentAlreadyCompleted = true, CompleteAppointment = false
+        };
+        FillContext(vm, record.Appointment!);
+        vm.DoctorName = record.Doctor!.FullName;
+        return View(vm);
+    }
+
+    [Authorize(Roles = Roles.Doctor), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, ConsultationFormViewModel model)
+    {
+        if (id != model.ConsultationId) return BadRequest();
+        var record = await _db.ConsultationRecords.Include(c => c.Appointment).ThenInclude(a => a!.Patient)
+            .Include(c => c.Doctor).FirstOrDefaultAsync(c => c.ConsultationId == id);
+        if (record is null) return NotFound();
+        if (record.DoctorId != await _me.GetDoctorIdAsync(User)) return Forbid();
+
+        if (!ModelState.IsValid)
+        {
+            FillContext(model, record.Appointment!);
+            model.DoctorName = record.Doctor!.FullName;
+            model.AppointmentAlreadyCompleted = true;
+            return View(model);
+        }
+        Apply(model, record);
+        record.UpdatedDate = DateTime.Now;
+        await _db.SaveChangesAsync();
+        await _activity.LogAsync("Consultation Updated", $"Consultation #{id} was updated.", "ConsultationRecord", id);
+        Toast("Consultation record updated.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // ------------------------------------------------------------------ Patient view (released summaries only)
+    [Authorize(Roles = Roles.Patient)]
+    public async Task<IActionResult> MySummaries()
+    {
+        var patientId = await _me.GetPatientIdAsync(User);
+        if (patientId is null) return NotFound();
+        var records = await _db.ConsultationRecords.AsNoTracking().Include(c => c.Doctor).ThenInclude(d => d!.Specialization)
+            .Where(c => c.PatientId == patientId && c.IsReleasedToPatient)
+            .OrderByDescending(c => c.ConsultationDate).ToListAsync();
+        return View(records);
+    }
+
+    [Authorize(Roles = Roles.Patient)]
+    public async Task<IActionResult> Summary(int id)
+    {
+        var patientId = await _me.GetPatientIdAsync(User);
+        // Not released, or not this patient's record → behave as if it does not exist.
+        var record = await _db.ConsultationRecords.AsNoTracking().Include(c => c.Doctor).ThenInclude(d => d!.Specialization)
+            .Include(c => c.Appointment)
+            .FirstOrDefaultAsync(c => c.ConsultationId == id && c.PatientId == patientId && c.IsReleasedToPatient);
+        return record is null ? NotFound() : View(record);
+    }
+
+    // ------------------------------------------------------------------ helpers
+    private async Task<(Appointment?, IActionResult?)> LoadOwnAppointmentForConsultation(int appointmentId)
+    {
+        var appointment = await _db.Appointments.Include(a => a.Patient).Include(a => a.Doctor)
+            .Include(a => a.ConsultationRecord).FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
+        if (appointment is null) return (null, NotFound());
+
+        var doctorId = await _me.GetDoctorIdAsync(User);
+        if (appointment.DoctorId != doctorId) return (null, Forbid());
+
+        if (appointment.ConsultationRecord is not null)
+        {
+            Toast("A consultation record already exists for this appointment.", "info");
+            return (null, RedirectToAction(nameof(Edit), new { id = appointment.ConsultationRecord.ConsultationId }));
+        }
+        var eligible = appointment.Status == AppointmentStatus.Completed
+                       || (appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled && appointment.AppointmentDate <= Today);
+        if (!eligible)
+        {
+            Toast("Consultations can only be recorded for approved appointments on or after their date.", "danger");
+            return (null, RedirectToAction("Details", "Appointments", new { id = appointmentId }));
+        }
+        return (appointment, null);
+    }
+
+    private static void FillContext(ConsultationFormViewModel vm, Appointment a)
+    {
+        vm.PatientId = a.PatientId;
+        vm.PatientName = a.Patient?.FullName;
+        vm.DoctorName ??= a.Doctor?.FullName;
+        vm.AppointmentDate = a.AppointmentDate;
+        vm.ReasonForVisit = a.ReasonForVisit;
+        vm.AppointmentAlreadyCompleted = a.Status == AppointmentStatus.Completed;
+    }
+
+    private static void Apply(ConsultationFormViewModel m, ConsultationRecord r)
+    {
+        r.ConsultationDate = m.ConsultationDate!.Value.Date;
+        r.Diagnosis = m.Diagnosis.Trim();
+        r.TreatmentNotes = m.TreatmentNotes?.Trim();
+        r.PrescriptionNotes = m.PrescriptionNotes?.Trim();
+        r.FollowUpDate = m.FollowUpDate?.Date;
+        r.Status = m.Status;
+        r.PatientSummary = m.PatientSummary?.Trim();
+        r.IsReleasedToPatient = m.IsReleasedToPatient;
+    }
+}

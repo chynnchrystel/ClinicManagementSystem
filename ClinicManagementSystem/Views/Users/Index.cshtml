@@ -1,0 +1,55 @@
+@model UserListViewModel
+@{
+    ViewData["Title"] = "User Accounts";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">User accounts</h1>
+        <p class="page-subtitle">Manage logins, roles and account status.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>New account</a>
+</div>
+<div class="card table-card">
+    <form asp-action="Index" method="get" class="filter-bar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name or email…" aria-label="Search users" />
+        </div>
+        <select name="role" class="form-select" onchange="this.form.submit()" aria-label="Role">
+            <option value="">All roles</option>
+            @foreach (var r in Roles.All)
+            {
+                <option value="@r" selected="@(Model.Role == r)">@r</option>
+            }
+        </select>
+        <button class="btn btn-light"><i class="bi bi-funnel me-1"></i>Filter</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-app">
+            <thead><tr><th>User</th><th>Role</th><th>Linked profile</th><th>Created</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td><div class="person-cell"><span class="avatar avatar-sm">@(u.FullName.Length > 0 ? u.FullName[0] : '?')</span><div><div class="name">@u.FullName</div><div class="meta">@u.Email</div></div></div></td>
+                        <td><span class="badge rounded-pill badge-soft-primary">@u.Role</span></td>
+                        <td class="small text-muted">@(u.LinkedProfile ?? "—")</td>
+                        <td class="small text-muted">@u.CreatedAt.ToString("MMM d, yyyy")</td>
+                        <td>
+                            @if (!u.IsActive) { <span class="badge rounded-pill badge-soft-secondary">Inactive</span> }
+                            else if (u.IsLockedOut) { <span class="badge rounded-pill badge-soft-warning">Locked</span> }
+                            else { <span class="badge rounded-pill badge-soft-success">Active</span> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (u.IsActive && u.IsLockedOut)
+                            {
+                                <form asp-action="Unlock" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-soft-success" title="Unlock"><i class="bi bi-unlock"></i></button></form>
+                            }
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

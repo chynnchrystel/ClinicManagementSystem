@@ -1,0 +1,30 @@
+@model ConsultationRecord
+@{
+    ViewData["Title"] = "Visit Summary";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="MySummaries">My Summaries</a></li><li class="breadcrumb-item active">@Model.ConsultationDate.ToString("MMM d, yyyy")</li></ol></nav>
+        <h1 class="page-title">Visit summary</h1>
+    </div>
+    <button type="button" class="btn btn-light no-print" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+<div class="card" style="max-width:760px">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="stat-icon icon-teal"><i class="bi bi-journal-text"></i></div>
+            <div>
+                <div class="fw-semibold">@Model.Doctor!.FullName</div>
+                <div class="small text-muted">@Model.Doctor.Specialization?.Name · @Model.ConsultationDate.ToString("dddd, MMMM d, yyyy")</div>
+            </div>
+        </div>
+        <div class="label small text-uppercase text-muted fw-semibold mb-1">Summary from your doctor</div>
+        <p style="white-space:pre-line">@Model.PatientSummary</p>
+        @if (Model.FollowUpDate.HasValue)
+        {
+            <div class="alert alert-info small mb-0"><i class="bi bi-calendar-event me-1"></i>Your doctor recommends a follow-up visit on <strong>@Model.FollowUpDate.Value.ToString("MMMM d, yyyy")</strong>.
+                <a asp-controller="Appointments" asp-action="Create" asp-route-doctorId="@Model.DoctorId" class="alert-link">Book it now</a>.</div>
+        }
+        <p class="small text-muted mt-4 mb-0">If you have questions about this summary, please contact the clinic or book a follow-up appointment.</p>
+    </div>
+</div>

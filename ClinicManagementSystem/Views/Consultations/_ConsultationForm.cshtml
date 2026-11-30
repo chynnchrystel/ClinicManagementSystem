@@ -1,0 +1,61 @@
+@model ConsultationFormViewModel
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+<input type="hidden" asp-for="ConsultationId" />
+<input type="hidden" asp-for="AppointmentId" />
+
+<div class="alert alert-light border d-flex flex-wrap gap-4 small mb-4">
+    <div><span class="text-muted d-block">Patient</span><strong>@Model.PatientName</strong></div>
+    <div><span class="text-muted d-block">Appointment</span><strong>#@Model.AppointmentId · @Model.AppointmentDate.ToString("MMM d, yyyy")</strong></div>
+    <div><span class="text-muted d-block">Reason for visit</span><strong>@Model.ReasonForVisit</strong></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="ConsultationDate" class="form-label required"></label>
+        <input asp-for="ConsultationDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="ConsultationDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="FollowUpDate" class="form-label"></label>
+        <input asp-for="FollowUpDate" type="date" class="form-control" />
+        <span asp-validation-for="FollowUpDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" asp-items="Html.GetEnumSelectList<ConsultationStatus>()" class="form-select"></select>
+    </div>
+    <div class="col-12">
+        <label asp-for="Diagnosis" class="form-label required"></label>
+        <textarea asp-for="Diagnosis" class="form-control" rows="2"></textarea>
+        <span asp-validation-for="Diagnosis" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="TreatmentNotes" class="form-label"></label>
+        <textarea asp-for="TreatmentNotes" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="TreatmentNotes" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="PrescriptionNotes" class="form-label"></label>
+        <textarea asp-for="PrescriptionNotes" class="form-control" rows="5"></textarea>
+        <span asp-validation-for="PrescriptionNotes" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="form-section-title">Patient-facing summary</div>
+<div class="mb-2">
+    <label asp-for="PatientSummary" class="form-label"></label>
+    <textarea asp-for="PatientSummary" class="form-control" rows="3" placeholder="Plain-language summary the patient will see once released."></textarea>
+    <span asp-validation-for="PatientSummary" class="text-danger"></span>
+    <div class="form-text">Clinical notes (diagnosis, treatment and prescription notes) are never shown to patients — only this summary and the follow-up date.</div>
+</div>
+<div class="form-check form-switch mb-2">
+    <input asp-for="IsReleasedToPatient" class="form-check-input" role="switch" />
+    <label asp-for="IsReleasedToPatient" class="form-check-label"></label>
+</div>
+@if (!Model.AppointmentAlreadyCompleted)
+{
+    <div class="form-check form-switch">
+        <input asp-for="CompleteAppointment" class="form-check-input" role="switch" />
+        <label asp-for="CompleteAppointment" class="form-check-label"></label>
+    </div>
+}

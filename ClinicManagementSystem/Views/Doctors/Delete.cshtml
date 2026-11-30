@@ -1,0 +1,37 @@
+@model Doctor
+@{
+    ViewData["Title"] = "Delete Doctor";
+    int count = ViewBag.AppointmentCount;
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Doctors</a></li><li class="breadcrumb-item active">Delete</li></ol></nav>
+        <h1 class="page-title">Delete doctor</h1>
+    </div>
+</div>
+<div class="card" style="max-width:640px">
+    <div class="card-body p-4">
+        <div class="d-flex gap-3 mb-3">
+            <div class="confirm-icon danger"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <h2 class="h5 fw-semibold mb-1">@Model.FullName</h2>
+                <div class="text-muted">@Model.Specialization?.Name · License @Model.LicenseNumber</div>
+            </div>
+        </div>
+        @if (count > 0)
+        {
+            <div class="alert alert-warning small">
+                This doctor has <strong>@count</strong> appointment record(s). To preserve medical history the profile will be
+                <strong>archived</strong> (hidden from booking, schedules deactivated) instead of permanently deleted.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-danger small">This doctor has no appointment history and will be <strong>permanently deleted</strong> together with their schedules.</div>
+        }
+        <form asp-action="Delete" asp-route-id="@Model.DoctorId" method="post">
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>@(count > 0 ? "Archive doctor" : "Delete permanently")</button>
+            <a asp-action="Details" asp-route-id="@Model.DoctorId" class="btn btn-light ms-2">Cancel</a>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,75 @@
+@model AppointmentListViewModel
+@{
+    var isStaff = Model.Role is Roles.Administrator or Roles.Receptionist;
+    var isDoctor = Model.Role == Roles.Doctor;
+    var isPatient = Model.Role == Roles.Patient;
+}
+<div class="table-responsive">
+    <table class="table table-app">
+        <thead>
+            <tr>
+                <th>#</th>
+                @if (!isPatient) { <th>Patient</th> }
+                @if (!isDoctor) { <th>Doctor</th> }
+                <th>Date &amp; Time</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model.Appointments)
+            {
+                var upcoming = a.ScheduledAt > Model.Now;
+                <tr data-appointment-row="@a.AppointmentId">
+                    <td class="text-muted">#@a.AppointmentId</td>
+                    @if (!isPatient)
+                    {
+                        <td><div class="person-cell"><span class="avatar avatar-sm">@($"{a.Patient!.FirstName.FirstOrDefault()}{a.Patient.LastName.FirstOrDefault()}")</span><div><div class="name">@a.Patient.FullName</div><div class="meta">@a.Patient.ContactNumber</div></div></div></td>
+                    }
+                    @if (!isDoctor)
+                    {
+                        <td><div class="fw-medium">@a.Doctor!.FullName</div><div class="small text-teal">@a.Doctor.Specialization?.Name</div></td>
+                    }
+                    <td class="text-nowrap"><div class="fw-medium">@a.AppointmentDate.ToString("ddd, MMM d, yyyy")</div><div class="small text-muted">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></td>
+                    <td class="small" style="max-width:240px">@a.ReasonForVisit</td>
+                    <td><partial name="_StatusBadge" model="a.Status" /></td>
+                    <td class="text-end text-nowrap" data-actions>
+                        @* Quick actions update status via AJAX (appointments.js); the server re-checks every permission. *@
+                        @if (isStaff && a.Status == AppointmentStatus.Pending && upcoming)
+                        {
+                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId" title="Approve"><i class="bi bi-check-lg"></i></button>
+                            <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId" title="Reject"><i class="bi bi-x-lg"></i></button>
+                        }
+                        @if (isStaff && a.Status == AppointmentStatus.Rescheduled && upcoming)
+                        {
+                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId" title="Confirm"><i class="bi bi-check-lg"></i></button>
+                        }
+                        @if ((isDoctor || Model.Role == Roles.Administrator) && AppointmentStatusRules.CanComplete(a, Model.Now) && a.Status != AppointmentStatus.Pending)
+                        {
+                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="complete" data-id="@a.AppointmentId" title="Mark completed"><i class="bi bi-check2-all"></i></button>
+                        }
+                        @if (isPatient && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
+                        {
+                            <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="cancel" data-id="@a.AppointmentId" title="Cancel"><i class="bi bi-x-circle"></i></button>
+                        }
+                        @if (isStaff && AppointmentStatusRules.CanTransition(a.Status, AppointmentStatus.Rescheduled))
+                        {
+                            <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-light" title="Reschedule"><i class="bi bi-arrow-repeat"></i></a>
+                        }
+                        <a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-light" title="View details"><i class="bi bi-eye"></i></a>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Appointments.Any())
+            {
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i class="bi bi-calendar-x"></i></div><div>No appointments match your filters.</div></div></td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="px-3 pb-3">
+    <partial name="_Pagination" model='new PagerModel(Model.Appointments.PageIndex, Model.Appointments.TotalPages, Model.Appointments.TotalCount,
+        Model.Appointments.FirstItemIndex, Model.Appointments.LastItemIndex, "Index",
+        new Dictionary<string, string?> {
+            ["search"] = Model.Filter.Search, ["status"] = Model.Filter.Status?.ToString(), ["doctorId"] = Model.Filter.DoctorId?.ToString(),
+            ["dateFrom"] = Model.Filter.DateFrom?.ToString("yyyy-MM-dd"), ["dateTo"] = Model.Filter.DateTo?.ToString("yyyy-MM-dd") },
+        "#appointmentResults")' />
+</div>

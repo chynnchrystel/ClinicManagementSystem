@@ -1,0 +1,82 @@
+@model DoctorDetailsViewModel
+@{
+    var d = Model.Doctor;
+    ViewData["Title"] = d.FullName;
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Doctors</a></li><li class="breadcrumb-item active">@d.FullName</li></ol></nav>
+        <h1 class="page-title">Doctor profile</h1>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.CanBook)
+        {
+            <a asp-controller="Appointments" asp-action="Create" asp-route-doctorId="@d.DoctorId" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Book appointment</a>
+        }
+        @if (Model.CanManage)
+        {
+            if (d.IsArchived)
+            {
+                <form asp-action="Restore" asp-route-id="@d.DoctorId" method="post" data-confirm="Restore @d.FullName to the active directory?" data-confirm-ok="Restore" data-confirm-variant="success">
+                    <button class="btn btn-soft-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                </form>
+            }
+            <a asp-controller="DoctorSchedules" asp-action="Index" asp-route-doctorId="@d.DoctorId" class="btn btn-light"><i class="bi bi-clock me-1"></i>Schedule</a>
+            <a asp-action="Edit" asp-route-id="@d.DoctorId" class="btn btn-light"><i class="bi bi-pencil me-1"></i>Edit</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card text-center h-100">
+            <div class="card-body p-4">
+                <span class="avatar avatar-xl mx-auto mb-3">
+                    @if (d.ProfileImagePath is not null) { <img src="@d.ProfileImagePath" alt="@d.FullName" /> }
+                    else { @($"{d.FirstName.FirstOrDefault()}{d.LastName.FirstOrDefault()}") }
+                </span>
+                <h2 class="h5 fw-bold mb-0">@d.FullName</h2>
+                <div class="text-teal fw-medium">@d.Specialization?.Name</div>
+                <div class="mt-2"><partial name="_AvailabilityBadge" model="d.AvailabilityStatus" /> @if (d.IsArchived) { <span class="badge rounded-pill badge-soft-secondary">Archived</span> }</div>
+                <div class="row text-center mt-4 g-0">
+                    <div class="col border-end"><div class="stat-value fs-4">@Model.UpcomingAppointments</div><div class="stat-label">Upcoming</div></div>
+                    <div class="col"><div class="stat-value fs-4">@Model.CompletedAppointments</div><div class="stat-label">Completed</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><h2 class="card-title">About</h2></div>
+            <div class="card-body">
+                <p class="mb-4">@(d.ProfessionalDescription ?? "No description provided.")</p>
+                <div class="info-list">
+                    <div><div class="label">Email</div><div class="value">@d.Email</div></div>
+                    <div><div class="label">Contact Number</div><div class="value">@d.ContactNumber</div></div>
+                    <div><div class="label">License Number</div><div class="value">@d.LicenseNumber</div></div>
+                    <div><div class="label">Doctor ID</div><div class="value">#@d.DoctorId</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h2 class="card-title">Weekly availability</h2></div>
+            <div class="card-body">
+                @foreach (var day in WeeklyScheduleViewModel.WeekOrder)
+                {
+                    var blocks = Model.Schedules.Where(s => s.AvailableDay == day).OrderBy(s => s.StartTime).ToList();
+                    <div class="d-flex justify-content-between py-2 border-bottom small">
+                        <span class="fw-semibold">@day</span>
+                        @if (blocks.Any())
+                        {
+                            <span>@string.Join("  ·  ", blocks.Select(b => $"{DateTime.Today.Add(b.StartTime):h:mm tt} – {DateTime.Today.Add(b.EndTime):h:mm tt}"))</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Not available</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

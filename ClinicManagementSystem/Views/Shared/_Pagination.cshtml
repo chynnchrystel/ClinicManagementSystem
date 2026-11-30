@@ -1,0 +1,36 @@
+@model PagerModel
+@*
+    Shared pager. Keeps current filter values in every link. When AjaxTarget is set, site.js
+    intercepts the click and loads the page into that container without a full reload.
+*@
+@{
+    string Link(int page)
+    {
+        var values = new Dictionary<string, string?>(Model.RouteValues) { ["page"] = page.ToString() };
+        var qs = string.Join("&", values.Where(v => !string.IsNullOrEmpty(v.Value))
+            .Select(v => $"{Uri.EscapeDataString(v.Key)}={Uri.EscapeDataString(v.Value!)}"));
+        return Url.Action(Model.Action) + "?" + qs;
+    }
+    var start = Math.Max(1, Model.PageIndex - 2);
+    var end = Math.Min(Model.TotalPages, start + 4);
+    start = Math.Max(1, end - 4);
+}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3">
+    <div class="small text-muted">
+        @if (Model.TotalCount == 0) { <text>No records</text> }
+        else { <text>Showing <strong>@Model.FirstItem</strong>–<strong>@Model.LastItem</strong> of <strong>@Model.TotalCount</strong></text> }
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pagination">
+            <ul class="pagination pagination-sm mb-0" data-ajax-target="@Model.AjaxTarget">
+                <li class="page-item @(Model.PageIndex <= 1 ? "disabled" : "")"><a class="page-link" href="@Link(Model.PageIndex - 1)" aria-label="Previous"><i class="bi bi-chevron-left"></i></a></li>
+                @for (var i = start; i <= end; i++)
+                {
+                    <li class="page-item @(i == Model.PageIndex ? "active" : "")"><a class="page-link" href="@Link(i)">@i</a></li>
+                }
+                <li class="page-item @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@Link(Model.PageIndex + 1)" aria-label="Next"><i class="bi bi-chevron-right"></i></a></li>
+            </ul>
+        </nav>
+    }
+</div>

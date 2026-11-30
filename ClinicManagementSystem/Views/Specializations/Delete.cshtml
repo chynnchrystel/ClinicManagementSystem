@@ -1,0 +1,29 @@
+@model Specialization
+@{
+    ViewData["Title"] = "Delete Specialization";
+    var doctorCount = Model.Doctors.Count;
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Specializations</a></li><li class="breadcrumb-item active">Delete</li></ol></nav>
+        <h1 class="page-title">Delete specialization</h1>
+    </div>
+</div>
+<div class="card" style="max-width:640px">
+    <div class="card-body p-4">
+        <h2 class="h5 fw-semibold">@Model.Name</h2>
+        <p class="text-muted">@Model.Description</p>
+        @if (doctorCount > 0)
+        {
+            <div class="alert alert-warning small">@doctorCount doctor(s) are assigned to this specialization, so it will be <strong>deactivated</strong> instead of deleted.</div>
+        }
+        else
+        {
+            <div class="alert alert-danger small">This specialization is not used and will be <strong>permanently deleted</strong>.</div>
+        }
+        <form asp-action="Delete" asp-route-id="@Model.SpecializationId" method="post">
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>@(doctorCount > 0 ? "Deactivate" : "Delete")</button>
+            <a asp-action="Index" class="btn btn-light ms-2">Cancel</a>
+        </form>
+    </div>
+</div>

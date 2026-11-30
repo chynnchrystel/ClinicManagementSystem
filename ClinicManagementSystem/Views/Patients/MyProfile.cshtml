@@ -1,0 +1,63 @@
+@model PatientSelfProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+    var p = (Patient)ViewBag.Patient;
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My profile</h1>
+        <p class="page-subtitle">Keep your contact details up to date so the clinic can reach you.</p>
+    </div>
+    <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-light"><i class="bi bi-key me-1"></i>Change password</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
+                <span class="avatar avatar-xl mx-auto mb-3">@($"{p.FirstName.FirstOrDefault()}{p.LastName.FirstOrDefault()}")</span>
+                <h2 class="h5 fw-bold mb-0">@p.FullName</h2>
+                <div class="text-muted small mb-3">Patient #@p.PatientId</div>
+                <div class="text-start">
+                    <div class="summary-row"><span class="k">Date of birth</span><span class="v">@p.DateOfBirth.ToString("MMM d, yyyy")</span></div>
+                    <div class="summary-row"><span class="k">Gender</span><span class="v">@p.Gender</span></div>
+                    <div class="summary-row"><span class="k">Email</span><span class="v">@p.Email</span></div>
+                    <div class="summary-row"><span class="k">Member since</span><span class="v">@p.RegistrationDate.ToString("MMM yyyy")</span></div>
+                </div>
+                <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>To correct your name, birth date or email, please contact the front desk.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><h2 class="card-title">Contact information</h2></div>
+            <div class="card-body p-4">
+                <form asp-action="MyProfile" method="post" novalidate data-loading>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="ContactNumber" class="form-label required"></label>
+                            <input asp-for="ContactNumber" class="form-control" />
+                            <span asp-validation-for="ContactNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Address" class="form-label"></label>
+                            <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Address" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EmergencyContactName" class="form-label"></label>
+                            <input asp-for="EmergencyContactName" class="form-control" />
+                            <span asp-validation-for="EmergencyContactName" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EmergencyContactNumber" class="form-label"></label>
+                            <input asp-for="EmergencyContactNumber" class="form-control" />
+                            <span asp-validation-for="EmergencyContactNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check2 me-1"></i>Save changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

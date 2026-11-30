@@ -1,0 +1,33 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.swp
+
+# Claude Code local settings
+.claude/
+
+# Test results
+TestResults/
+*.trx
+coverage*/
+
+# Uploaded doctor photos (runtime data, not source)
+ClinicManagementSystem/wwwroot/uploads/
+
+# Local secrets (the real connection string lives in dotnet user-secrets, outside the repo)
+appsettings.*.local.json
+*.env
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

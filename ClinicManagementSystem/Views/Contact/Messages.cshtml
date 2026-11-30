@@ -1,0 +1,37 @@
+@model List<ContactMessage>
+@{
+    ViewData["Title"] = "Contact Messages";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Contact messages</h1>
+        <p class="page-subtitle">Enquiries submitted through the public contact form.</p>
+    </div>
+</div>
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table table-app">
+            <thead><tr><th>Received</th><th>From</th><th>Subject &amp; message</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    <tr class="@(m.IsRead ? "" : "fw-semibold")">
+                        <td class="small text-nowrap">@m.SubmittedAt.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td><div>@m.Name</div><a href="mailto:@m.Email" class="small fw-normal">@m.Email</a></td>
+                        <td style="max-width:460px"><div>@m.Subject</div><div class="small text-muted fw-normal" style="white-space:pre-line">@m.Message</div></td>
+                        <td><span class="badge rounded-pill @(m.IsRead ? "badge-soft-secondary" : "badge-soft-primary")">@(m.IsRead ? "Read" : "New")</span></td>
+                        <td class="text-end">
+                            <form asp-action="MarkRead" asp-route-id="@m.ContactMessageId" method="post">
+                                <button class="btn btn-sm btn-light">@(m.IsRead ? "Mark unread" : "Mark read")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5"><div class="empty-state"><div class="empty-icon"><i class="bi bi-inbox"></i></div><div>No messages yet.</div></div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

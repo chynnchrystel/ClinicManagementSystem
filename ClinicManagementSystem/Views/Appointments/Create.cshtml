@@ -1,0 +1,103 @@
+@model AppointmentCreateViewModel
+@{
+    ViewData["Title"] = Model.IsStaff ? "New Appointment" : "Book Appointment";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item active">@ViewData["Title"]</li></ol></nav>
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        <p class="page-subtitle">@(Model.IsStaff ? "Appointments booked by staff are approved immediately." : "Your request will be reviewed by the clinic and shown as Pending until approved.")</p>
+    </div>
+</div>
+
+<form asp-action="Create" method="post" id="bookingForm" novalidate data-loading>
+    <div class="row g-3">
+        <div class="col-xl-8">
+            <div class="card mb-3">
+                <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    @if (Model.IsStaff)
+                    {
+                        <div class="booking-step"><span class="num">1</span>Patient</div>
+                        <div class="mb-4">
+                            <select asp-for="PatientId" asp-items="Model.Patients" class="form-select" id="PatientId">
+                                <option value="">Select a patient…</option>
+                            </select>
+                            <span asp-validation-for="PatientId" class="text-danger"></span>
+                            <div class="form-text">Not registered yet? <a asp-controller="Patients" asp-action="Create">Register a new patient</a>.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-light border small mb-4"><i class="bi bi-person-check me-1 text-primary"></i>Booking for <strong>@Model.PatientName</strong></div>
+                    }
+
+                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 2 : 1)</span>Choose a doctor</div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <label asp-for="SpecializationId" class="form-label"></label>
+                            <select asp-for="SpecializationId" asp-items="Model.Specializations" class="form-select" id="SpecializationId">
+                                <option value="">All specializations</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="DoctorId" class="form-label required"></label>
+                            <div class="position-relative">
+                                <select asp-for="DoctorId" asp-items="Model.Doctors" class="form-select" id="DoctorId">
+                                    <option value="">Select a doctor…</option>
+                                </select>
+                                <span class="spinner-border spinner-border-sm text-primary position-absolute d-none" id="doctorSpinner" style="right:2.4rem;top:.8rem"></span>
+                            </div>
+                            <span asp-validation-for="DoctorId" class="text-danger"></span>
+                            <div class="form-text" id="doctorDays"></div>
+                        </div>
+                    </div>
+
+                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 3 : 2)</span>Pick a date &amp; time</div>
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-5">
+                            <label asp-for="AppointmentDate" class="form-label required"></label>
+                            <input asp-for="AppointmentDate" type="date" class="form-control" id="AppointmentDate"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <input type="hidden" asp-for="AppointmentTime" id="AppointmentTime" />
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="form-label mb-0">Available time slots</span>
+                            <span class="small text-muted" id="slotMessage">Select a doctor and date to see available times.</span>
+                        </div>
+                        <div class="slot-grid" id="slotGrid" aria-live="polite"></div>
+                        <span asp-validation-for="AppointmentTime" class="text-danger"></span>
+                    </div>
+
+                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 4 : 3)</span>Reason for visit</div>
+                    <textarea asp-for="ReasonForVisit" class="form-control" rows="3" maxlength="500" placeholder="Briefly describe the reason for your visit (e.g. follow-up check-up, persistent cough)…"></textarea>
+                    <span asp-validation-for="ReasonForVisit" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card booking-summary position-sticky" style="top:90px">
+                <div class="card-body p-4">
+                    <h2 class="h6 fw-bold mb-3"><i class="bi bi-receipt me-1"></i>Booking summary</h2>
+                    <div class="summary-row"><span class="k">Doctor</span><span class="v" id="sumDoctor">—</span></div>
+                    <div class="summary-row"><span class="k">Date</span><span class="v" id="sumDate">—</span></div>
+                    <div class="summary-row"><span class="k">Time</span><span class="v" id="sumTime">—</span></div>
+                    <div class="summary-row"><span class="k">Status on submit</span><span class="v">@(Model.IsStaff ? "Approved" : "Pending")</span></div>
+                    <button type="submit" class="btn btn-primary w-100 mt-4 py-2"><i class="bi bi-calendar-check me-1"></i>@(Model.IsStaff ? "Book appointment" : "Submit request")</button>
+                    <a asp-action="Index" class="btn btn-light w-100 mt-2">Cancel</a>
+                    <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>Availability is re-checked by the server when you submit, so a slot can never be double-booked.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/booking.js" asp-append-version="true"></script>
+}

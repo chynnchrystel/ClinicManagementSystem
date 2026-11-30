@@ -1,0 +1,62 @@
+@model List<Specialization>
+@{
+    ViewData["Title"] = "Specializations";
+    bool canManage = ViewBag.CanManage;
+    RecordStatus? status = ViewBag.Status;
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Specializations</h1>
+        <p class="page-subtitle">Medical departments offered by the clinic.</p>
+    </div>
+    @if (canManage)
+    {
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Specialization</a>
+    }
+</div>
+
+<div class="card table-card">
+    <form asp-action="Index" method="get" class="filter-bar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search specializations…" aria-label="Search" />
+        </div>
+        @if (canManage)
+        {
+            <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Status">
+                <option value="">All statuses</option>
+                <option value="Active" selected="@(status == RecordStatus.Active)">Active</option>
+                <option value="Inactive" selected="@(status == RecordStatus.Inactive)">Inactive</option>
+            </select>
+        }
+        <button class="btn btn-light"><i class="bi bi-funnel me-1"></i>Filter</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-app">
+            <thead><tr><th>ID</th><th>Specialization</th><th>Description</th><th>Doctors</th><th>Status</th>@if (canManage) { <th class="text-end">Actions</th> }</tr></thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="text-muted">#@s.SpecializationId</td>
+                        <td class="fw-semibold">@s.Name</td>
+                        <td class="small text-muted" style="max-width:380px">@s.Description</td>
+                        <td><a asp-controller="Doctors" asp-action="Index" asp-route-specializationId="@s.SpecializationId">@s.Doctors.Count(d => !d.IsArchived) doctor(s)</a></td>
+                        <td><span class="badge rounded-pill badge-dot @(s.Status == RecordStatus.Active ? "badge-soft-success" : "badge-soft-secondary")">@s.Status</span></td>
+                        @if (canManage)
+                        {
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@s.SpecializationId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                                <a asp-action="Delete" asp-route-id="@s.SpecializationId" class="btn btn-sm btn-soft-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                            </td>
+                        }
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i class="bi bi-diagram-3"></i></div><div>No specializations found.</div></div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

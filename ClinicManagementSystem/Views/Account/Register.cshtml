@@ -1,0 +1,62 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+    Layout = "_AuthLayout";
+}
+<h1 class="auth-title">Create your patient account</h1>
+<p class="text-muted mb-4">Register once to book appointments and follow your visits online.</p>
+
+<form asp-action="Register" method="post" novalidate data-loading>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label asp-for="FirstName" class="form-label required"></label>
+            <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+            <span asp-validation-for="FirstName" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="LastName" class="form-label required"></label>
+            <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+            <span asp-validation-for="LastName" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Email" class="form-label required"></label>
+            <input asp-for="Email" class="form-control" autocomplete="email" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="DateOfBirth" class="form-label required"></label>
+            <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Gender" class="form-label required"></label>
+            <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select">
+                <option value="">Select…</option>
+            </select>
+            <span asp-validation-for="Gender" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="ContactNumber" class="form-label required"></label>
+            <input asp-for="ContactNumber" class="form-control" placeholder="+63 9XX XXX XXXX" autocomplete="tel" />
+            <span asp-validation-for="ContactNumber" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="Password" class="form-label required"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="ConfirmPassword" class="form-label required"></label>
+            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <div class="form-text">At least 8 characters with upper- and lower-case letters, a number and a symbol.</div>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 py-2 mt-4">Create account</button>
+</form>
+<p class="text-center small text-muted mt-4 mb-0">Already registered? <a asp-action="Login" class="fw-semibold">Sign in</a></p>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

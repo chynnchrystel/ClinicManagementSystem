@@ -1,0 +1,108 @@
+@model DoctorFormViewModel
+@{
+    var isCreate = Model.DoctorId == 0;
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+<input type="hidden" asp-for="DoctorId" />
+<input type="hidden" asp-for="ExistingImagePath" />
+
+<div class="row g-4">
+    <div class="col-lg-3 text-center">
+        <span class="avatar avatar-xl mx-auto mb-3" id="imagePreview">
+            @if (Model.ExistingImagePath is not null) { <img src="@Model.ExistingImagePath" alt="" /> }
+            else { <i class="bi bi-person"></i> }
+        </span>
+        <label asp-for="ProfileImage" class="btn btn-light btn-sm w-100"><i class="bi bi-upload me-1"></i>Upload photo</label>
+        <input asp-for="ProfileImage" type="file" accept=".jpg,.jpeg,.png,.webp" class="d-none" />
+        <div class="form-text">JPG, PNG or WEBP · max 2 MB</div>
+        <span asp-validation-for="ProfileImage" class="text-danger d-block"></span>
+        @if (Model.ExistingImagePath is not null)
+        {
+            <div class="form-check mt-2 d-inline-block">
+                <input asp-for="RemoveImage" class="form-check-input" />
+                <label asp-for="RemoveImage" class="form-check-label small"></label>
+            </div>
+        }
+    </div>
+    <div class="col-lg-9">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FirstName" class="form-label required"></label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="LastName" class="form-label required"></label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label required"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ContactNumber" class="form-label required"></label>
+                <input asp-for="ContactNumber" class="form-control" />
+                <span asp-validation-for="ContactNumber" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="SpecializationId" class="form-label required"></label>
+                <select asp-for="SpecializationId" asp-items="Model.Specializations" class="form-select">
+                    <option value="">Select specialization…</option>
+                </select>
+                <span asp-validation-for="SpecializationId" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="LicenseNumber" class="form-label required"></label>
+                <input asp-for="LicenseNumber" class="form-control" placeholder="e.g. PRC-0123456" />
+                <span asp-validation-for="LicenseNumber" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="AvailabilityStatus" class="form-label"></label>
+                <select asp-for="AvailabilityStatus" asp-items="Html.GetEnumSelectList<AvailabilityStatus>()" class="form-select"></select>
+            </div>
+            <div class="col-12">
+                <label asp-for="ProfessionalDescription" class="form-label"></label>
+                <textarea asp-for="ProfessionalDescription" class="form-control" rows="3" placeholder="Experience, focus areas, languages…"></textarea>
+                <span asp-validation-for="ProfessionalDescription" class="text-danger"></span>
+            </div>
+        </div>
+
+        @if (isCreate)
+        {
+            <div class="form-section-title">Login account</div>
+            <div class="form-check form-switch mb-2">
+                <input asp-for="CreateAccount" class="form-check-input" role="switch" />
+                <label asp-for="CreateAccount" class="form-check-label"></label>
+            </div>
+            <div id="accountFields" class="@(Model.CreateAccount ? "" : "d-none")">
+                <label asp-for="InitialPassword" class="form-label"></label>
+                <input asp-for="InitialPassword" class="form-control" autocomplete="new-password" style="max-width:340px" />
+                <span asp-validation-for="InitialPassword" class="text-danger"></span>
+                <div class="form-text">The doctor signs in with the email above and should change this password after first login.</div>
+            </div>
+        }
+        else
+        {
+            <div class="small text-muted mt-3"><i class="bi bi-person-lock me-1"></i>@(Model.HasAccount ? "This doctor has a login account (manage it under User Accounts)." : "No login account linked. Create one under User Accounts with the same email.")</div>
+        }
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const file = document.getElementById('ProfileImage');
+        const preview = document.getElementById('imagePreview');
+        file?.addEventListener('change', () => {
+            const f = file.files[0];
+            if (!f) return;
+            if (f.size > 2 * 1024 * 1024) { App.toast('Profile images must be 2 MB or smaller.', 'danger'); file.value = ''; return; }
+            const reader = new FileReader();
+            reader.onload = e => { preview.innerHTML = ''; const img = document.createElement('img'); img.src = e.target.result; preview.appendChild(img); };
+            reader.readAsDataURL(f);
+        });
+        const toggle = document.getElementById('CreateAccount');
+        toggle?.addEventListener('change', () => document.getElementById('accountFields').classList.toggle('d-none', !toggle.checked));
+    });
+</script>

@@ -1,0 +1,212 @@
+using ClinicManagementSystem.Data;
+using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Services;
+using ClinicManagementSystem.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ClinicManagementSystem.Controllers;
+
+[Authorize]
+public class AccountController : AppController
+{
+    private readonly SignInManager<ApplicationUser> _signIn;
+    private readonly UserManager<ApplicationUser> _users;
+    private readonly ApplicationDbContext _db;
+    private readonly IActivityLogService _activity;
+    private readonly IWebHostEnvironment _env;
+    private readonly ILogger<AccountController> _logger;
+
+    public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users,
+        ApplicationDbContext db, IActivityLogService activity, IWebHostEnvironment env, ILogger<AccountController> logger)
+    {
+        _signIn = signIn;
+        _users = users;
+        _db = db;
+        _activity = activity;
+        _env = env;
+        _logger = logger;
+    }
+
+    // ------------------------------------------------------------------ Login
+    [AllowAnonymous, HttpGet]
+    public IActionResult Login(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Dashboard");
+        return View(new LoginViewModel { ReturnUrl = returnUrl });
+    }
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Login(LoginViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var user = await _users.FindByEmailAsync(model.Email);
+        if (user is not null && !user.IsActive)
+        {
+            ModelState.AddModelError(string.Empty, "This account has been deactivated. Please contact the clinic.");
+            return View(model);
+        }
+
+        // lockoutOnFailure: 5 wrong passwords lock the account for 10 minutes (see Program.cs).
+        var result = user is null
+            ? Microsoft.AspNetCore.Identity.SignInResult.Failed
+            : await _signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+
+        if (result.Succeeded)
+        {
+            await _activity.LogAsync("Login", $"{user!.Email} signed in.", actor: user.Email);
+            // Only redirect to local URLs (prevents open-redirect attacks).
+            if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+                return LocalRedirect(model.ReturnUrl);
+            return RedirectToAction("Index", "Dashboard"); // Dashboard routes each role to its own view
+        }
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Too many failed attempts. Your account is locked for 10 minutes.");
+            return View(model);
+        }
+
+        // Same message for unknown e-mail and wrong password (no account enumeration).
+        ModelState.AddModelError(string.Empty, "Invalid email or password.");
+        return View(model);
+    }
+
+    // ------------------------------------------------------------------ Register (patients)
+    [AllowAnonymous, HttpGet]
+    public IActionResult Register()
+    {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Dashboard");
+        return View(new RegisterViewModel());
+    }
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (model.DateOfBirth > DateTime.Today)
+            ModelState.AddModelError(nameof(model.DateOfBirth), "Date of birth cannot be in the future.");
+        if (!ModelState.IsValid) return View(model);
+
+        var user = new ApplicationUser
+        {
+            UserName = model.Email.Trim(),
+            Email = model.Email.Trim(),
+            FirstName = model.FirstName.Trim(),
+            LastName = model.LastName.Trim(),
+            PhoneNumber = model.ContactNumber.Trim()
+        };
+
+        // Identity + Patient row are created in one transaction so neither can exist without the other.
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var result = await _users.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
+        {
+            foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
+            return View(model);
+        }
+        await _users.AddToRoleAsync(user, Roles.Patient);
+
+        _db.Patients.Add(new Patient
+        {
+            UserId = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Email = user.Email,
+            DateOfBirth = model.DateOfBirth!.Value.Date,
+            Gender = model.Gender!.Value,
+            ContactNumber = model.ContactNumber.Trim(),
+            RegistrationDate = DateTime.Now
+        });
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        await _activity.LogAsync("Patient Registered", $"{user.FullName} created a patient account.", "Patient", null, user.Email);
+        await _signIn.SignInAsync(user, isPersistent: false);
+        Toast($"Welcome, {user.FirstName}! Your patient account is ready.");
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    // ------------------------------------------------------------------ Logout
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await _activity.LogAsync("Logout", $"{User.Identity?.Name} signed out.");
+        await _signIn.SignOutAsync();
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    public IActionResult AccessDenied() => View();
+
+    // ------------------------------------------------------------------ Forgot / reset password
+    [AllowAnonymous, HttpGet]
+    public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var vm = new ForgotPasswordConfirmationViewModel();
+        var user = await _users.FindByEmailAsync(model.Email);
+        if (user is not null && user.IsActive)
+        {
+            var token = await _users.GeneratePasswordResetTokenAsync(user);
+            var link = Url.Action(nameof(ResetPassword), "Account", new { email = user.Email, token }, Request.Scheme);
+            // ASSUMPTION: no e-mail (SMTP) service is part of this project. In Development the link is
+            // shown on screen for demonstration; in Production it is only written to the server log.
+            _logger.LogInformation("Password reset link generated for {Email}", user.Email);
+            if (_env.IsDevelopment()) vm.DevelopmentResetLink = link;
+        }
+        // Same response whether or not the account exists (no account enumeration).
+        return View("ForgotPasswordConfirmation", vm);
+    }
+
+    [AllowAnonymous, HttpGet]
+    public IActionResult ResetPassword(string? email, string? token)
+    {
+        if (string.IsNullOrEmpty(token)) return BadRequest("A token is required to reset the password.");
+        return View(new ResetPasswordViewModel { Email = email ?? string.Empty, Token = token });
+    }
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await _users.FindByEmailAsync(model.Email);
+        if (user is not null)
+        {
+            var result = await _users.ResetPasswordAsync(user, model.Token, model.Password);
+            if (!result.Succeeded)
+            {
+                foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
+                return View(model);
+            }
+            await _activity.LogAsync("Password Reset", $"{user.Email} reset their password.", actor: user.Email);
+        }
+        return View("ResetPasswordConfirmation");
+    }
+
+    // ------------------------------------------------------------------ Change password (signed in)
+    [HttpGet]
+    public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await _users.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        var result = await _users.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+        if (!result.Succeeded)
+        {
+            foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
+            return View(model);
+        }
+        await _signIn.RefreshSignInAsync(user);
+        Toast("Your password has been changed.");
+        return RedirectToAction("Index", "Dashboard");
+    }
+}

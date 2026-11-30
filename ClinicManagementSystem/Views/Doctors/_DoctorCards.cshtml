@@ -1,0 +1,37 @@
+@model DoctorListViewModel
+<div class="row g-3">
+    @foreach (var d in Model.Doctors)
+    {
+        <div class="col-sm-6 col-xl-4">
+            <div class="card doctor-card">
+                <span class="avatar avatar-lg">
+                    @if (d.ProfileImagePath is not null) { <img src="@d.ProfileImagePath" alt="@d.FullName" /> }
+                    else { @($"{d.FirstName.FirstOrDefault()}{d.LastName.FirstOrDefault()}") }
+                </span>
+                <div class="doc-name">@d.FullName</div>
+                <div class="doc-spec">@d.Specialization?.Name</div>
+                <div class="mt-2"><partial name="_AvailabilityBadge" model="d.AvailabilityStatus" /></div>
+                <p class="doc-desc">@(d.ProfessionalDescription ?? "No description provided.")</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <a asp-controller="Doctors" asp-action="Details" asp-route-id="@d.DoctorId" class="btn btn-sm btn-light flex-fill">View profile</a>
+                    @if (!User.IsInRole(Roles.Doctor) && d.AvailabilityStatus == AvailabilityStatus.Available && !d.IsArchived)
+                    {
+                        <a asp-controller="Appointments" asp-action="Create" asp-route-doctorId="@d.DoctorId" class="btn btn-sm btn-primary flex-fill">Book</a>
+                    }
+                    @if (Model.CanManage)
+                    {
+                        <a asp-controller="Doctors" asp-action="Edit" asp-route-id="@d.DoctorId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@if (!Model.Doctors.Any())
+{
+    <div class="card"><div class="empty-state"><div class="empty-icon"><i class="bi bi-person-x"></i></div><div>No doctors match your filters.</div></div></div>
+}
+<partial name="_Pagination" model='new PagerModel(Model.Doctors.PageIndex, Model.Doctors.TotalPages, Model.Doctors.TotalCount,
+    Model.Doctors.FirstItemIndex, Model.Doctors.LastItemIndex, "Index",
+    new Dictionary<string, string?> { ["search"] = Model.Search, ["specializationId"] = Model.SpecializationId?.ToString(), ["availability"] = Model.Availability?.ToString(), ["showArchived"] = Context.Request.Query["showArchived"].ToString() },
+    "#doctorResults")' />

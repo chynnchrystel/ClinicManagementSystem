@@ -1,0 +1,40 @@
+@model PatientHistoryViewModel
+@{
+    ViewData["Title"] = "Consultation History";
+    var p = Model.Patient;
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Consultation history</h1>
+        <p class="page-subtitle">@p.FullName · Patient #@p.PatientId · @p.Age yrs · @p.Gender</p>
+    </div>
+    <a asp-controller="Patients" asp-action="Details" asp-route-id="@p.PatientId" class="btn btn-light"><i class="bi bi-person me-1"></i>Patient profile</a>
+</div>
+@if (!Model.Records.Any())
+{
+    <div class="card"><div class="empty-state"><div class="empty-icon"><i class="bi bi-journal-x"></i></div><div>No consultation records for this patient yet.</div></div></div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <ul class="timeline">
+                @foreach (var c in Model.Records)
+                {
+                    <li>
+                        <span class="dot" style="background:@(c.Status == ConsultationStatus.Finalized ? "#16A34A" : "#F59E0B")"><i class="bi bi-journal-medical" style="font-size:.7rem"></i></span>
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div>
+                                <div class="fw-semibold">@c.Diagnosis</div>
+                                <div class="small text-muted">@c.ConsultationDate.ToString("MMMM d, yyyy") · @c.Doctor!.FullName (@c.Doctor.Specialization?.Name)</div>
+                            </div>
+                            <a asp-action="Details" asp-route-id="@c.ConsultationId" class="btn btn-sm btn-light align-self-start">Open</a>
+                        </div>
+                        @if (!string.IsNullOrEmpty(c.TreatmentNotes)) { <div class="small mt-1"><strong>Treatment:</strong> @c.TreatmentNotes</div> }
+                        @if (c.FollowUpDate.HasValue) { <div class="small text-teal mt-1"><i class="bi bi-calendar-event me-1"></i>Follow-up @c.FollowUpDate.Value.ToString("MMM d, yyyy")</div> }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}

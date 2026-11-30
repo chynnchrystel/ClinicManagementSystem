@@ -1,0 +1,54 @@
+@model UserEditViewModel
+@{
+    ViewData["Title"] = "Edit User Account";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">User Accounts</a></li><li class="breadcrumb-item active">Edit</li></ol></nav>
+        <h1 class="page-title">Edit account</h1>
+        <p class="page-subtitle">@Model.Email</p>
+    </div>
+</div>
+<div class="card" style="max-width:680px">
+    <div class="card-body p-4">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate data-loading>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+            <input type="hidden" asp-for="Id" />
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FirstName" class="form-label required"></label>
+                    <input asp-for="FirstName" class="form-control" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="LastName" class="form-label required"></label>
+                    <input asp-for="LastName" class="form-control" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Role" class="form-label required"></label>
+                    <select asp-for="Role" class="form-select" disabled="@Model.IsSelf">
+                        @foreach (var r in Roles.All) { <option value="@r" selected="@(Model.Role == r)">@r</option> }
+                    </select>
+                    @if (Model.IsSelf) { <input type="hidden" asp-for="Role" /> }
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsActive" class="form-check-input" role="switch" disabled="@Model.IsSelf" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                        @if (Model.IsSelf) { <input type="hidden" name="IsActive" value="true" /> }
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="NewPassword" class="form-label"></label>
+                    <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="NewPassword" class="text-danger"></span>
+                    <div class="form-text">Leave blank to keep the current password.</div>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check2 me-1"></i>Save changes</button>
+            <a asp-action="Index" class="btn btn-light mt-4 ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

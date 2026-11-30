@@ -1,0 +1,87 @@
+# CareWell – Clinic Appointment & Patient Management System
+
+An academic **ASP.NET Core MVC** project that digitizes a clinic's patients, doctors, specializations,
+weekly doctor schedules, appointments and consultation records, with role-based access for
+**Administrators, Receptionists, Doctors and Patients**.
+
+| | |
+|---|---|
+| Framework | ASP.NET Core MVC on **.NET 10** (C#) |
+| Database | **MySQL 8** via Entity Framework Core 10 (Oracle `MySql.EntityFrameworkCore` 10.0.12) |
+| Auth | ASP.NET Core Identity (hashed passwords, roles, lockout) |
+| UI | Bootstrap 5, Bootstrap Icons, Chart.js, Fetch API (AJAX), jQuery Validation |
+| Tests | xUnit + `WebApplicationFactory` integration tests (**75 tests, all passing**) |
+| AI | Optional Appointment Assistant (Anthropic Claude API, server-side) with an FAQ fallback |
+
+## Quick start
+
+```powershell
+# 1. Store your MySQL connection string outside source control
+cd ClinicManagementSystem
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=carewell_clinic_db;user=root;password=<your password>"
+
+# 2. Run (migrations + demo data are applied automatically on first start)
+dotnet run --launch-profile http
+```
+
+Open <http://localhost:5136> and sign in with a demo account (development only; password = `Seed:DemoPassword`
+in `appsettings.Development.json`, default `Demo@12345`):
+
+| Role | Email |
+|---|---|
+| Administrator | `admin@clinic.local` |
+| Receptionist | `reception@clinic.local` |
+| Doctor | `dr.santos@clinic.local` (also `dr.cruz`, `dr.lim`, `dr.garcia`) |
+| Patient | `patient@clinic.local`, `ana.reyes@clinic.local` |
+
+Run the tests (no MySQL needed – they use an in-memory SQLite database):
+
+```powershell
+dotnet test ClinicManagementSystem.sln
+```
+
+## Repository layout
+
+```
+Clinic Appointment System/
+├─ ClinicManagementSystem.sln
+├─ dotnet-tools.json                 local dotnet-ef 10 tool
+├─ ClinicManagementSystem/           the MVC web application
+│  ├─ Controllers/                   Account, Dashboard, Patients, Doctors, Specializations,
+│  │                                 DoctorSchedules, Appointments, Consultations, About, Contact,
+│  │                                 Users, Assistant, Error
+│  ├─ Models/                        Patient, Doctor, Specialization, DoctorSchedule, Appointment,
+│  │                                 ConsultationRecord, ApplicationUser, supporting entities, enums
+│  ├─ Data/                          ApplicationDbContext, DbInitializer (roles + demo data)
+│  ├─ Services/                      business logic (appointments, schedules, uploads, assistant…)
+│  ├─ ViewModels/                    strongly-typed form / page models
+│  ├─ ViewComponents/                notifications bell
+│  ├─ Views/                         Razor views + partials (one folder per controller, Shared/)
+│  ├─ wwwroot/                       css/site.css, js/*.js, images/, lib/ (Bootstrap, jQuery)
+│  ├─ Migrations/                    EF Core migrations
+│  ├─ Tests/ClinicManagementSystem.Tests/   xUnit unit + integration tests
+│  ├─ Program.cs, appsettings.json, ClinicManagementSystem.csproj
+├─ Database/                         MySQL scripts (create DB/user, schema, sample data)
+└─ Docs/                             SRS, ERD, installation guide, test cases, presentation
+```
+
+## Documentation
+
+| Document | File |
+|---|---|
+| Installation & configuration guide | [Docs/01_Installation_Guide.md](Docs/01_Installation_Guide.md) |
+| Software Requirements Specification | [Docs/02_SRS.md](Docs/02_SRS.md) |
+| Entity Relationship Diagram & data dictionary | [Docs/03_ERD_and_Database.md](Docs/03_ERD_and_Database.md) |
+| Test case document (with executed results) | [Docs/04_Test_Cases.md](Docs/04_Test_Cases.md) |
+| Presentation outline with speaker notes | [Docs/05_Presentation.md](Docs/05_Presentation.md) |
+| Raw output of the last test run | [Docs/test-run-output.txt](Docs/test-run-output.txt) |
+
+## Assumptions
+
+* **Rejecting a request** sets the status to *Cancelled* (only the five required statuses exist); the history records the action as *Rejected* with the reason.
+* **Staff bookings are approved immediately**; patient bookings start as *Pending*.
+* **Rescheduling** is done by staff; it sets the status to *Rescheduled* (a confirmed booking at a new time).
+* **Forgot password**: no e-mail service is part of the project, so in *Development* the reset link is shown on screen; in production it is only logged.
+* **Patients and doctors with history are never hard-deleted** – they are deactivated/archived to protect medical records.
+* Clinic name, address, phone and developer names are placeholders (`appsettings.json` → `Clinic`, `Views/About/Index.cshtml`).
+* All people and medical data in the seed and SQL scripts are fictional.

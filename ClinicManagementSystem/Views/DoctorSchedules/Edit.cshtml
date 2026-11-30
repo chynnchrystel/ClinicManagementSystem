@@ -1,0 +1,22 @@
+@model ScheduleFormViewModel
+@{
+    ViewData["Title"] = "Edit Schedule";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index" asp-route-doctorId="@Model.DoctorId">Doctor Schedules</a></li><li class="breadcrumb-item active">Edit</li></ol></nav>
+        <h1 class="page-title">Edit schedule</h1>
+    </div>
+</div>
+<div class="card" style="max-width:680px">
+    <div class="card-body p-4">
+        <form asp-action="Edit" asp-route-id="@Model.ScheduleId" method="post" novalidate data-loading>
+            <partial name="_ScheduleForm" model="Model" />
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save changes</button>
+                <a asp-action="Index" asp-route-doctorId="@Model.DoctorId" class="btn btn-light ms-2">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

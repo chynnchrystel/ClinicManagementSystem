@@ -1,0 +1,55 @@
+@model UserCreateViewModel
+@{
+    ViewData["Title"] = "New User Account";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">User Accounts</a></li><li class="breadcrumb-item active">New</li></ol></nav>
+        <h1 class="page-title">New user account</h1>
+    </div>
+</div>
+<div class="card" style="max-width:680px">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post" novalidate data-loading>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FirstName" class="form-label required"></label>
+                    <input asp-for="FirstName" class="form-control" />
+                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="LastName" class="form-label required"></label>
+                    <input asp-for="LastName" class="form-control" />
+                    <span asp-validation-for="LastName" class="text-danger"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="Email" class="form-label required"></label>
+                    <input asp-for="Email" class="form-control" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Role" class="form-label required"></label>
+                    <select asp-for="Role" class="form-select">
+                        @foreach (var r in Roles.All) { <option value="@r">@r</option> }
+                    </select>
+                    <span asp-validation-for="Role" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label required"></label>
+                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ConfirmPassword" class="form-label required"></label>
+                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
+            </div>
+            <p class="form-text mt-3">Doctor accounts are linked automatically to a doctor profile with the same email. Patient accounts are linked to an existing patient record with the same email, or a new record is created.</p>
+            <button type="submit" class="btn btn-primary mt-2"><i class="bi bi-check2 me-1"></i>Create account</button>
+            <a asp-action="Index" class="btn btn-light mt-2 ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

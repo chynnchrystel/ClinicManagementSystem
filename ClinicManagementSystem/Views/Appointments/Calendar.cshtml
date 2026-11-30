@@ -1,0 +1,32 @@
+@model string
+@{
+    ViewData["Title"] = "Appointment Calendar";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Appointment calendar</h1>
+        <p class="page-subtitle">Month view of @(Model == Roles.Patient ? "your" : Model == Roles.Doctor ? "your assigned" : "all") appointments. Click an appointment to open it.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-light"><i class="bi bi-list-ul me-1"></i>List view</a>
+</div>
+<div class="card">
+    <div class="card-header cal-toolbar">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-light btn-sm" id="calPrev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
+            <button class="btn btn-light btn-sm" id="calToday">Today</button>
+            <button class="btn btn-light btn-sm" id="calNext" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+            <h2 class="card-title ms-2" id="calTitle"></h2>
+            <span class="spinner-border spinner-border-sm text-primary d-none" id="calSpinner"></span>
+        </div>
+        <div class="small d-flex flex-wrap gap-3">
+            @foreach (var s in Enum.GetValues<AppointmentStatus>())
+            {
+                <span><span class="legend-dot" style="background:@AppointmentStatusRules.ColorHex(s)"></span>@s</span>
+            }
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="cal-grid" id="calGrid"></div>
+    </div>
+</div>
+@section Scripts { <script src="~/js/calendar.js" asp-append-version="true"></script> }

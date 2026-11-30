@@ -1,0 +1,40 @@
+@model PatientListViewModel
+@{
+    ViewData["Title"] = "Patients";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Patients</h1>
+        <p class="page-subtitle">Register, search and manage patient records.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Register Patient</a>
+</div>
+
+<div class="card table-card">
+    @* Live search: patients.js submits this form via AJAX on every keystroke (debounced). *@
+    <form id="patientFilters" asp-action="Index" method="get" class="filter-bar">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name, ID, phone or email…" autocomplete="off" aria-label="Search patients" />
+        </div>
+        <select name="status" class="form-select" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="Active" selected="@(Model.Status == RecordStatus.Active)">Active</option>
+            <option value="Inactive" selected="@(Model.Status == RecordStatus.Inactive)">Inactive</option>
+        </select>
+        <select name="gender" class="form-select" aria-label="Filter by gender">
+            <option value="">All genders</option>
+            @foreach (var g in Enum.GetValues<Gender>())
+            {
+                <option value="@g" selected="@(Model.Gender == g)">@g</option>
+            }
+        </select>
+        <noscript><button class="btn btn-primary">Filter</button></noscript>
+        <span class="spinner-border spinner-border-sm text-primary d-none" id="patientSpinner" role="status"></span>
+    </form>
+    <div id="patientResults">
+        <partial name="_PatientTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts { <script src="~/js/patients.js" asp-append-version="true"></script> }

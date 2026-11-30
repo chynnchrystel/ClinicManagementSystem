@@ -1,0 +1,112 @@
+@model WeeklyScheduleViewModel
+@{
+    ViewData["Title"] = "Doctor Schedules";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Doctor schedules</h1>
+        <p class="page-subtitle">Weekly availability blocks used to generate bookable appointment slots.</p>
+    </div>
+    @if (Model.CanManage && Model.SelectedDoctorId.HasValue)
+    {
+        <a asp-action="Create" asp-route-doctorId="@Model.SelectedDoctorId" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Schedule</a>
+    }
+</div>
+
+@if (Model.CanChooseDoctor)
+{
+    <form asp-action="Index" method="get" class="card mb-3">
+        <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+            <label for="doctorId" class="fw-semibold small me-1">Doctor</label>
+            <select id="doctorId" name="doctorId" asp-items="Model.Doctors" class="form-select" style="max-width:420px" onchange="this.form.submit()"></select>
+        </div>
+    </form>
+}
+
+@if (!Model.SelectedDoctorId.HasValue)
+{
+    <div class="card"><div class="empty-state"><div class="empty-icon"><i class="bi bi-person-badge"></i></div><div>No doctors available. Add a doctor first.</div></div></div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-header"><h2 class="card-title">Weekly availability</h2>
+            <span class="small text-muted"><span class="legend-dot" style="background:#2563EB"></span>Active <span class="legend-dot ms-2" style="background:#CBD5E1"></span>Inactive</span>
+        </div>
+        <div class="card-body">
+            <div class="week-grid">
+                @foreach (var day in WeeklyScheduleViewModel.WeekOrder)
+                {
+                    var blocks = Model.Schedules.Where(s => s.AvailableDay == day).OrderBy(s => s.StartTime).ToList();
+                    <div class="week-day">
+                        <div class="day-name">@day.ToString()[..3] <span class="badge rounded-pill badge-soft-secondary">@blocks.Count(b => b.Status == RecordStatus.Active)</span></div>
+                        @foreach (var s in blocks)
+                        {
+                            <div class="slot-block @(s.Status == RecordStatus.Inactive ? "inactive" : "")">
+                                <div class="time">@DateTime.Today.Add(s.StartTime).ToString("h:mm tt") – @DateTime.Today.Add(s.EndTime).ToString("h:mm tt")</div>
+                                <div class="text-muted">@s.SlotDurationMinutes-min slots · @s.Status</div>
+                                @if (Model.CanManage)
+                                {
+                                    <div class="d-flex gap-1 mt-1">
+                                        <a asp-action="Edit" asp-route-id="@s.ScheduleId" class="btn btn-sm btn-light py-0 px-2" title="Edit"><i class="bi bi-pencil"></i></a>
+                                        <form asp-action="ToggleStatus" asp-route-id="@s.ScheduleId" method="post"
+                                              data-confirm="@(s.Status == RecordStatus.Active ? "Deactivate this schedule? Patients will no longer be able to book these slots." : "Activate this schedule?")"
+                                              data-confirm-variant="@(s.Status == RecordStatus.Active ? "danger" : "success")"
+                                              data-confirm-ok="@(s.Status == RecordStatus.Active ? "Deactivate" : "Activate")">
+                                            <button class="btn btn-sm btn-light py-0 px-2" title="@(s.Status == RecordStatus.Active ? "Deactivate" : "Activate")"><i class="bi @(s.Status == RecordStatus.Active ? "bi-pause-circle" : "bi-play-circle")"></i></button>
+                                        </form>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        @if (!blocks.Any())
+                        {
+                            <div class="small text-muted">Not available</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Slot preview: shows generated appointment slots for a date (AJAX, same endpoint used by booking). *@
+    <div class="card">
+        <div class="card-header"><h2 class="card-title">Available appointment slots</h2></div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                <label for="slotDate" class="small fw-semibold">Date</label>
+                <input type="date" id="slotDate" class="form-control" style="max-width:200px" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" data-doctor-id="@Model.SelectedDoctorId" />
+                <span class="small text-muted" id="slotSummary"></span>
+            </div>
+            <div id="slotPreview" class="slot-grid"></div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('slotDate');
+        if (!input) return;
+        const grid = document.getElementById('slotPreview');
+        const summary = document.getElementById('slotSummary');
+        async function load() {
+            grid.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div>';
+            try {
+                const data = await App.get('/Appointments/AvailableSlots?doctorId=' + input.dataset.doctorId + '&date=' + input.value, true);
+                grid.innerHTML = '';
+                const free = data.slots.filter(s => s.available).length;
+                summary.textContent = data.message || (free + ' of ' + data.slots.length + ' slots available');
+                data.slots.forEach(s => {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'slot-btn'; b.disabled = !s.available; b.textContent = s.label;
+                    b.title = s.available ? 'Available' : 'Booked / past';
+                    grid.appendChild(b);
+                });
+            } catch (e) { grid.innerHTML = ''; App.toast(e.message, 'danger'); }
+        }
+        input.addEventListener('change', load);
+        load();
+    });
+</script>
+}

@@ -1,0 +1,134 @@
+@model AppointmentDetailsViewModel
+@{
+    var a = Model.Appointment;
+    ViewData["Title"] = $"Appointment #{a.AppointmentId}";
+    string Dot(AppointmentStatus s) => AppointmentStatusRules.ColorHex(s);
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item active">#@a.AppointmentId</li></ol></nav>
+        <h1 class="page-title d-flex align-items-center gap-2">Appointment #@a.AppointmentId <partial name="_StatusBadge" model="a.Status" /></h1>
+        <p class="page-subtitle">Requested @a.CreatedDate.ToString("MMM d, yyyy 'at' h:mm tt")</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.CanApprove)
+        {
+            <form asp-action="ChangeStatus" method="post" data-confirm="Approve this appointment?" data-confirm-ok="Approve" data-confirm-variant="success">
+                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="approve" />
+                <button class="btn btn-teal"><i class="bi bi-check-lg me-1"></i>Approve</button>
+            </form>
+        }
+        @if (Model.CanReject)
+        {
+            <form asp-action="ChangeStatus" method="post" data-confirm="Reject this appointment request? The slot will be released." data-confirm-ok="Reject" data-confirm-variant="danger" data-confirm-remarks="true">
+                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="reject" />
+                <button class="btn btn-soft-danger"><i class="bi bi-x-lg me-1"></i>Reject</button>
+            </form>
+        }
+        @if (Model.CanReschedule)
+        {
+            <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
+        }
+        @if (Model.CanComplete)
+        {
+            <form asp-action="ChangeStatus" method="post" data-confirm="Mark this appointment as completed?" data-confirm-ok="Complete" data-confirm-variant="success">
+                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="complete" />
+                <button class="btn btn-soft-success"><i class="bi bi-check2-all me-1"></i>Complete</button>
+            </form>
+        }
+        @if (Model.CanRecordConsultation)
+        {
+            <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>Record consultation</a>
+        }
+        @if (Model.ConsultationId.HasValue && (User.IsInRole(Roles.Doctor) || User.IsInRole(Roles.Administrator)))
+        {
+            <a asp-controller="Consultations" asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-soft-primary"><i class="bi bi-journal-medical me-1"></i>Consultation</a>
+        }
+        @if (Model.ConsultationId.HasValue && User.IsInRole(Roles.Patient) && a.ConsultationRecord!.IsReleasedToPatient)
+        {
+            <a asp-controller="Consultations" asp-action="Summary" asp-route-id="@Model.ConsultationId" class="btn btn-soft-primary"><i class="bi bi-journal-text me-1"></i>Visit summary</a>
+        }
+        @if (Model.CanCancel)
+        {
+            <form asp-action="ChangeStatus" method="post" data-confirm="Cancel this appointment? This cannot be undone." data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="true">
+                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
+                <button class="btn btn-soft-danger"><i class="bi bi-x-circle me-1"></i>Cancel</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><h2 class="card-title">Appointment details</h2></div>
+            <div class="card-body">
+                <div class="info-list mb-4">
+                    <div><div class="label">Date</div><div class="value">@a.AppointmentDate.ToString("dddd, MMMM d, yyyy")</div></div>
+                    <div><div class="label">Time</div><div class="value">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></div>
+                    <div><div class="label">Status</div><div class="value"><partial name="_StatusBadge" model="a.Status" /></div></div>
+                    <div><div class="label">Last updated</div><div class="value">@(a.UpdatedDate?.ToString("MMM d, yyyy h:mm tt") ?? "—")</div></div>
+                </div>
+                <div class="label small text-uppercase text-muted fw-semibold mb-1">Reason for visit</div>
+                <p>@a.ReasonForVisit</p>
+                @if (!string.IsNullOrEmpty(a.Remarks))
+                {
+                    <div class="label small text-uppercase text-muted fw-semibold mb-1">Remarks</div>
+                    <p class="mb-0">@a.Remarks</p>
+                }
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><h2 class="card-title">Patient</h2></div>
+                    <div class="card-body">
+                        <div class="person-cell mb-2">
+                            <span class="avatar avatar-md">@($"{a.Patient!.FirstName.FirstOrDefault()}{a.Patient.LastName.FirstOrDefault()}")</span>
+                            <div><div class="name">@a.Patient.FullName</div><div class="meta">@a.Patient.Age yrs · @a.Patient.Gender</div></div>
+                        </div>
+                        <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@a.Patient.ContactNumber</div>
+                        @if (Model.CanViewPatient)
+                        {
+                            <a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId" class="btn btn-sm btn-light mt-3">View patient</a>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><h2 class="card-title">Doctor</h2></div>
+                    <div class="card-body">
+                        <div class="person-cell mb-2">
+                            <span class="avatar avatar-md">
+                                @if (a.Doctor!.ProfileImagePath is not null) { <img src="@a.Doctor.ProfileImagePath" alt="" /> }
+                                else { @($"{a.Doctor.FirstName.FirstOrDefault()}{a.Doctor.LastName.FirstOrDefault()}") }
+                            </span>
+                            <div><div class="name">@a.Doctor.FullName</div><div class="meta text-teal">@a.Doctor.Specialization?.Name</div></div>
+                        </div>
+                        <a asp-controller="Doctors" asp-action="Details" asp-route-id="@a.DoctorId" class="btn btn-sm btn-light mt-3">View profile</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><h2 class="card-title">Status history</h2></div>
+            <div class="card-body">
+                <ul class="timeline">
+                    @foreach (var h in Model.History)
+                    {
+                        <li>
+                            <span class="dot" style="background:@Dot(h.ToStatus)"><i class="bi bi-circle-fill" style="font-size:.4rem"></i></span>
+                            <div class="fw-semibold small">@h.Action <span class="text-muted fw-normal">→ @h.ToStatus</span></div>
+                            @if (!string.IsNullOrEmpty(h.Notes)) { <div class="small">@h.Notes</div> }
+                            <div class="text-muted" style="font-size:.74rem">@h.ChangedAt.ToString("MMM d, yyyy h:mm tt") · @h.ChangedBy</div>
+                        </li>
+                    }
+                </ul>
+                @if (!Model.History.Any()) { <div class="text-muted small">No history recorded.</div> }
+            </div>
+        </div>
+    </div>
+</div>

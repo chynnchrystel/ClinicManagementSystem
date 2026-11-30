@@ -1,0 +1,10 @@
+@model AvailabilityStatus
+@{
+    var (cls, text) = Model switch
+    {
+        AvailabilityStatus.Available => ("badge-soft-success", "Available"),
+        AvailabilityStatus.OnLeave => ("badge-soft-warning", "On Leave"),
+        _ => ("badge-soft-secondary", "Unavailable")
+    };
+}
+<span class="badge rounded-pill badge-dot @cls">@text</span>

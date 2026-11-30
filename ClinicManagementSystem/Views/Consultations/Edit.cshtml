@@ -1,0 +1,22 @@
+@model ConsultationFormViewModel
+@{
+    ViewData["Title"] = "Edit Consultation";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Consultations</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.ConsultationId">#@Model.ConsultationId</a></li><li class="breadcrumb-item active">Edit</li></ol></nav>
+        <h1 class="page-title">Edit consultation record</h1>
+    </div>
+</div>
+<div class="card" style="max-width:980px">
+    <div class="card-body p-4">
+        <form asp-action="Edit" asp-route-id="@Model.ConsultationId" method="post" novalidate data-loading>
+            <partial name="_ConsultationForm" model="Model" />
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save changes</button>
+                <a asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-light ms-2">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,32 @@
+@model ConsultationListViewModel
+@{
+    ViewData["Title"] = "Consultation Records";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Consultation records</h1>
+        <p class="page-subtitle">@(Model.IsDoctor ? "Records you have written. Confidential – visible only to authorized clinicians." : "All consultation records (read-only oversight).")</p>
+    </div>
+    @if (Model.IsDoctor)
+    {
+        <a asp-controller="Appointments" asp-action="Index" asp-route-status="Approved" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>Record from appointment</a>
+    }
+</div>
+<div class="card table-card">
+    <form asp-action="Index" method="get" class="filter-bar" data-ajax-filter="#consultResults">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by patient, doctor or diagnosis…" aria-label="Search consultations" />
+        </div>
+        <select name="status" class="form-select" aria-label="Status">
+            <option value="">All statuses</option>
+            @foreach (var s in Enum.GetValues<ConsultationStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+    </form>
+    <div id="consultResults">
+        <partial name="_ConsultationTable" model="Model" />
+    </div>
+</div>

@@ -1,0 +1,108 @@
+@model DoctorDashboardViewModel
+@{
+    ViewData["Title"] = "My Dashboard";
+    var hour = Model.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+<div class="card welcome-banner mb-4">
+    <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index:1">
+        <div>
+            <div class="small opacity-75">@Model.Now.ToString("dddd, MMMM d")</div>
+            <h1 class="h3 fw-bold mb-1">@greeting, @Model.Doctor.FullName</h1>
+            <div class="opacity-75">@Model.Doctor.Specialization?.Name · You have @Model.TodayAppointments.Count appointment(s) today.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-light"><i class="bi bi-calendar2-week me-1"></i>My Appointments</a>
+            <a asp-controller="DoctorSchedules" asp-action="Index" class="btn btn-outline-light"><i class="bi bi-clock me-1"></i>My Schedule</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="card stat-card"><div class="stat-icon icon-blue"><i class="bi bi-calendar-day"></i></div><div><div class="stat-value">@Model.TodayAppointments.Count</div><div class="stat-label">Today</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card"><div class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></div><div><div class="stat-value">@Model.PendingCount</div><div class="stat-label">Pending Requests</div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="card stat-card"><div class="stat-icon icon-green"><i class="bi bi-check2-circle"></i></div><div><div class="stat-value">@Model.CompletedThisMonth</div><div class="stat-label">Completed This Month</div></div></div></div>
+    <div class="col-6 col-xl-3"><a asp-controller="Consultations" asp-action="Index" asp-route-status="Draft" class="card stat-card text-body"><div class="stat-icon icon-violet"><i class="bi bi-journal-medical"></i></div><div><div class="stat-value">@Model.DraftConsultations</div><div class="stat-label">Draft Consultations</div></div></a></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-7">
+        <div class="card table-card mb-3">
+            <div class="card-header"><h2 class="card-title">Today's Appointments</h2></div>
+            <div class="table-responsive">
+                <table class="table table-app">
+                    <thead><tr><th>Time</th><th>Patient</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.TodayAppointments)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</td>
+                                <td><a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId" class="text-body fw-semibold">@a.Patient!.FullName</a><div class="small text-muted">@a.Patient.Age yrs · @a.Patient.Gender</div></td>
+                                <td class="small">@a.ReasonForVisit</td>
+                                <td><partial name="_StatusBadge" model="a.Status" /></td>
+                                <td class="text-end"><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-primary">Open</a></td>
+                            </tr>
+                        }
+                        @if (!Model.TodayAppointments.Any())
+                        {
+                            <tr><td colspan="5"><div class="empty-state py-4"><div class="empty-icon"><i class="bi bi-cup-hot"></i></div><div>No appointments scheduled for today.</div></div></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card table-card">
+            <div class="card-header"><h2 class="card-title">Upcoming</h2><a asp-controller="Appointments" asp-action="Calendar" class="small">Calendar</a></div>
+            <div class="table-responsive">
+                <table class="table table-app">
+                    <thead><tr><th>Date</th><th>Patient</th><th>Reason</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.UpcomingAppointments)
+                        {
+                            <tr>
+                                <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold">@a.AppointmentDate.ToString("ddd, MMM d")</a><div class="small text-muted">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></td>
+                                <td>@a.Patient!.FullName</td>
+                                <td class="small">@a.ReasonForVisit</td>
+                                <td><partial name="_StatusBadge" model="a.Status" /></td>
+                            </tr>
+                        }
+                        @if (!Model.UpcomingAppointments.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">Nothing scheduled yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="card mb-3">
+            <div class="card-header"><h2 class="card-title">My Weekly Availability</h2><a asp-controller="DoctorSchedules" asp-action="Index" class="small">Manage</a></div>
+            <div class="card-body">
+                @foreach (var day in WeeklyScheduleViewModel.WeekOrder)
+                {
+                    var blocks = Model.Schedules.Where(s => s.AvailableDay == day).OrderBy(s => s.StartTime).ToList();
+                    <div class="d-flex justify-content-between py-2 border-bottom small">
+                        <span class="fw-semibold">@day</span>
+                        <span class="text-end">
+                            @if (blocks.Any())
+                            {
+                                @string.Join(", ", blocks.Select(b => $"{DateTime.Today.Add(b.StartTime):h:mm tt}–{DateTime.Today.Add(b.EndTime):h:mm tt}"))
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not available</span>
+                            }
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon icon-teal"><i class="bi bi-people"></i></div>
+                <div><div class="stat-value">@Model.TotalPatients</div><div class="stat-label">Patients you have seen or are scheduled to see</div></div>
+            </div>
+        </div>
+    </div>
+</div>

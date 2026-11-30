@@ -1,0 +1,53 @@
+@model RescheduleViewModel
+@{
+    ViewData["Title"] = "Reschedule Appointment";
+}
+<div class="page-header">
+    <div>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.AppointmentId">#@Model.AppointmentId</a></li><li class="breadcrumb-item active">Reschedule</li></ol></nav>
+        <h1 class="page-title">Reschedule appointment</h1>
+    </div>
+</div>
+<form asp-action="Reschedule" asp-route-id="@Model.AppointmentId" method="post" novalidate data-loading>
+    <div class="row g-3">
+        <div class="col-xl-8">
+            <div class="card">
+                <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <input type="hidden" asp-for="AppointmentId" />
+                    <input type="hidden" asp-for="DoctorId" id="DoctorId" />
+                    <div class="booking-step"><span class="num">1</span>New date</div>
+                    <div class="mb-4" style="max-width:260px">
+                        <input asp-for="NewDate" type="date" class="form-control" id="NewDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="NewDate" class="text-danger"></span>
+                    </div>
+                    <div class="booking-step"><span class="num">2</span>New time</div>
+                    <input type="hidden" asp-for="NewTime" id="NewTime" />
+                    <div class="d-flex justify-content-end mb-2"><span class="small text-muted" id="slotMessage"></span></div>
+                    <div class="slot-grid mb-2" id="slotGrid" data-exclude-id="@Model.AppointmentId"></div>
+                    <span asp-validation-for="NewTime" class="text-danger"></span>
+                    <div class="booking-step mt-4"><span class="num">3</span>Remarks</div>
+                    <textarea asp-for="Remarks" class="form-control" rows="2" placeholder="Reason for rescheduling (visible to the patient)"></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="card booking-summary">
+                <div class="card-body p-4">
+                    <h2 class="h6 fw-bold mb-3">Current booking</h2>
+                    <div class="summary-row"><span class="k">Patient</span><span class="v">@Model.PatientName</span></div>
+                    <div class="summary-row"><span class="k">Doctor</span><span class="v">@Model.DoctorName</span></div>
+                    <div class="summary-row"><span class="k">Current</span><span class="v">@Model.CurrentDate.ToString("MMM d, yyyy") · @DateTime.Today.Add(Model.CurrentTime).ToString("h:mm tt")</span></div>
+                    <div class="summary-row"><span class="k">New date</span><span class="v" id="sumDate">—</span></div>
+                    <div class="summary-row"><span class="k">New time</span><span class="v" id="sumTime">—</span></div>
+                    <button type="submit" class="btn btn-primary w-100 mt-4"><i class="bi bi-arrow-repeat me-1"></i>Confirm reschedule</button>
+                    <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-light w-100 mt-2">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/booking.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,46 @@
+@model PatientListViewModel
+<div class="table-responsive">
+    <table class="table table-app">
+        <thead>
+            <tr><th>Patient</th><th>ID</th><th>Age / Gender</th><th>Contact</th><th>Registered</th><th>Status</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model.Patients)
+            {
+                <tr>
+                    <td>
+                        <div class="person-cell">
+                            <span class="avatar avatar-sm">@($"{p.FirstName.FirstOrDefault()}{p.LastName.FirstOrDefault()}")</span>
+                            <div>
+                                <a asp-action="Details" asp-route-id="@p.PatientId" class="name">@p.FullName</a>
+                                <div class="meta">@(p.Email ?? "No email")</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-muted">#@p.PatientId</td>
+                    <td>@p.Age yrs · @p.Gender</td>
+                    <td>@p.ContactNumber</td>
+                    <td class="text-muted small">@p.RegistrationDate.ToString("MMM d, yyyy")</td>
+                    <td>
+                        <span class="badge rounded-pill badge-dot @(p.AccountStatus == RecordStatus.Active ? "badge-soft-success" : "badge-soft-secondary")">@p.AccountStatus</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-id="@p.PatientId" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a>
+                        <a asp-action="Edit" asp-route-id="@p.PatientId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                        <a asp-controller="Appointments" asp-action="Create" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-soft-primary" title="Book appointment"><i class="bi bi-calendar-plus"></i></a>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Patients.Any())
+            {
+                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i class="bi bi-person-x"></i></div><div>No patients match your search.</div></div></td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="px-3 pb-3">
+    <partial name="_Pagination" model='new PagerModel(Model.Patients.PageIndex, Model.Patients.TotalPages, Model.Patients.TotalCount,
+        Model.Patients.FirstItemIndex, Model.Patients.LastItemIndex, "Index",
+        new Dictionary<string, string?> { ["search"] = Model.Search, ["status"] = Model.Status?.ToString(), ["gender"] = Model.Gender?.ToString() },
+        "#patientResults")' />
+</div>

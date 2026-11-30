@@ -1,0 +1,55 @@
+@model AppointmentListViewModel
+@{
+    var isPatient = Model.Role == Roles.Patient;
+    var isStaff = Model.Role is Roles.Administrator or Roles.Receptionist;
+    ViewData["Title"] = isPatient ? "My Appointments" : "Appointments";
+    var total = Model.StatusCounts.Values.Sum();
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        <p class="page-subtitle">@(isPatient ? "Track the status of your requests and visits." : Model.Role == Roles.Doctor ? "Appointments assigned to you." : "Search, filter and manage all clinic appointments.")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Calendar" class="btn btn-light"><i class="bi bi-calendar3 me-1"></i>Calendar view</a>
+        @if (isStaff || isPatient)
+        {
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>@(isPatient ? "Book Appointment" : "New Appointment")</a>
+        }
+    </div>
+</div>
+
+<div class="card table-card">
+    <form id="appointmentFilters" asp-action="Index" method="get" data-ajax-filter="#appointmentResults">
+        <input type="hidden" name="status" id="statusFilter" value="@Model.Filter.Status" />
+        @* Status tabs (filter without reloading the page) *@
+        <div class="status-tabs" role="tablist">
+            <button type="button" class="status-tab @(Model.Filter.Status is null ? "active" : "")" data-status="">All <span class="count">@total</span></button>
+            @foreach (var s in Enum.GetValues<AppointmentStatus>())
+            {
+                <button type="button" class="status-tab @(Model.Filter.Status == s ? "active" : "")" data-status="@s">@s <span class="count">@(Model.StatusCounts.GetValueOrDefault(s))</span></button>
+            }
+        </div>
+        <div class="filter-bar">
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="search" name="search" value="@Model.Filter.Search" class="form-control" placeholder="Search by ID, patient, doctor or reason…" autocomplete="off" aria-label="Search appointments" />
+            </div>
+            @if (Model.Doctors.Any())
+            {
+                <select name="doctorId" asp-items="Model.Doctors" class="form-select" aria-label="Doctor">
+                    <option value="">All doctors</option>
+                </select>
+            }
+            <input type="date" name="dateFrom" value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="From date" title="From" />
+            <input type="date" name="dateTo" value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="To date" title="To" />
+            <button type="button" class="btn btn-light" id="todayFilter" title="Today only"><i class="bi bi-calendar-day me-1"></i>Today</button>
+            <a asp-action="Index" class="btn btn-light" title="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+    <div id="appointmentResults">
+        <partial name="_AppointmentTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts { <script src="~/js/appointments.js" asp-append-version="true"></script> }

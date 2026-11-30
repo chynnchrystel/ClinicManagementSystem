@@ -1,0 +1,44 @@
+@model DoctorListViewModel
+@{
+    ViewData["Title"] = "Doctors";
+    bool showArchived = ViewBag.ShowArchived ?? false;
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(showArchived ? "Archived doctors" : "Our doctors")</h1>
+        <p class="page-subtitle">Browse specialists, view profiles and check availability.</p>
+    </div>
+    @if (Model.CanManage)
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="Index" asp-route-showArchived="@(!showArchived)" class="btn btn-light"><i class="bi bi-archive me-1"></i>@(showArchived ? "Active doctors" : "Archived")</a>
+            <a asp-controller="Specializations" asp-action="Index" class="btn btn-light"><i class="bi bi-diagram-3 me-1"></i>Specializations</a>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Doctor</a>
+        </div>
+    }
+</div>
+
+<div class="card mb-3">
+    <form asp-action="Index" method="get" class="filter-bar border-0" data-ajax-filter="#doctorResults">
+        @if (showArchived) { <input type="hidden" name="showArchived" value="true" /> }
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name, specialization or license…" autocomplete="off" aria-label="Search doctors" />
+        </div>
+        <select name="specializationId" asp-items="Model.Specializations" class="form-select" aria-label="Specialization">
+            <option value="">All specializations</option>
+        </select>
+        <select name="availability" class="form-select" aria-label="Availability">
+            <option value="">Any availability</option>
+            @foreach (var s in Enum.GetValues<AvailabilityStatus>())
+            {
+                <option value="@s" selected="@(Model.Availability == s)">@(s == AvailabilityStatus.OnLeave ? "On Leave" : s.ToString())</option>
+            }
+        </select>
+        <noscript><button class="btn btn-primary">Filter</button></noscript>
+    </form>
+</div>
+
+<div id="doctorResults">
+    <partial name="_DoctorCards" model="Model" />
+</div>
