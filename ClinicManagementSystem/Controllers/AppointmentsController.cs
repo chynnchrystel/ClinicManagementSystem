@@ -70,6 +70,31 @@ public class AppointmentsController : AppController
         if (filter.DateFrom.HasValue) query = query.Where(a => a.AppointmentDate >= filter.DateFrom.Value.Date);
         if (filter.DateTo.HasValue) query = query.Where(a => a.AppointmentDate <= filter.DateTo.Value.Date);
 
+        // Decide the default view. Explicit choices win; otherwise:
+        //  - a date range or a "finished" status (Completed/Cancelled) means the user wants history → all
+        //  - everything else → upcoming
+        filter.When = filter.When?.ToLowerInvariant() switch
+        {
+            "past" => "past",
+            "all" => "all",
+            "upcoming" => "upcoming",
+            _ => filter.DateFrom.HasValue || filter.DateTo.HasValue
+                 || filter.Status is AppointmentStatus.Completed or AppointmentStatus.Cancelled
+                    ? "all" : "upcoming"
+        };
+
+        var today = Now.Date;
+        IOrderedQueryable<Appointment> ordered = filter.When switch
+        {
+            // Today counts as upcoming (by date, not time) so doctors can still
+            // complete this morning's visits.
+            "upcoming" => query.Where(a => a.AppointmentDate >= today)
+                               .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime),
+            "past" => query.Where(a => a.AppointmentDate < today)
+                           .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.AppointmentTime),
+            _ => query.OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.AppointmentTime)
+        };
+
         var statusCounts = await scoped.GroupBy(a => a.Status).Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count);
 
@@ -80,8 +105,7 @@ public class AppointmentsController : AppController
             Now = Now,
             StatusCounts = statusCounts,
             Doctors = IsStaff || User.IsInRole(Roles.Patient) ? await DoctorOptions(filter.DoctorId) : Enumerable.Empty<SelectListItem>(),
-            Appointments = await PaginatedList<Appointment>.CreateAsync(
-                query.OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.AppointmentTime), filter.Page, PageSize)
+            Appointments = await PaginatedList<Appointment>.CreateAsync(ordered, filter.Page, PageSize)
         };
         if (IsAjaxRequest) return PartialView("_AppointmentTable", vm);
         return View(vm);

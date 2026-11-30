@@ -54,6 +54,8 @@ public class AppointmentFilterViewModel
     [DataType(DataType.Date)] public DateTime? DateFrom { get; set; }
     [DataType(DataType.Date)] public DateTime? DateTo { get; set; }
     public int Page { get; set; } = 1;
+    /// <summary>"upcoming" (default), "past" or "all".</summary>
+    public string? When { get; set; }
 }
 
 public class AppointmentListViewModel
