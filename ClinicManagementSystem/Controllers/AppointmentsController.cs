@@ -194,7 +194,7 @@ public class AppointmentsController : AppController
         // Staff bookings are confirmed immediately; patient bookings are requests awaiting approval.
         var initial = model.IsStaff ? AppointmentStatus.Approved : AppointmentStatus.Pending;
         var result = await _appointments.CreateAsync(model.PatientId!.Value, model.DoctorId!.Value,
-            model.AppointmentDate!.Value, model.ParsedTime, model.ReasonForVisit, initial, Actor);
+            model.AppointmentDate!.Value, model.GetAppointmentTime(), model.ReasonForVisit, initial, Actor);
 
         if (!result.Succeeded)
         {

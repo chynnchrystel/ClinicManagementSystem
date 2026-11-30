@@ -190,6 +190,20 @@ public class AppointmentWorkflowTests : IClassFixture<ClinicWebApplicationFactor
         Assert.True((await santos.GetAsync($"/Consultations/Create?appointmentId={limAppt}")).IsRedirectTo("/Account/AccessDenied"));
     }
 
+    [Fact(DisplayName = "TC-WF-09 Submitting the booking form without choosing a time shows a validation message")]
+    public async Task MissingTime_ShowsValidationError()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorSantos);
+        var patient = await As(F.PatientMiguel);
+        var response = await patient.PostFormAsync("/Appointments/Create", new()
+        {
+            ["DoctorId"] = doctorId.ToString(), ["AppointmentDate"] = DateTime.Today.AddDays(7).ToString("yyyy-MM-dd"),
+            ["AppointmentTime"] = "", ["ReasonForVisit"] = "No time selected"
+        }, "/Appointments/Create");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Please choose an available time slot", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact(DisplayName = "TC-WF-08 AJAX doctor lookup filters by specialization and lists working days")]
     public async Task AvailableDoctors_FiltersBySpecialization()
     {

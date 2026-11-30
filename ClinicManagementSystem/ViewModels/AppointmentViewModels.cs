@@ -32,7 +32,12 @@ public class AppointmentCreateViewModel : IValidatableObject
     public IEnumerable<SelectListItem> Specializations { get; set; } = Enumerable.Empty<SelectListItem>();
     public IEnumerable<SelectListItem> Doctors { get; set; } = Enumerable.Empty<SelectListItem>();
 
-    public TimeSpan ParsedTime => TimeSpan.Parse(AppointmentTime!);
+    /// <summary>
+    /// Converts the "HH:mm" slot value. A method (not a property) on purpose: MVC model validation
+    /// reads every property, so a property would throw while AppointmentTime is still empty.
+    /// Call only after ModelState.IsValid.
+    /// </summary>
+    public TimeSpan GetAppointmentTime() => TimeSpan.Parse(AppointmentTime!);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
