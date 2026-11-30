@@ -3,118 +3,164 @@
     var a = Model.Appointment;
     ViewData["Title"] = $"Appointment #{a.AppointmentId}";
     string Dot(AppointmentStatus s) => AppointmentStatusRules.ColorHex(s);
+    var when = $"{a.AppointmentDate:dddd, MMMM d} at {DateTime.Today.Add(a.AppointmentTime):h:mm tt}";
+    var isDue = a.AppointmentDate.Date <= Model.Now.Date;
+    var active = AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status);
+
+    // ---- "What happens next": one plain sentence per role + status (presentation text only;
+    //      every permission is still enforced by the controller) ----
+    string icon, title, text, tone;
+    switch (a.Status)
+    {
+        case AppointmentStatus.Pending:
+            icon = "bi-hourglass-split"; tone = "warning";
+            title = Model.IsStaff ? "This request needs your decision" : "Waiting for the clinic to confirm";
+            text = Model.IsStaff ? "Check the details below, then approve the request or decline it. The patient sees your decision immediately."
+                 : Model.IsPatient ? "The front desk will review your request. When it is confirmed the status changes to Approved. You don't need to do anything now."
+                 : "The front desk has not approved this request yet. Once it is approved it will appear in your schedule.";
+            break;
+        case AppointmentStatus.Approved or AppointmentStatus.Rescheduled when !isDue:
+            icon = "bi-calendar-check"; tone = "primary";
+            title = a.Status == AppointmentStatus.Rescheduled ? $"Confirmed for the new time: {when}" : $"Confirmed for {when}";
+            text = Model.IsPatient ? "Please arrive 10 minutes early. If you can't make it, cancel below so someone else can use the slot."
+                 : Model.IsDoctor ? "On the day of the visit, open this appointment and click Start consultation."
+                 : "Nothing to do until the visit. You can still reschedule or cancel if needed.";
+            break;
+        case AppointmentStatus.Approved or AppointmentStatus.Rescheduled:
+            icon = "bi-person-check"; tone = "teal";
+            title = a.AppointmentDate.Date == Model.Now.Date ? $"The patient is due today at {DateTime.Today.Add(a.AppointmentTime):h:mm tt}" : "This visit has taken place but is not completed yet";
+            text = Model.IsDoctor ? "After seeing the patient, click Start consultation to write your notes. Saving them marks the appointment as Completed."
+                 : Model.IsPatient ? "Your visit is scheduled. After you are seen, your doctor will mark it as completed."
+                 : "The doctor marks this appointment as Completed after the visit.";
+            break;
+        case AppointmentStatus.Completed:
+            icon = "bi-check2-circle"; tone = "success";
+            title = "Visit completed";
+            text = Model.IsPatient ? (Model.SummaryReleased ? "Your doctor has shared a summary of this visit." : "If your doctor shares a summary of this visit, it will appear here and under My Visit Summaries.")
+                 : Model.IsDoctor ? (Model.ConsultationId.HasValue ? "Your consultation notes are saved." : "You can still add consultation notes for this visit.")
+                 : "No further action needed.";
+            break;
+        default:
+            icon = "bi-x-circle"; tone = "danger";
+            title = "This appointment was cancelled";
+            text = string.IsNullOrEmpty(a.Remarks) ? "No further action is needed." : $"Reason: {a.Remarks}";
+            break;
+    }
 }
+
 <div class="page-header">
     <div>
         <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item active">#@a.AppointmentId</li></ol></nav>
         <h1 class="page-title d-flex align-items-center gap-2">Appointment #@a.AppointmentId <partial name="_StatusBadge" model="a.Status" /></h1>
-        <p class="page-subtitle">Requested @a.CreatedDate.ToString("MMM d, yyyy 'at' h:mm tt")</p>
+        <p class="page-subtitle">@a.Patient!.FullName with @a.Doctor!.FullName · @when</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        @if (Model.CanApprove)
-        {
-            <form asp-action="ChangeStatus" method="post" data-confirm="Approve this appointment?" data-confirm-ok="Approve" data-confirm-variant="success">
-                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="approve" />
-                <button class="btn btn-teal"><i class="bi bi-check-lg me-1"></i>Approve</button>
-            </form>
-        }
-        @if (Model.CanReject)
-        {
-            <form asp-action="ChangeStatus" method="post" data-confirm="Reject this appointment request? The slot will be released." data-confirm-ok="Reject" data-confirm-variant="danger" data-confirm-remarks="true">
-                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="reject" />
-                <button class="btn btn-soft-danger"><i class="bi bi-x-lg me-1"></i>Reject</button>
-            </form>
-        }
-        @if (Model.CanReschedule)
-        {
-            <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
-        }
-        @if (Model.CanComplete)
-        {
-            <form asp-action="ChangeStatus" method="post" data-confirm="Mark this appointment as completed?" data-confirm-ok="Complete" data-confirm-variant="success">
-                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="complete" />
-                <button class="btn btn-soft-success"><i class="bi bi-check2-all me-1"></i>Complete</button>
-            </form>
-        }
-        @if (Model.CanRecordConsultation)
-        {
-            <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>Record consultation</a>
-        }
-        @if (Model.ConsultationId.HasValue && (User.IsInRole(Roles.Doctor) || User.IsInRole(Roles.Administrator)))
-        {
-            <a asp-controller="Consultations" asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-soft-primary"><i class="bi bi-journal-medical me-1"></i>Consultation</a>
-        }
-        @if (Model.ConsultationId.HasValue && User.IsInRole(Roles.Patient) && a.ConsultationRecord!.IsReleasedToPatient)
-        {
-            <a asp-controller="Consultations" asp-action="Summary" asp-route-id="@Model.ConsultationId" class="btn btn-soft-primary"><i class="bi bi-journal-text me-1"></i>Visit summary</a>
-        }
-        @if (Model.CanCancel)
-        {
-            <form asp-action="ChangeStatus" method="post" data-confirm="Cancel this appointment? This cannot be undone." data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="true">
-                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
-                <button class="btn btn-soft-danger"><i class="bi bi-x-circle me-1"></i>Cancel</button>
-            </form>
-        }
+</div>
+
+@* ================= What happens next ================= *@
+<div class="card next-step next-step-@tone mb-3">
+    <div class="card-body p-4">
+        <div class="d-flex gap-3 align-items-start">
+            <div class="next-step-icon"><i class="bi @icon"></i></div>
+            <div class="flex-grow-1">
+                <div class="small text-uppercase fw-semibold text-muted mb-1">What happens next</div>
+                <h2 class="h5 fw-bold mb-1">@title</h2>
+                <p class="mb-3 text-body-secondary">@text</p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    @* Main actions *@
+                    @if (Model.CanApprove)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Approve this appointment? The patient will see it as confirmed." data-confirm-ok="Approve" data-confirm-variant="success">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="approve" />
+                            <button class="btn btn-teal"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                        </form>
+                    }
+                    @if (Model.CanReject)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Decline this request? The time slot will be freed." data-confirm-ok="Decline" data-confirm-variant="danger" data-confirm-remarks="true">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="reject" />
+                            <button class="btn btn-soft-danger"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                        </form>
+                    }
+                    @if (Model.CanRecordConsultation)
+                    {
+                        <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
+                    }
+                    @if (Model.CanComplete && !Model.IsDoctor)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Mark this appointment as completed?" data-confirm-ok="Mark completed" data-confirm-variant="success">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="complete" />
+                            <button class="btn btn-soft-success"><i class="bi bi-check2-all me-1"></i>Mark completed</button>
+                        </form>
+                    }
+                    @if (Model.ConsultationId.HasValue && (Model.IsDoctor || User.IsInRole(Roles.Administrator)))
+                    {
+                        <a asp-controller="Consultations" asp-action="Details" asp-route-id="@Model.ConsultationId" class="btn btn-soft-primary"><i class="bi bi-journal-medical me-1"></i>View consultation notes</a>
+                    }
+                    @if (Model.IsPatient && Model.SummaryReleased)
+                    {
+                        <a asp-controller="Consultations" asp-action="Summary" asp-route-id="@Model.ConsultationId" class="btn btn-primary"><i class="bi bi-journal-text me-1"></i>Read visit summary</a>
+                    }
+                    @if (a.Status == AppointmentStatus.Cancelled && Model.IsPatient)
+                    {
+                        <a asp-action="Create" asp-route-doctorId="@a.DoctorId" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Book again</a>
+                    }
+
+                    @* Secondary actions *@
+                    @if (Model.CanReschedule && active)
+                    {
+                        <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Change date/time</a>
+                    }
+                    @if (Model.CanComplete && Model.IsDoctor)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Mark as completed without writing consultation notes? You can still add notes later." data-confirm-ok="Mark completed" data-confirm-variant="success">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="complete" />
+                            <button class="btn btn-light"><i class="bi bi-check2-all me-1"></i>Complete without notes</button>
+                        </form>
+                    }
+                    @if (Model.CanCancel)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Cancel this appointment? This cannot be undone." data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="true">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
+                            <button class="btn btn-light text-danger"><i class="bi bi-x-circle me-1"></i>Cancel appointment</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+        <hr class="my-4" />
+        <partial name="_StatusFlow" model="(AppointmentStatus?)a.Status" />
     </div>
 </div>
 
 <div class="row g-3">
     <div class="col-lg-8">
         <div class="card mb-3">
-            <div class="card-header"><h2 class="card-title">Appointment details</h2></div>
+            <div class="card-header"><h2 class="card-title">Details</h2></div>
             <div class="card-body">
-                <div class="info-list mb-4">
+                <div class="info-list mb-3">
                     <div><div class="label">Date</div><div class="value">@a.AppointmentDate.ToString("dddd, MMMM d, yyyy")</div></div>
                     <div><div class="label">Time</div><div class="value">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></div>
-                    <div><div class="label">Status</div><div class="value"><partial name="_StatusBadge" model="a.Status" /></div></div>
-                    <div><div class="label">Last updated</div><div class="value">@(a.UpdatedDate?.ToString("MMM d, yyyy h:mm tt") ?? "—")</div></div>
+                    <div><div class="label">Patient</div><div class="value">
+                        @if (Model.CanViewPatient) { <a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId">@a.Patient.FullName</a> } else { @a.Patient.FullName }
+                        <span class="d-block small text-muted">@a.Patient.Age yrs · @a.Patient.ContactNumber</span></div></div>
+                    <div><div class="label">Doctor</div><div class="value">
+                        <a asp-controller="Doctors" asp-action="Details" asp-route-id="@a.DoctorId">@a.Doctor.FullName</a>
+                        <span class="d-block small text-teal">@a.Doctor.Specialization?.Name</span></div></div>
                 </div>
                 <div class="label small text-uppercase text-muted fw-semibold mb-1">Reason for visit</div>
-                <p>@a.ReasonForVisit</p>
-                @if (!string.IsNullOrEmpty(a.Remarks))
+                <p class="mb-0">@a.ReasonForVisit</p>
+                @if (!string.IsNullOrEmpty(a.Remarks) && a.Status != AppointmentStatus.Cancelled)
                 {
-                    <div class="label small text-uppercase text-muted fw-semibold mb-1">Remarks</div>
+                    <div class="label small text-uppercase text-muted fw-semibold mb-1 mt-3">Remarks</div>
                     <p class="mb-0">@a.Remarks</p>
                 }
-            </div>
-        </div>
-        <div class="row g-3">
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-header"><h2 class="card-title">Patient</h2></div>
-                    <div class="card-body">
-                        <div class="person-cell mb-2">
-                            <span class="avatar avatar-md">@($"{a.Patient!.FirstName.FirstOrDefault()}{a.Patient.LastName.FirstOrDefault()}")</span>
-                            <div><div class="name">@a.Patient.FullName</div><div class="meta">@a.Patient.Age yrs · @a.Patient.Gender</div></div>
-                        </div>
-                        <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@a.Patient.ContactNumber</div>
-                        @if (Model.CanViewPatient)
-                        {
-                            <a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId" class="btn btn-sm btn-light mt-3">View patient</a>
-                        }
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-header"><h2 class="card-title">Doctor</h2></div>
-                    <div class="card-body">
-                        <div class="person-cell mb-2">
-                            <span class="avatar avatar-md">
-                                @if (a.Doctor!.ProfileImagePath is not null) { <img src="@a.Doctor.ProfileImagePath" alt="" /> }
-                                else { @($"{a.Doctor.FirstName.FirstOrDefault()}{a.Doctor.LastName.FirstOrDefault()}") }
-                            </span>
-                            <div><div class="name">@a.Doctor.FullName</div><div class="meta text-teal">@a.Doctor.Specialization?.Name</div></div>
-                        </div>
-                        <a asp-controller="Doctors" asp-action="Details" asp-route-id="@a.DoctorId" class="btn btn-sm btn-light mt-3">View profile</a>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
     <div class="col-lg-4">
         <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Status history</h2></div>
+            <div class="card-header"><h2 class="card-title">History</h2></div>
             <div class="card-body">
                 <ul class="timeline">
                     @foreach (var h in Model.History)

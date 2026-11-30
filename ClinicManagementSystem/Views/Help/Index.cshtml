@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "How it works";
+    var isAdmin = User.IsInRole(Roles.Administrator);
+    var isReception = User.IsInRole(Roles.Receptionist);
+    var isDoctor = User.IsInRole(Roles.Doctor);
+    var isPatient = User.IsInRole(Roles.Patient);
+    var mine = isAdmin ? "admin" : isReception ? "reception" : isDoctor ? "doctor" : "patient";
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">How it works</h1>
+        <p class="page-subtitle">A short guide for your role. Other roles are listed below if you're curious.</p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h2 class="card-title">The life of an appointment</h2></div>
+    <div class="card-body">
+        <partial name="_StatusFlow" model="(AppointmentStatus?)null" />
+        <div class="row g-3 mt-2 small">
+            <div class="col-md-6"><span class="badge rounded-pill badge-soft-info">Rescheduled</span> The front desk moved it to a new time. It is still confirmed.</div>
+            <div class="col-md-6"><span class="badge rounded-pill badge-soft-danger">Cancelled</span> Cancelled by the patient or clinic, or the request was declined. The time slot is free again.</div>
+        </div>
+    </div>
+</div>
+
+<div class="accordion help-accordion" id="roleGuides">
+    @{
+        var guides = new[]
+        {
+            ("patient", "bi-person-heart", "I'm a patient", new[]
+            {
+                "Click <strong>Book an Appointment</strong> in the menu.",
+                "Optionally choose the type of doctor, then choose a doctor.",
+                "Pick a day. Free times appear as buttons. Click one.",
+                "Write why you're coming and press <strong>Send request</strong>.",
+                "Your appointment shows as <strong>Pending</strong>. When the clinic confirms it, it changes to <strong>Approved</strong>. Check <strong>My Appointments</strong>.",
+                "Can't make it? Open the appointment and click <strong>Cancel appointment</strong>.",
+                "After your visit, summaries your doctor shares appear under <strong>My Visit Summaries</strong>."
+            }),
+            ("reception", "bi-headset", "I'm at the front desk (receptionist)", new[]
+            {
+                "New requests appear on your <strong>Home</strong> page and under <strong>Appointment Requests</strong> (the number shows how many are waiting).",
+                "Click <strong>Approve</strong> to confirm a request, or <strong>Decline</strong> to refuse it (you can give a reason).",
+                "To book for someone who calls or walks in, use <strong>Book Appointment</strong>. It is confirmed immediately.",
+                "To move an appointment, open it and click <strong>Change date/time</strong>.",
+                "New patient? Go to <strong>Patients → Register Patient</strong> first."
+            }),
+            ("doctor", "bi-heart-pulse", "I'm a doctor", new[]
+            {
+                "You <strong>don't</strong> approve requests. The front desk does that. Confirmed visits appear on your Home page.",
+                "When a patient is due (today or earlier), click <strong>Start consultation</strong>.",
+                "Write the diagnosis and notes. Keep <em>Mark appointment as Completed</em> on and press Save. The visit becomes <strong>Completed</strong>.",
+                "Want the patient to see a summary? Write one in <em>Summary for Patient</em> and switch on <em>Release summary to patient</em>.",
+                "No notes needed? Open the appointment and click <strong>Complete without notes</strong>.",
+                "Set the days and hours you work under <strong>My Schedule</strong>. Patients can only book inside those hours."
+            }),
+            ("admin", "bi-shield-lock", "I'm an administrator", new[]
+            {
+                "You can do everything the front desk can, plus manage doctors, specializations and user accounts.",
+                "Add a doctor under <strong>Doctors → Add Doctor</strong> (tick <em>Create a login account</em>), then set their hours under <strong>Doctor Schedules</strong>.",
+                "Create staff logins under <strong>User Accounts</strong>.",
+                "Clinic statistics are on your <strong>Home</strong> page."
+            })
+        };
+    }
+    @foreach (var (key, icon, title, steps) in guides)
+    {
+        var open = key == mine;
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button @(open ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#g-@key" aria-expanded="@(open ? "true" : "false")">
+                    <i class="bi @icon me-2 text-primary"></i>@title @if (open) { <span class="badge rounded-pill badge-soft-primary ms-2">You</span> }
+                </button>
+            </h2>
+            <div id="g-@key" class="accordion-collapse collapse @(open ? "show" : "")" data-bs-parent="#roleGuides">
+                <div class="accordion-body">
+                    <ol class="help-steps">
+                        @foreach (var s in steps) { <li>@Html.Raw(s)</li> }
+                    </ol>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+<p class="small text-muted mt-3">Still stuck? Use the chat bubble at the bottom right, or the <a asp-controller="Contact" asp-action="Index">Contact</a> page.</p>

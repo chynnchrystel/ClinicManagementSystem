@@ -1,12 +1,13 @@
 @model AppointmentCreateViewModel
 @{
-    ViewData["Title"] = Model.IsStaff ? "New Appointment" : "Book Appointment";
+    ViewData["Title"] = "Book an Appointment";
 }
 <div class="page-header">
     <div>
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item active">@ViewData["Title"]</li></ol></nav>
         <h1 class="page-title">@ViewData["Title"]</h1>
-        <p class="page-subtitle">@(Model.IsStaff ? "Appointments booked by staff are approved immediately." : "Your request will be reviewed by the clinic and shown as Pending until approved.")</p>
+        <p class="page-subtitle">@(Model.IsStaff
+            ? "Bookings made by the front desk are confirmed (Approved) straight away."
+            : "Fill in the steps below and press Send request. The clinic will confirm your appointment.")</p>
     </div>
 </div>
 
@@ -36,10 +37,11 @@
                     <div class="booking-step"><span class="num">@(Model.IsStaff ? 2 : 1)</span>Choose a doctor</div>
                     <div class="row g-3 mb-4">
                         <div class="col-md-5">
-                            <label asp-for="SpecializationId" class="form-label"></label>
+                            <label asp-for="SpecializationId" class="form-label">Type of doctor <span class="text-muted fw-normal">(optional)</span></label>
                             <select asp-for="SpecializationId" asp-items="Model.Specializations" class="form-select" id="SpecializationId">
-                                <option value="">All specializations</option>
+                                <option value="">Any type</option>
                             </select>
+                            <div class="form-text">Not sure? Choose <em>General Medicine</em>.</div>
                         </div>
                         <div class="col-md-7">
                             <label asp-for="DoctorId" class="form-label required"></label>
@@ -54,7 +56,7 @@
                         </div>
                     </div>
 
-                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 3 : 2)</span>Pick a date &amp; time</div>
+                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 3 : 2)</span>Pick a day, then click a free time</div>
                     <div class="row g-3 mb-2">
                         <div class="col-md-5">
                             <label asp-for="AppointmentDate" class="form-label required"></label>
@@ -73,7 +75,7 @@
                         <span asp-validation-for="AppointmentTime" class="text-danger"></span>
                     </div>
 
-                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 4 : 3)</span>Reason for visit</div>
+                    <div class="booking-step"><span class="num">@(Model.IsStaff ? 4 : 3)</span>Tell the doctor why you're coming</div>
                     <textarea asp-for="ReasonForVisit" class="form-control" rows="3" maxlength="500" placeholder="Briefly describe the reason for your visit (e.g. follow-up check-up, persistent cough)…"></textarea>
                     <span asp-validation-for="ReasonForVisit" class="text-danger"></span>
                 </div>
@@ -87,10 +89,11 @@
                     <div class="summary-row"><span class="k">Doctor</span><span class="v" id="sumDoctor">—</span></div>
                     <div class="summary-row"><span class="k">Date</span><span class="v" id="sumDate">—</span></div>
                     <div class="summary-row"><span class="k">Time</span><span class="v" id="sumTime">—</span></div>
-                    <div class="summary-row"><span class="k">Status on submit</span><span class="v">@(Model.IsStaff ? "Approved" : "Pending")</span></div>
-                    <button type="submit" class="btn btn-primary w-100 mt-4 py-2"><i class="bi bi-calendar-check me-1"></i>@(Model.IsStaff ? "Book appointment" : "Submit request")</button>
+                    <button type="submit" class="btn btn-primary w-100 mt-4 py-2"><i class="bi bi-send me-1"></i>@(Model.IsStaff ? "Book appointment" : "Send request")</button>
                     <a asp-action="Index" class="btn btn-light w-100 mt-2">Cancel</a>
-                    <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>Availability is re-checked by the server when you submit, so a slot can never be double-booked.</p>
+                    <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>@(Model.IsStaff
+                        ? "The appointment is confirmed immediately."
+                        : "After sending, your appointment shows as Pending until the clinic confirms it (Approved).")</p>
                 </div>
             </div>
         </div>

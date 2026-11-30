@@ -43,7 +43,8 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             options: {
                 cutout: '68%',
-                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 14 } } }
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } } // the page lists the counts next to the chart
             }
         });
     }

@@ -73,6 +73,13 @@ public class AppointmentDetailsViewModel
     public bool CanRecordConsultation { get; set; }
     public bool CanViewPatient { get; set; }
     public int? ConsultationId { get; set; }
+
+    // Used by the "What happens next" panel
+    public DateTime Now { get; set; }
+    public bool IsStaff { get; set; }
+    public bool IsDoctor { get; set; }
+    public bool IsPatient { get; set; }
+    public bool SummaryReleased { get; set; }
 }
 
 public class RescheduleViewModel : IValidatableObject

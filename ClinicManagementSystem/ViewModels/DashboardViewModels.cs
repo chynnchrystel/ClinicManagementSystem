@@ -14,6 +14,7 @@ public class AdminDashboardViewModel
     public int Cancelled { get; set; }
     public int TodayCount { get; set; }
     public int NewPatientsThisMonth { get; set; }
+    public List<Appointment> PendingRequests { get; set; } = new();
     public List<Appointment> RecentAppointments { get; set; } = new();
     public List<Appointment> UpcomingAppointments { get; set; } = new();
     public List<ActivityLog> RecentActivities { get; set; } = new();

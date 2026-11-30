@@ -310,6 +310,42 @@ a { text-decoration: none; }
 .tech-pill { display: inline-flex; align-items: center; gap: .4rem; background: #fff; border: 1px solid var(--cw-border); border-radius: 999px; padding: .35rem .85rem; font-size: .84rem; font-weight: 500; margin: 0 .35rem .5rem 0; }
 .contact-item { display: flex; gap: .9rem; align-items: flex-start; padding: .8rem 0; }
 
+/* ---------- Guidance UI (sidebar badge, next-step panel, status flow, help) ---------- */
+.nav-badge { margin-left: auto; background: var(--cw-warning); color: #fff; border-radius: 999px; font-size: .7rem; font-weight: 700; padding: .05rem .5rem; }
+.sidebar .nav-link.nav-cta { color: var(--cw-primary); font-weight: 600; }
+.sidebar .nav-link.nav-cta i { color: var(--cw-primary); }
+
+.next-step { border-left: 5px solid var(--cw-primary); }
+.next-step-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; background: var(--cw-primary-soft); color: var(--cw-primary); }
+.next-step-warning { border-left-color: var(--cw-warning); } .next-step-warning .next-step-icon { background: #FFF7E6; color: #D97706; }
+.next-step-teal { border-left-color: var(--cw-teal); } .next-step-teal .next-step-icon { background: var(--cw-teal-soft); color: var(--cw-teal); }
+.next-step-success { border-left-color: var(--cw-success); } .next-step-success .next-step-icon { background: #ECFDF3; color: var(--cw-success); }
+.next-step-danger { border-left-color: var(--cw-danger); } .next-step-danger .next-step-icon { background: #FEF2F2; color: var(--cw-danger); }
+
+.status-flow { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; counter-reset: none; }
+.status-flow li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .25rem; padding: 0 .5rem; }
+.status-flow li:not(:last-child)::after { content: ""; position: absolute; top: 17px; left: calc(50% + 24px); right: calc(-50% + 24px); height: 2px; background: var(--cw-border); }
+.status-flow .sf-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; background: #F1F5F9; color: #64748B; border: 2px solid var(--cw-border); }
+.status-flow .sf-title { font-weight: 600; font-size: .9rem; }
+.status-flow .sf-who { font-size: .76rem; color: var(--cw-muted); }
+.status-flow li.done .sf-dot { background: var(--cw-success); border-color: var(--cw-success); color: #fff; }
+.status-flow li.done:not(:last-child)::after { background: var(--cw-success); }
+.status-flow li.current .sf-dot { background: var(--cw-primary); border-color: var(--cw-primary); color: #fff; box-shadow: 0 0 0 5px var(--cw-primary-soft); }
+.status-flow li.current .sf-title { color: var(--cw-primary); }
+.status-flow.cancelled li { opacity: .55; }
+@media (max-width: 575.98px) { .status-flow { grid-template-columns: 1fr; } .status-flow li { flex-direction: row; text-align: left; } .status-flow li::after { display: none; } }
+
+.help-card summary { cursor: pointer; list-style: none; }
+.help-card summary::-webkit-details-marker { display: none; }
+.how-step { position: relative; padding-left: .25rem; }
+.how-num { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--cw-primary); color: #fff; font-weight: 700; align-items: center; justify-content: center; margin-bottom: .5rem; }
+.today-time { min-width: 62px; font-weight: 700; font-size: 1.15rem; color: var(--cw-primary); line-height: 1; }
+.today-time small { display: block; font-size: .7rem; color: var(--cw-muted); font-weight: 600; }
+.attention-card { border-top: 4px solid var(--cw-warning); }
+.help-steps li { padding: .35rem 0; }
+.help-accordion .accordion-button { font-weight: 600; }
+.help-accordion .accordion-button:not(.collapsed) { background: var(--cw-primary-soft); color: var(--cw-text); }
+
 @media print {
     .sidebar, .topbar, .assistant-fab, .assistant-panel, .app-footer, .no-print { display: none !important; }
     .main-wrapper { margin: 0; }

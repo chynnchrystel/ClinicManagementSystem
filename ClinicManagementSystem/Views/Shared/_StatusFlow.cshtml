@@ -1,0 +1,37 @@
+@model AppointmentStatus?
+@*
+    Three-step tracker explaining the appointment life cycle and who acts at each step.
+    Model = current status (null = generic guide with nothing highlighted).
+*@
+@{
+    var s = Model;
+    int step = s switch
+    {
+        AppointmentStatus.Pending => 1,
+        AppointmentStatus.Approved or AppointmentStatus.Rescheduled => 2,
+        AppointmentStatus.Completed => 3,
+        _ => 0
+    };
+    string Cls(int n) => s is null ? "" : s == AppointmentStatus.Cancelled ? "muted" : n < step ? "done" : n == step ? "current" : "";
+}
+<ol class="status-flow @(s == AppointmentStatus.Cancelled ? "cancelled" : "")">
+    <li class="@Cls(1)">
+        <span class="sf-dot">@(step > 1 ? Html.Raw("<i class=\"bi bi-check-lg\"></i>") : Html.Raw("1"))</span>
+        <span class="sf-title">Requested</span>
+        <span class="sf-who"><span class="badge rounded-pill badge-soft-warning">Pending</span> Front desk reviews it</span>
+    </li>
+    <li class="@Cls(2)">
+        <span class="sf-dot">@(step > 2 ? Html.Raw("<i class=\"bi bi-check-lg\"></i>") : Html.Raw("2"))</span>
+        <span class="sf-title">Confirmed</span>
+        <span class="sf-who"><span class="badge rounded-pill badge-soft-primary">Approved</span> Patient comes to the clinic</span>
+    </li>
+    <li class="@Cls(3)">
+        <span class="sf-dot">@(step == 3 ? Html.Raw("<i class=\"bi bi-check-lg\"></i>") : Html.Raw("3"))</span>
+        <span class="sf-title">Visit done</span>
+        <span class="sf-who"><span class="badge rounded-pill badge-soft-success">Completed</span> Doctor finishes the visit</span>
+    </li>
+</ol>
+@if (s == AppointmentStatus.Cancelled)
+{
+    <div class="small text-danger mt-2"><i class="bi bi-x-circle me-1"></i>This appointment was cancelled, so it stopped here.</div>
+}

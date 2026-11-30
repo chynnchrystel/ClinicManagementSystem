@@ -53,7 +53,8 @@ public class AppointmentsController : AppController
     public async Task<IActionResult> Index(AppointmentFilterViewModel filter)
     {
         var scoped = await ScopedAppointmentsAsync();
-        var query = scoped.AsNoTracking().Include(a => a.Patient).Include(a => a.Doctor).ThenInclude(d => d!.Specialization).AsQueryable();
+        var query = scoped.AsNoTracking().Include(a => a.Patient).Include(a => a.Doctor).ThenInclude(d => d!.Specialization)
+            .Include(a => a.ConsultationRecord).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
@@ -235,7 +236,12 @@ public class AppointmentsController : AppController
                                     && (appointment.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(appointment, Now))
                                     && appointment.Status != AppointmentStatus.Pending,
             CanViewPatient = IsStaff || isDoctor,
-            ConsultationId = appointment.ConsultationRecord?.ConsultationId
+            ConsultationId = appointment.ConsultationRecord?.ConsultationId,
+            Now = Now,
+            IsStaff = IsStaff,
+            IsDoctor = isDoctor && !IsStaff,
+            IsPatient = User.IsInRole(Roles.Patient) && !IsStaff,
+            SummaryReleased = appointment.ConsultationRecord?.IsReleasedToPatient == true
         };
         return View(vm);
     }

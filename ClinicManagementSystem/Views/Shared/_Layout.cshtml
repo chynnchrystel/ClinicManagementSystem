@@ -14,6 +14,10 @@
     var role = isAdmin ? "Administrator" : isReception ? "Receptionist" : isDoctor ? "Doctor" : isPatient ? "Patient" : "";
     var initials = user is null ? "?" : $"{user.FirstName.FirstOrDefault()}{user.LastName.FirstOrDefault()}";
     var clinicName = Config["Clinic:Name"] ?? "CareWell Clinic";
+    // The appointment list page doubles as "Appointment Requests" when filtered to Pending.
+    var isApptList = string.Equals(controller, "Appointments", StringComparison.OrdinalIgnoreCase)
+                     && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
+    var isRequests = isApptList && string.Equals(Context.Request.Query["status"], "Pending", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -42,56 +46,52 @@
             </div>
         </a>
 
+        @* Each role sees only the few pages it actually uses, named after the task. *@
         <nav class="sidebar-nav">
-            <div class="nav-section">Main</div>
-            <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+            <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span>Home</span></a>
 
-            @if (isStaff)
-            {
-                <a class="nav-link @Active("Patients")" asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>Patients</span></a>
-            }
             @if (isPatient)
             {
+                <a class="nav-link nav-cta @Active("Appointments", "Create")" asp-controller="Appointments" asp-action="Create"><i class="bi bi-calendar-plus"></i><span>Book an Appointment</span></a>
+                <a class="nav-link @(isApptList ? "active" : "")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar2-week"></i><span>My Appointments</span></a>
+                <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="MySummaries"><i class="bi bi-journal-text"></i><span>My Visit Summaries</span></a>
+                <a class="nav-link @Active("Doctors")" asp-controller="Doctors" asp-action="Index"><i class="bi bi-search-heart"></i><span>Find a Doctor</span></a>
                 <a class="nav-link @Active("Patients", "MyProfile")" asp-controller="Patients" asp-action="MyProfile"><i class="bi bi-person-vcard"></i><span>My Profile</span></a>
             }
-            <a class="nav-link @Active("Doctors")" asp-controller="Doctors" asp-action="Index"><i class="bi bi-person-badge"></i><span>Doctors</span></a>
-            <a class="nav-link @Active("Specializations")" asp-controller="Specializations" asp-action="Index"><i class="bi bi-diagram-3"></i><span>Specializations</span></a>
-            @if (isStaff || isDoctor)
+            else if (isDoctor && !isStaff)
             {
+                <a class="nav-link @(isApptList ? "active" : "")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar2-week"></i><span>My Appointments</span></a>
+                <a class="nav-link @Active("Appointments", "Calendar")" asp-controller="Appointments" asp-action="Calendar"><i class="bi bi-calendar3"></i><span>Calendar</span></a>
+                <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="Index"><i class="bi bi-journal-medical"></i><span>Consultation Notes</span></a>
+                <a class="nav-link @Active("DoctorSchedules")" asp-controller="DoctorSchedules" asp-action="Index"><i class="bi bi-clock-history"></i><span>My Schedule</span></a>
+            }
+            else if (isStaff)
+            {
+                <div class="nav-section">Front desk</div>
+                <a class="nav-link @(isRequests ? "active" : "")" asp-controller="Appointments" asp-action="Index" asp-route-status="Pending">
+                    <i class="bi bi-inbox"></i><span>Appointment Requests</span>@await Component.InvokeAsync("PendingCount")
+                </a>
+                <a class="nav-link @(isApptList && !isRequests ? "active" : "")" asp-controller="Appointments" asp-action="Index"><i class="bi bi-calendar2-week"></i><span>All Appointments</span></a>
+                <a class="nav-link nav-cta @Active("Appointments", "Create")" asp-controller="Appointments" asp-action="Create"><i class="bi bi-calendar-plus"></i><span>Book Appointment</span></a>
+                <a class="nav-link @Active("Appointments", "Calendar")" asp-controller="Appointments" asp-action="Calendar"><i class="bi bi-calendar3"></i><span>Calendar</span></a>
+                <a class="nav-link @Active("Patients")" asp-controller="Patients" asp-action="Index"><i class="bi bi-people"></i><span>Patients</span></a>
+
+                <div class="nav-section">Clinic</div>
+                <a class="nav-link @Active("Doctors")" asp-controller="Doctors" asp-action="Index"><i class="bi bi-person-badge"></i><span>Doctors</span></a>
                 <a class="nav-link @Active("DoctorSchedules")" asp-controller="DoctorSchedules" asp-action="Index"><i class="bi bi-clock-history"></i><span>Doctor Schedules</span></a>
-            }
-
-            <div class="nav-section">Appointments</div>
-            <a class="nav-link @(Active("Appointments") == "active" && action != "Calendar" && action != "Create" ? "active" : "")" asp-controller="Appointments" asp-action="Index">
-                <i class="bi bi-calendar2-week"></i><span>@(isPatient ? "My Appointments" : "Appointments")</span>
-            </a>
-            <a class="nav-link @Active("Appointments", "Calendar")" asp-controller="Appointments" asp-action="Calendar"><i class="bi bi-calendar3"></i><span>Calendar</span></a>
-            @if (isStaff || isPatient)
-            {
-                <a class="nav-link @Active("Appointments", "Create")" asp-controller="Appointments" asp-action="Create"><i class="bi bi-calendar-plus"></i><span>@(isPatient ? "Book Appointment" : "New Appointment")</span></a>
-            }
-            @if (isAdmin || isDoctor)
-            {
-                <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="Index"><i class="bi bi-journal-medical"></i><span>Consultation Records</span></a>
-            }
-            @if (isPatient)
-            {
-                <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="MySummaries"><i class="bi bi-journal-medical"></i><span>Consultation Summaries</span></a>
-            }
-
-            @if (isStaff)
-            {
-                <div class="nav-section">Administration</div>
                 @if (isAdmin)
                 {
+                    <a class="nav-link @Active("Specializations")" asp-controller="Specializations" asp-action="Index"><i class="bi bi-diagram-3"></i><span>Specializations</span></a>
+                    <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="Index"><i class="bi bi-journal-medical"></i><span>Consultation Records</span></a>
                     <a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i><span>User Accounts</span></a>
                 }
                 <a class="nav-link @Active("Contact", "Messages")" asp-controller="Contact" asp-action="Messages"><i class="bi bi-envelope-open"></i><span>Messages</span></a>
             }
 
-            <div class="nav-section">Information</div>
-            <a class="nav-link @Active("About")" asp-controller="About" asp-action="Index"><i class="bi bi-info-circle"></i><span>About</span></a>
+            <div class="nav-section">Help</div>
+            <a class="nav-link @Active("Help")" asp-controller="Help" asp-action="Index"><i class="bi bi-question-circle"></i><span>How it works</span></a>
             <a class="nav-link @Active("Contact", "Index")" asp-controller="Contact" asp-action="Index"><i class="bi bi-telephone"></i><span>Contact</span></a>
+            <a class="nav-link @Active("About")" asp-controller="About" asp-action="Index"><i class="bi bi-info-circle"></i><span>About</span></a>
             <form asp-controller="Account" asp-action="Logout" method="post" class="mt-1">
                 <button type="submit" class="nav-link w-100 text-start border-0 bg-transparent text-danger-emphasis"><i class="bi bi-box-arrow-left"></i><span>Logout</span></button>
             </form>

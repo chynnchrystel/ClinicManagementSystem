@@ -63,6 +63,10 @@ public class DashboardController : AppController
             Cancelled = C(AppointmentStatus.Cancelled),
             TodayCount = await _db.Appointments.CountAsync(a => a.AppointmentDate == today && a.Status != AppointmentStatus.Cancelled),
             NewPatientsThisMonth = await _db.Patients.CountAsync(p => p.RegistrationDate >= monthStart),
+            PendingRequests = await _db.Appointments.AsNoTracking()
+                .Include(a => a.Patient).Include(a => a.Doctor)
+                .Where(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today)
+                .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(6).ToListAsync(),
             RecentAppointments = await _db.Appointments.AsNoTracking()
                 .Include(a => a.Patient).Include(a => a.Doctor)
                 .OrderByDescending(a => a.CreatedDate).Take(6).ToListAsync(),

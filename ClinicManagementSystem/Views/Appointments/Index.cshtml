@@ -2,22 +2,33 @@
 @{
     var isPatient = Model.Role == Roles.Patient;
     var isStaff = Model.Role is Roles.Administrator or Roles.Receptionist;
-    ViewData["Title"] = isPatient ? "My Appointments" : "Appointments";
+    var isDoctor = Model.Role == Roles.Doctor;
+    var requests = isStaff && Model.Filter.Status == AppointmentStatus.Pending;
+    ViewData["Title"] = requests ? "Appointment Requests" : isPatient || isDoctor ? "My Appointments" : "All Appointments";
     var total = Model.StatusCounts.Values.Sum();
+    var subtitle = requests ? "Patients asked for these times. Approve or decline each request."
+        : isPatient ? "Every appointment you have requested and its current status."
+        : isDoctor ? "Appointments booked with you. When a patient is due, click Start consultation."
+        : "Every appointment in the clinic. Use the tabs or search to narrow the list.";
 }
 <div class="page-header">
     <div>
         <h1 class="page-title">@ViewData["Title"]</h1>
-        <p class="page-subtitle">@(isPatient ? "Track the status of your requests and visits." : Model.Role == Roles.Doctor ? "Appointments assigned to you." : "Search, filter and manage all clinic appointments.")</p>
+        <p class="page-subtitle">@subtitle</p>
     </div>
     <div class="d-flex gap-2">
-        <a asp-action="Calendar" class="btn btn-light"><i class="bi bi-calendar3 me-1"></i>Calendar view</a>
+        <a asp-action="Calendar" class="btn btn-light"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
         @if (isStaff || isPatient)
         {
-            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>@(isPatient ? "Book Appointment" : "New Appointment")</a>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Book an Appointment</a>
         }
     </div>
 </div>
+
+<details class="card help-card mb-3" @(isPatient && total == 0 ? "open" : "")>
+    <summary class="card-body py-3"><i class="bi bi-info-circle me-2 text-primary"></i><strong>How appointments work</strong> <span class="text-muted small">– who does what at each step</span></summary>
+    <div class="card-body pt-0"><partial name="_StatusFlow" model="(AppointmentStatus?)null" /></div>
+</details>
 
 <div class="card table-card">
     <form id="appointmentFilters" asp-action="Index" method="get" data-ajax-filter="#appointmentResults">
@@ -35,15 +46,18 @@
                 <i class="bi bi-search"></i>
                 <input type="search" name="search" value="@Model.Filter.Search" class="form-control" placeholder="Search by ID, patient, doctor or reason…" autocomplete="off" aria-label="Search appointments" />
             </div>
-            @if (Model.Doctors.Any())
+            @if (isStaff && Model.Doctors.Any())
             {
                 <select name="doctorId" asp-items="Model.Doctors" class="form-select" aria-label="Doctor">
                     <option value="">All doctors</option>
                 </select>
             }
-            <input type="date" name="dateFrom" value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="From date" title="From" />
-            <input type="date" name="dateTo" value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="To date" title="To" />
-            <button type="button" class="btn btn-light" id="todayFilter" title="Today only"><i class="bi bi-calendar-day me-1"></i>Today</button>
+            @if (!isPatient)
+            {
+                <input type="date" name="dateFrom" value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="From date" title="From" />
+                <input type="date" name="dateTo" value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="To date" title="To" />
+                <button type="button" class="btn btn-light" id="todayFilter" title="Today only"><i class="bi bi-calendar-day me-1"></i>Today</button>
+            }
             <a asp-action="Index" class="btn btn-light" title="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></a>
         </div>
     </form>
