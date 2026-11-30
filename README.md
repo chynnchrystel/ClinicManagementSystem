@@ -85,3 +85,4 @@ Clinic Appointment System/
 * **Patients and doctors with history are never hard-deleted** – they are deactivated/archived to protect medical records.
 * Clinic name, address, phone and developer names are placeholders (`appsettings.json` → `Clinic`, `Views/About/Index.cshtml`).
 * All people and medical data in the seed and SQL scripts are fictional.
+
