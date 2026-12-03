@@ -20,6 +20,16 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
 
+        // Upcoming / Past / All switch
+form.querySelectorAll('[data-when]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        form.querySelectorAll('[data-when]').forEach(b => b.classList.replace('btn-primary', 'btn-light'));
+        btn.classList.replace('btn-light', 'btn-primary');
+        document.getElementById('whenFilter').value = btn.dataset.when;
+        form.ajaxReload();
+    });
+});
+
         document.getElementById('todayFilter')?.addEventListener('click', () => {
             const today = new Date();
             const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);

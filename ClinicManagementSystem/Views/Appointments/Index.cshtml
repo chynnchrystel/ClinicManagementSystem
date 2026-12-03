@@ -33,6 +33,7 @@
 <div class="card table-card">
     <form id="appointmentFilters" asp-action="Index" method="get" data-ajax-filter="#appointmentResults">
         <input type="hidden" name="status" id="statusFilter" value="@Model.Filter.Status" />
+        <input type="hidden" name="when" id="whenFilter" value="@Model.Filter.When" />
         @* Status tabs (filter without reloading the page) *@
         <div class="status-tabs" role="tablist">
             <button type="button" class="status-tab @(Model.Filter.Status is null ? "active" : "")" data-status="">All <span class="count">@total</span></button>
@@ -42,6 +43,15 @@
             }
         </div>
         <div class="filter-bar">
+            <div class="btn-group" role="group" aria-label="Show">
+                @foreach (var (value, label) in new[] { ("upcoming", "Upcoming"), ("past", "Past"), ("all", "All") })
+                {
+                    <button type="button" class="btn btn-sm @(Model.Filter.When == value ? "btn-primary" : "btn-light")"
+                            data-when="@value">
+                        @label
+                    </button>
+                }
+            </div>
             <div class="search-box">
                 <i class="bi bi-search"></i>
                 <input type="search" name="search" value="@Model.Filter.Search" class="form-control" placeholder="Search by ID, patient, doctor or reason…" autocomplete="off" aria-label="Search appointments" />

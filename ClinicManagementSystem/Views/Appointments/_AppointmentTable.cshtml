@@ -77,8 +77,9 @@
 <div class="px-3 pb-3">
     <partial name="_Pagination" model='new PagerModel(Model.Appointments.PageIndex, Model.Appointments.TotalPages, Model.Appointments.TotalCount,
         Model.Appointments.FirstItemIndex, Model.Appointments.LastItemIndex, "Index",
-        new Dictionary<string, string?> {
+          new Dictionary<string, string?> {
             ["search"] = Model.Filter.Search, ["status"] = Model.Filter.Status?.ToString(), ["doctorId"] = Model.Filter.DoctorId?.ToString(),
-            ["dateFrom"] = Model.Filter.DateFrom?.ToString("yyyy-MM-dd"), ["dateTo"] = Model.Filter.DateTo?.ToString("yyyy-MM-dd") },
+            ["dateFrom"] = Model.Filter.DateFrom?.ToString("yyyy-MM-dd"), ["dateTo"] = Model.Filter.DateTo?.ToString("yyyy-MM-dd"),
+            ["when"] = Model.Filter.When },
         "#appointmentResults")' />
 </div>

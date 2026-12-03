@@ -331,3 +331,11 @@ a { text-decoration: none; }
     .main-wrapper { margin: 0; }
     .card { box-shadow: none; }
 }
+
+.validation-summary-valid {
+    display: none;
+}
+
+.field-validation-valid {
+    display: none;
+}
