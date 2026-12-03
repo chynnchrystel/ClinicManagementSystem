@@ -79,6 +79,7 @@ public class AppointmentDetailsViewModel
     public bool CanCancel { get; set; }
     public bool CanComplete { get; set; }
     public bool CanRecordConsultation { get; set; }
+    public bool CanStartConsultationEarly { get; set; }
     public bool CanViewPatient { get; set; }
     public int? ConsultationId { get; set; }
 

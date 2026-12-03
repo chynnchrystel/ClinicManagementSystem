@@ -2,6 +2,19 @@
 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 <input type="hidden" asp-for="ConsultationId" />
 <input type="hidden" asp-for="AppointmentId" />
+<input type="hidden" asp-for="Early" />
+
+@if (Model.Early)
+{
+    <div class="alert alert-warning d-flex gap-2 small mb-3">
+        <i class="bi bi-clock-history"></i>
+        <div>
+            <strong>Early consultation.</strong> This visit is scheduled for
+            @Model.AppointmentDate.ToString("dddd, MMM d") at @DateTime.Today.Add(Model.AppointmentTime).ToString("h:mm tt").
+            Saving will mark the appointment <strong>Completed</strong> today and free the original time slot.
+        </div>
+    </div>
+}
 
 <div class="alert alert-light border d-flex flex-wrap gap-4 small mb-4">
     <div><span class="text-muted d-block">Patient</span><strong>@Model.PatientName</strong></div>
@@ -52,7 +65,11 @@
     <input asp-for="IsReleasedToPatient" class="form-check-input" role="switch" />
     <label asp-for="IsReleasedToPatient" class="form-check-label"></label>
 </div>
-@if (!Model.AppointmentAlreadyCompleted)
+@if (Model.Early)
+{
+    <input type="hidden" asp-for="CompleteAppointment" value="true" />
+}
+else if (!Model.AppointmentAlreadyCompleted)
 {
     <div class="form-check form-switch">
         <input asp-for="CompleteAppointment" class="form-check-input" role="switch" />

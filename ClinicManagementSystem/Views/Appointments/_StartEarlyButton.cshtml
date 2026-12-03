@@ -1,0 +1,10 @@
+@model Appointment
+@* "Start consultation early" for a confirmed future appointment. A GET form so the shared
+   confirmation dialog (site.js, data-confirm) runs first; the server re-checks everything. *@
+<form asp-controller="Consultations" asp-action="Create" method="get" class="d-inline"
+      data-confirm="This visit is scheduled for @Model.AppointmentDate.ToString("ddd, MMM d") at @DateTime.Today.Add(Model.AppointmentTime).ToString("h:mm tt"). Start the consultation now? Saving it will mark the appointment Completed today and free the original time slot."
+      data-confirm-title="Start consultation early?" data-confirm-ok="Start now" data-confirm-variant="primary">
+    <input type="hidden" name="appointmentId" value="@Model.AppointmentId" />
+    <input type="hidden" name="early" value="true" />
+    <button class="btn @(ViewData["Small"] is true ? "btn-sm" : "") btn-outline-primary"><i class="bi bi-clock-history me-1"></i>Start consultation early</button>
+</form>

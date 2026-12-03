@@ -23,7 +23,7 @@
             icon = "bi-calendar-check"; tone = "primary";
             title = a.Status == AppointmentStatus.Rescheduled ? $"Confirmed for the new time: {when}" : $"Confirmed for {when}";
             text = Model.IsPatient ? "Please arrive 10 minutes early. If you can't make it, cancel below so someone else can use the slot."
-                 : Model.IsDoctor ? "On the day of the visit, open this appointment and click Start consultation."
+                 : Model.IsDoctor ? "On the day of the visit, open this appointment and click Start consultation. If the patient is already here, you can start the consultation early."
                  : "Nothing to do until the visit. You can still reschedule or cancel if needed.";
             break;
         case AppointmentStatus.Approved or AppointmentStatus.Rescheduled:
@@ -85,6 +85,10 @@
                     @if (Model.CanRecordConsultation)
                     {
                         <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
+                    }
+                    @if (Model.CanStartConsultationEarly)
+                    {
+                        <partial name="_StartEarlyButton" model="a" />
                     }
                     @if (Model.CanComplete && !Model.IsDoctor)
                     {

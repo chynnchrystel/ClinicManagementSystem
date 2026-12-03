@@ -55,6 +55,10 @@
                         {
                             <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-sm btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
                         }
+                        @if (isDoctor && a.ConsultationRecord is null && AppointmentStatusRules.CanStartEarly(a, Model.Now))
+                        {
+                            <partial name="_StartEarlyButton" model="a" view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+                        }
                         @if (Model.Role == Roles.Administrator && AppointmentStatusRules.CanComplete(a, Model.Now) && a.Status != AppointmentStatus.Pending)
                         {
                             <button type="button" class="btn btn-sm btn-soft-success" data-status-action="complete" data-id="@a.AppointmentId"><i class="bi bi-check2-all me-1"></i>Complete</button>

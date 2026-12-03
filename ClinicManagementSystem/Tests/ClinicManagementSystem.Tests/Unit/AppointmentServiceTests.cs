@@ -131,6 +131,21 @@ public class AppointmentServiceTests : IDisposable
         Assert.False(result.Succeeded);
     }
 
+    [Fact(DisplayName = "TC-APP-16 Early completion is allowed only when explicitly requested, and never for pending requests")]
+    public async Task Complete_Early_OnlyWhenAllowedAndApproved()
+    {
+        var service = _t.CreateAppointmentService();
+        var approved = (await service.CreateAsync(_t.Patient.PatientId, _t.Doctor.DoctorId, NextMonday, NineAm, "x", AppointmentStatus.Approved, "t")).Value!.AppointmentId;
+        var pending = (await service.CreateAsync(_t.OtherPatient.PatientId, _t.Doctor.DoctorId, NextMonday, NineAm.Add(TimeSpan.FromMinutes(30)), "x", AppointmentStatus.Pending, "t")).Value!.AppointmentId;
+
+        Assert.True((await service.ChangeStatusAsync(approved, AppointmentStatus.Completed, "Completed early", null, "doc", allowEarly: true)).Succeeded);
+        Assert.False((await service.ChangeStatusAsync(pending, AppointmentStatus.Completed, "Completed early", null, "doc", allowEarly: true)).Succeeded);
+
+        // The early-completed appointment no longer holds its future slot.
+        var slots = await service.GetSlotsAsync(_t.Doctor.DoctorId, NextMonday);
+        Assert.True(slots.Single(s => s.Time == NineAm).IsAvailable);
+    }
+
     [Fact(DisplayName = "TC-APP-10 Reschedule moves the appointment and frees the old slot")]
     public async Task Reschedule_MovesAppointment()
     {

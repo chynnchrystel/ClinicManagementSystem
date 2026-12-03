@@ -10,7 +10,7 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 | Database | **MySQL 8** via Entity Framework Core 10 (Oracle `MySql.EntityFrameworkCore` 10.0.12) |
 | Auth | ASP.NET Core Identity (hashed passwords, roles, lockout) |
 | UI | Bootstrap 5, Bootstrap Icons, Chart.js, Fetch API (AJAX), jQuery Validation |
-| Tests | xUnit + `WebApplicationFactory` integration tests (**79 tests, all passing**) |
+| Tests | xUnit + `WebApplicationFactory` integration tests (**86 tests, all passing**) |
 
 ## Quick start
 

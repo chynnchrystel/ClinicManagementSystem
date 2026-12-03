@@ -46,6 +46,14 @@ public static class AppointmentStatusRules
     public static bool CanComplete(Appointment appointment, DateTime now) =>
         CanTransition(appointment.Status, AppointmentStatus.Completed) && appointment.AppointmentDate.Date <= now.Date;
 
+    /// <summary>
+    /// A doctor may start the consultation of a confirmed (Approved/Rescheduled) appointment before its
+    /// date, e.g. when the patient arrives early. Pending requests must be approved by the clinic first.
+    /// </summary>
+    public static bool CanStartEarly(Appointment appointment, DateTime now) =>
+        appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled
+        && appointment.AppointmentDate.Date > now.Date;
+
     public static string BadgeClass(AppointmentStatus status) => status switch
     {
         AppointmentStatus.Pending => "badge-soft-warning",

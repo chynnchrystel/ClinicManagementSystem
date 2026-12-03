@@ -259,6 +259,8 @@ public class AppointmentsController : AppController
             CanRecordConsultation = isDoctor && appointment.ConsultationRecord is null
                                     && (appointment.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(appointment, Now))
                                     && appointment.Status != AppointmentStatus.Pending,
+            CanStartConsultationEarly = isDoctor && appointment.ConsultationRecord is null
+                                        && AppointmentStatusRules.CanStartEarly(appointment, Now),
             CanViewPatient = IsStaff || isDoctor,
             ConsultationId = appointment.ConsultationRecord?.ConsultationId,
             Now = Now,

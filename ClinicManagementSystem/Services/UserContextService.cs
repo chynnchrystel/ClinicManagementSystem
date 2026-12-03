@@ -29,7 +29,8 @@ public class UserContextService : IUserContextService
     {
         var id = UserId(user);
         if (id is null) return null;
-        return await _db.Doctors.Where(d => d.UserId == id).Select(d => (int?)d.DoctorId).FirstOrDefaultAsync();
+        // An archived doctor has no doctor profile any more, even while an old sign-in cookie is still valid.
+        return await _db.Doctors.Where(d => d.UserId == id && !d.IsArchived).Select(d => (int?)d.DoctorId).FirstOrDefaultAsync();
     }
 
     public async Task<int?> GetPatientIdAsync(ClaimsPrincipal user)

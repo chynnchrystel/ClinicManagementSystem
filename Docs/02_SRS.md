@@ -181,6 +181,7 @@ approved immediately, no e-mail service).
 | FR-APP-05 | Staff reschedule Pending/Approved/Rescheduled appointments to a free slot; status becomes Rescheduled. |
 | FR-APP-06 | Staff cancel active appointments; patients cancel their own active appointments that have not started. |
 | FR-APP-07 | Doctors (and admin) complete Approved/Rescheduled appointments on or after their date. |
+| FR-APP-07a | A doctor may *start a consultation early* for their own Approved/Rescheduled appointment before its date, after confirming. Saving the consultation completes the appointment today, frees the original slot and records "Completed early" with the original date/time in the history. Pending requests cannot be started early. |
 | FR-APP-08 | Allowed transitions: Pending→Approved/Rescheduled/Cancelled; Approved→Rescheduled/Completed/Cancelled; Rescheduled→Approved/Rescheduled/Completed/Cancelled; Completed and Cancelled are final. |
 | FR-APP-09 | Every change is stored in an appointment history (who, when, from, to, notes). |
 | FR-APP-10 | Appointment list: search, status tabs, doctor and date-range filters without page reload, pagination; quick actions update status asynchronously. |
@@ -205,6 +206,7 @@ approved immediately, no e-mail service).
 | FR-USR-01 | Admin lists, creates and edits user accounts (role, active flag, password reset) and unlocks locked accounts; admins cannot deactivate themselves. |
 | FR-ABT-01 | About page shows application name, description, objectives, features, technologies and developers. |
 | FR-CNT-01 | Contact page shows clinic name, address, e-mail, phone, hours and a validated contact form stored in the database; staff can read messages. |
+
 ## 8. Non-Functional Requirements
 
 | ID | Category | Requirement |
@@ -239,6 +241,7 @@ approved immediately, no e-mail service).
 | ORM | EF Core 10.0.12 + MySql.EntityFrameworkCore 10.0.12 |
 | Front-end | Bootstrap 5.3, Bootstrap Icons 1.11, Chart.js 4.4, jQuery 3.7 + jQuery Validation |
 | Testing | xUnit 2.9, Microsoft.AspNetCore.Mvc.Testing 10.0.12, SQLite provider |
+
 ## 11. User Interface Requirements
 
 * Separate split-screen login and registration design with brand gradient and feature highlights.
@@ -341,7 +344,7 @@ flowchart LR
 |---|---|
 | Pre-conditions | Own appointment, Approved/Rescheduled on/after its date, no existing record |
 | Main flow | 1. Open appointment → *Record consultation*. 2. Enter diagnosis, notes, prescription notes, follow-up, patient summary, release flag. 3. Save → record stored; appointment set to **Completed**. |
-| Alternate flows | 1a. Record already exists → redirected to edit. 1b. Another doctor's appointment → Access Denied. 3a. Release without summary → validation error. |
+| Alternate flows | 1a. Record already exists → redirected to edit. 1b. Another doctor's appointment → Access Denied. 1c. Appointment is in the future → doctor clicks *Start consultation early* and confirms; saving completes it today and records "Completed early". 3a. Release without summary → validation error. |
 
 ### UC7 – Manage schedules (Doctor / Admin)
 

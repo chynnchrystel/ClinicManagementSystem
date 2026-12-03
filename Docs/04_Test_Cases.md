@@ -6,9 +6,9 @@
 Two kinds of testing were performed and **only executed tests are marked Pass**:
 
 1. **Automated tests** – xUnit project `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests`
-   (79 test runs: unit tests of the services + integration tests that boot the full MVC app with
+   (86 test runs: unit tests of the services + integration tests that boot the full MVC app with
    `WebApplicationFactory` on an in-memory SQLite database). Command: `dotnet test ClinicManagementSystem.sln`.
-   Result of the final run: **Passed 79 / Failed 0 / Skipped 0** (raw output: `Docs/test-run-output.txt`).
+   Result of the final run: **Passed 86 / Failed 0 / Skipped 0** (raw output: `Docs/test-run-output.txt`).
 2. **Manual / scripted system tests against MySQL** – the application was run on MySQL
    (`carewell_clinic_db`) and exercised through the browser and HTTP scripts (section C).
 
@@ -40,6 +40,8 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | TC-SCH-04 | Edit without self-clash | Existing block | Extend end to 12:30 and validate | Allowed | Allowed | Pass |
 | TC-RUL-01 | Status transition matrix (7 cases) | – | Pending→Approved ✓, Pending→Completed ✗, Approved→Completed ✓, Approved→Rescheduled ✓, Rescheduled→Approved ✓, Completed→Cancelled ✗, Cancelled→Approved ✗ | Matches the state machine | All 7 matched | Pass |
 | TC-RUL-02 | Patient cancel eligibility | Now = 10:00 | Future approved, past approved, completed | true / false / false | true / false / false | Pass |
+| TC-APP-16 | Early completion | Approved and Pending appointments next week | Complete each with `allowEarly` | Approved → Completed and its slot is free; Pending rejected | As expected | Pass |
+
 ## B. Automated integration tests (full MVC pipeline, Identity, anti-forgery)
 
 | Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
@@ -66,6 +68,9 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | TC-DOC-01 | Doctor CRUD with login | Admin | Create (with account), log in as new doctor, edit to On Leave, delete | All succeed; doctor can log in; record removed | As expected | Pass |
 | TC-DOC-02 | Duplicate license | Existing PRC-0102345 | Create doctor with same license | "already registered" | As expected | Pass |
 | TC-DOC-03 | Malicious upload | Admin | Upload "photo.png" containing non-image bytes | Rejected "does not match a valid image"; no doctor saved | As expected | Pass |
+| TC-DOC-04 | Archive blocks the doctor's login | Doctor with login and a past completed visit, signed in | Admin deletes (→ archived); try new login; reuse old session; admin restores; log in | New login refused; old session shows none of the doctor's appointments; after restore login works | As expected | Pass |
+| TC-DOC-05 | Delete removes the login | Doctor with login, no appointments | Admin deletes; re-create with the same e-mail and a login | Account removed; re-create succeeds and is linked | As expected | Pass |
+| TC-DOC-06 | E-mail change follows to the login | Doctor with login | Edit e-mail to the receptionist's e-mail; then to a new e-mail; log in with new and old | First edit rejected ("Another user account already uses this email"); new e-mail logs in, old one fails | As expected | Pass |
 | TC-SCH-05 | Schedule create + overlap (web) | Dr. Santos, no Sunday block | Add Sun 09–11, then Sun 10:30–12 | First saved; second "overlaps"; 1 Sunday block | As expected | Pass |
 | TC-SCH-06 | Deactivate schedule | Dr. Lim Wednesday block | Toggle status, request Wednesday slots | No slots returned | `"slots":[]` | Pass |
 | TC-WF-01 | Full appointment lifecycle | Patient Ana, receptionist | Patient requests (with tampered PatientId=1) → receptionist approves via AJAX → reschedules → patient cancels | Booked for Ana (not #1); history Requested→Approved→Rescheduled→Cancelled; date = new date | As expected | Pass |
@@ -76,6 +81,8 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | TC-WF-06 | Consultation for other doctor | Dr. Lim's appointment | Dr. Santos GET Consultations/Create | Access Denied | Access Denied | Pass |
 | TC-WF-07 | Calendar & AJAX filter | Receptionist | GET CalendarEvents (±30 days); AJAX /Appointments?status=Completed | Events returned; partial contains only Completed badges | As expected | Pass |
 | TC-WF-08 | AJAX doctor lookup | Patient | GET AvailableDoctors?specializationId=Cardiology | Only cardiologists; working days include Monday | As expected | Pass |
+| TC-WF-10 | Start consultation early | Dr. Santos, approved appointment in 10 days | Details shows the early button; normal Create refused; Create with `early=true`; POST with complete unticked | Form shows "Early consultation"; appointment Completed; history "Completed early" | As expected | Pass |
+| TC-WF-11 | Early start limits | Pending appointment; approved appointment of Dr. Santos | Santos opens pending with `early=true`; Dr. Lim opens Santos's appointment with `early=true` | No early button and refused for pending; Access Denied for Dr. Lim | As expected | Pass |
 
 ## C. System tests on MySQL (manual / scripted)
 
@@ -92,6 +99,7 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | MT-09 | Consultation on MySQL | Dr. Santos appointment today | Post consultation (release + complete) | Record saved, appointment status 4 | Saved, status 4 | Pass |
 | MT-10 | Schedule overlap on MySQL | Santos Mon 09–12 | Add Mon 10–11 | Rejected | "This overlaps an existing Monday schedule (9:00 AM – 12:00 PM)" | Pass |
 | MT-11 | Create specialization / patient / contact message | Admin, receptionist, anonymous | Submit forms | Rows saved | "ENT (Otolaryngology)", patient #13 Joy Santiago, contact message stored | Pass |
+
 ## D. Defects found and fixed during testing
 
 | ID | Found by | Defect | Fix | Re-test |
@@ -99,7 +107,9 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | D-01 | TC-AUTH-06, TC-WF-07 … | SQLite test DB cannot `ORDER BY` TimeSpan columns (500 errors in tests only) | Store TimeSpan as ticks when the provider is SQLite (`ConfigureConventions`); MySQL keeps `TIME` | Pass |
 | D-02 | TC-PAT-02 | Test expected class-level and attribute errors at once; MVC runs `IValidatableObject` only after attribute validation passes | Split into two submissions (behaviour is correct) | Pass |
 | D-03 | MT-05 | Quick changes on the booking page could show duplicated slot buttons (overlapping AJAX responses) | Request sequence numbers in `booking.js`; only the latest response is rendered | Pass (14 slots, no duplicates) |
-| D-04 | MT-05 | `AvailableDoctors` failed on MySQL (nested collection projection not translatable by the MySQL provider); dropdown not filtered | Two flat queries + in-memory grouping; new test TC-WF-08 | Pass || D-06 | MT-03 | Stat cards stacked icon above number (Bootstrap `.card` column layout) | `flex-direction: row` on `.stat-card` | Pass (visual) |
+| D-04 | MT-05 | `AvailableDoctors` failed on MySQL (nested collection projection not translatable by the MySQL provider); dropdown not filtered | Two flat queries + in-memory grouping; new test TC-WF-08 | Pass |
+| D-07 | Code review | Doctor profile and login account out of sync: archived doctors could still sign in and read records; deleting a doctor left the login behind (blocking re-adding the e-mail); an e-mail edit did not change the login | Archive locks the account and archived doctors lose their doctor profile; delete removes the account; e-mail/name edits update the account in the same transaction | Pass (TC-DOC-04…06) |
+| D-06 | MT-03 | Stat cards stacked icon above number (Bootstrap `.card` column layout) | `flex-direction: row` on `.stat-card` | Pass (visual) |
 
 ## E. Not covered by automated tests
 

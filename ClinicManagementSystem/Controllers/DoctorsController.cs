@@ -172,6 +172,14 @@ public class DoctorsController : AppController
         if (doctor is null) return NotFound();
 
         await ValidateDoctorAsync(model);
+
+        // The login account must follow the profile e-mail, so the new e-mail must not belong to another account.
+        var account = doctor.UserId is null ? null : await _users.FindByIdAsync(doctor.UserId);
+        var newEmail = model.Email.Trim();
+        if (account is not null && !string.Equals(account.Email, newEmail, StringComparison.OrdinalIgnoreCase)
+            && await _users.FindByEmailAsync(newEmail) is { } other && other.Id != account.Id)
+            ModelState.AddModelError(nameof(model.Email), "Another user account already uses this email.");
+
         if (!ModelState.IsValid)
         {
             model.ExistingImagePath = doctor.ProfileImagePath;
@@ -187,6 +195,7 @@ public class DoctorsController : AppController
             {
                 ModelState.AddModelError(nameof(model.ProfileImage), upload.Error!);
                 model.ExistingImagePath = doctor.ProfileImagePath;
+                model.HasAccount = doctor.UserId is not null;
                 model.Specializations = await SpecializationOptions(model.SpecializationId);
                 return View(model);
             }
@@ -200,7 +209,32 @@ public class DoctorsController : AppController
         }
 
         Apply(model, doctor);
-        await _db.SaveChangesAsync();
+
+        // Profile and login account are saved together, so the doctor always signs in with the profile e-mail.
+        await using (var tx = await _db.Database.BeginTransactionAsync())
+        {
+            if (account is not null)
+            {
+                var emailChanged = !string.Equals(account.Email, doctor.Email, StringComparison.OrdinalIgnoreCase);
+                account.Email = doctor.Email;
+                account.UserName = doctor.Email;
+                account.FirstName = doctor.FirstName;
+                account.LastName = doctor.LastName;
+                account.PhoneNumber = doctor.ContactNumber;
+                var update = await _users.UpdateAsync(account); // also refreshes the normalized e-mail / user name
+                if (!update.Succeeded)
+                {
+                    foreach (var e in update.Errors) ModelState.AddModelError(nameof(model.Email), e.Description);
+                    model.ExistingImagePath = doctor.ProfileImagePath;
+                    model.HasAccount = true;
+                    model.Specializations = await SpecializationOptions(model.SpecializationId);
+                    return View(model);
+                }
+                if (emailChanged) await _users.UpdateSecurityStampAsync(account); // sign out sessions using the old e-mail
+            }
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
         await _activity.LogAsync("Doctor Updated", $"{doctor.FullName}'s profile was updated.", "Doctor", id);
 
         // Putting a doctor on leave / unavailable does not cancel their bookings – flag them for staff.
@@ -242,20 +276,42 @@ public class DoctorsController : AppController
                 Toast($"{doctor.FullName} still has {activeFuture} upcoming appointment(s). Reschedule or cancel them first.", "danger");
                 return RedirectToAction(nameof(Delete), new { id });
             }
-            doctor.IsArchived = true;
-            doctor.AvailabilityStatus = AvailabilityStatus.Unavailable;
-            foreach (var s in doctor.Schedules) s.Status = RecordStatus.Inactive;
-            await _db.SaveChangesAsync();
+            await using (var tx = await _db.Database.BeginTransactionAsync())
+            {
+                doctor.IsArchived = true;
+                doctor.AvailabilityStatus = AvailabilityStatus.Unavailable;
+                foreach (var s in doctor.Schedules) s.Status = RecordStatus.Inactive;
+                // An archived doctor must not keep access to patient records: block their login too.
+                await SetAccountActiveAsync(doctor.UserId, active: false);
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+            }
             await _activity.LogAsync("Doctor Archived", $"{doctor.FullName} was archived (has appointment history).", "Doctor", id);
-            Toast($"{doctor.FullName} has appointment history, so the profile was archived instead of deleted.", "warning");
+            Toast($"{doctor.FullName} has appointment history, so the profile was archived instead of deleted." +
+                  (doctor.UserId is null ? "" : " Their login account was deactivated."), "warning");
         }
         else
         {
-            _images.Delete(doctor.ProfileImagePath);
-            _db.Doctors.Remove(doctor); // schedules cascade
-            await _db.SaveChangesAsync();
+            await using (var tx = await _db.Database.BeginTransactionAsync())
+            {
+                // No history to keep, so the login account goes too (otherwise it would block re-adding this e-mail).
+                var account = doctor.UserId is null ? null : await _users.FindByIdAsync(doctor.UserId);
+                _db.Doctors.Remove(doctor); // schedules cascade
+                await _db.SaveChangesAsync();
+                if (account is not null)
+                {
+                    var removed = await _users.DeleteAsync(account);
+                    if (!removed.Succeeded)
+                    {
+                        Toast($"{doctor.FullName} could not be deleted: {string.Join(" ", removed.Errors.Select(e => e.Description))}", "danger");
+                        return RedirectToAction(nameof(Delete), new { id });
+                    }
+                }
+                await tx.CommitAsync();
+            }
+            _images.Delete(doctor.ProfileImagePath); // only after the delete is committed
             await _activity.LogAsync("Doctor Deleted", $"{doctor.FullName} was deleted.", "Doctor", id);
-            Toast($"{doctor.FullName} was deleted.");
+            Toast($"{doctor.FullName} was deleted." + (doctor.UserId is null ? "" : " Their login account was removed too."));
         }
         return RedirectToAction(nameof(Index));
     }
@@ -265,14 +321,33 @@ public class DoctorsController : AppController
     {
         var doctor = await _db.Doctors.FindAsync(id);
         if (doctor is null) return NotFound();
-        doctor.IsArchived = false;
-        await _db.SaveChangesAsync();
+        await using (var tx = await _db.Database.BeginTransactionAsync())
+        {
+            doctor.IsArchived = false;
+            await SetAccountActiveAsync(doctor.UserId, active: true);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
         await _activity.LogAsync("Doctor Restored", $"{doctor.FullName} was restored from the archive.", "Doctor", id);
-        Toast($"{doctor.FullName} was restored. Set their availability and schedules to accept bookings.");
+        Toast($"{doctor.FullName} was restored" + (doctor.UserId is null ? "" : " and can sign in again") +
+              ". Set their availability and schedules to accept bookings.");
         return RedirectToAction(nameof(Edit), new { id });
     }
 
     // ------------------------------------------------------------------ helpers
+    /// <summary>
+    /// Deactivates (locks out and signs out) or reactivates the doctor's login account, the same way
+    /// User Accounts does. Does nothing when the doctor has no account.
+    /// </summary>
+    private async Task SetAccountActiveAsync(string? userId, bool active)
+    {
+        if (userId is null || await _users.FindByIdAsync(userId) is not { } user) return;
+        user.IsActive = active;
+        await _users.SetLockoutEndDateAsync(user, active ? null : DateTimeOffset.MaxValue);
+        if (!active) await _users.UpdateSecurityStampAsync(user); // invalidates cookies already issued
+        await _users.UpdateAsync(user);
+    }
+
     private async Task ValidateDoctorAsync(DoctorFormViewModel model)
     {
         var license = model.LicenseNumber.Trim();

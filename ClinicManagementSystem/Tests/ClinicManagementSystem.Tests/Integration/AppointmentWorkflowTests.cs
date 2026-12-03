@@ -190,6 +190,63 @@ public class AppointmentWorkflowTests : IClassFixture<ClinicWebApplicationFactor
         Assert.True((await santos.GetAsync($"/Consultations/Create?appointmentId={limAppt}")).IsRedirectTo("/Account/AccessDenied"));
     }
 
+    private Task<int> AddSantosAppointmentAsync(DateTime date, AppointmentStatus status, int hour) =>
+        _factory.WithDbAsync(async db =>
+        {
+            var santos = await db.Doctors.SingleAsync(d => d.Email == F.DoctorSantos);
+            var patient = await db.Patients.FirstAsync(p => p.AccountStatus == RecordStatus.Active);
+            var a = new Appointment
+            {
+                PatientId = patient.PatientId, DoctorId = santos.DoctorId, AppointmentDate = date,
+                AppointmentTime = new TimeSpan(hour, 0, 0), ReasonForVisit = "Early consultation test", Status = status
+            };
+            db.Appointments.Add(a);
+            await db.SaveChangesAsync();
+            return a.AppointmentId;
+        });
+
+    [Fact(DisplayName = "TC-WF-10 Doctor starts a consultation early; the appointment is completed and the change is recorded")]
+    public async Task Doctor_StartsConsultationEarly()
+    {
+        var apptId = await AddSantosAppointmentAsync(DateTime.Today.AddDays(10), AppointmentStatus.Approved, 7);
+        var doctor = await As(F.DoctorSantos);
+
+        // The details page offers the early option; the normal form refuses without it.
+        Assert.Contains("Start consultation early", await (await doctor.GetAsync($"/Appointments/Details/{apptId}")).Content.ReadAsStringAsync());
+        Assert.True((await doctor.GetAsync($"/Consultations/Create?appointmentId={apptId}")).IsRedirectTo($"/Appointments/Details/{apptId}"));
+
+        var form = await doctor.GetAsync($"/Consultations/Create?appointmentId={apptId}&early=true");
+        Assert.Equal(HttpStatusCode.OK, form.StatusCode);
+        Assert.Contains("Early consultation", await form.Content.ReadAsStringAsync());
+
+        // Even if "complete" is not sent, an early consultation always completes the appointment.
+        var response = await doctor.PostFormAsync("/Consultations/Create", new()
+        {
+            ["AppointmentId"] = apptId.ToString(), ["Early"] = "true", ["ConsultationDate"] = DateTime.Today.ToString("yyyy-MM-dd"),
+            ["Diagnosis"] = "Seen early", ["Status"] = "2", ["CompleteAppointment"] = "false"
+        }, $"/Consultations/Create?appointmentId={apptId}&early=true");
+        Assert.True(response.IsRedirectTo("/Consultations/Details/"), $"{response.StatusCode}");
+
+        var (status, history) = await _factory.WithDbAsync(async db => (
+            await db.Appointments.Where(a => a.AppointmentId == apptId).Select(a => a.Status).SingleAsync(),
+            await db.AppointmentHistories.Where(h => h.AppointmentId == apptId).Select(h => h.Action).ToListAsync()));
+        Assert.Equal(AppointmentStatus.Completed, status);
+        Assert.Contains("Completed early", history);
+    }
+
+    [Fact(DisplayName = "TC-WF-11 Pending requests and other doctors' appointments cannot be started early")]
+    public async Task StartEarly_IsLimited()
+    {
+        var pendingId = await AddSantosAppointmentAsync(DateTime.Today.AddDays(11), AppointmentStatus.Pending, 7);
+        var santos = await As(F.DoctorSantos);
+        Assert.DoesNotContain("Start consultation early", await (await santos.GetAsync($"/Appointments/Details/{pendingId}")).Content.ReadAsStringAsync());
+        Assert.True((await santos.GetAsync($"/Consultations/Create?appointmentId={pendingId}&early=true")).IsRedirectTo($"/Appointments/Details/{pendingId}"));
+
+        var approvedId = await AddSantosAppointmentAsync(DateTime.Today.AddDays(12), AppointmentStatus.Approved, 7);
+        var lim = await As(F.DoctorLim);
+        Assert.True((await lim.GetAsync($"/Consultations/Create?appointmentId={approvedId}&early=true")).IsRedirectTo("/Account/AccessDenied"));
+    }
+
     [Fact(DisplayName = "TC-WF-09 Submitting the booking form without choosing a time shows a validation message")]
     public async Task MissingTime_ShowsValidationError()
     {

@@ -197,6 +197,86 @@ public class CrudTests : IClassFixture<ClinicWebApplicationFactory>
         Assert.False(await _factory.WithDbAsync(db => db.Doctors.AnyAsync(d => d.LicenseNumber == "PRC-IMG-1")));
     }
 
+    private Dictionary<string, string> DoctorForm(string email, string license, int specId, bool account = false, int? doctorId = null)
+    {
+        var form = new Dictionary<string, string>
+        {
+            ["FirstName"] = "Lia", ["LastName"] = "Navarro", ["Email"] = email, ["ContactNumber"] = "+63 917 555 0101",
+            ["SpecializationId"] = specId.ToString(), ["LicenseNumber"] = license, ["AvailabilityStatus"] = "1",
+            ["CreateAccount"] = account ? "true" : "false", ["InitialPassword"] = account ? "Doctor@123" : ""
+        };
+        if (doctorId.HasValue) form["DoctorId"] = doctorId.Value.ToString();
+        return form;
+    }
+
+    private async Task<int> CreateDoctorWithAccountAsync(HttpClient admin, string email, string license)
+    {
+        var specId = await _factory.WithDbAsync(db => db.Specializations.Where(s => s.Status == RecordStatus.Active).Select(s => s.SpecializationId).FirstAsync());
+        var created = await admin.PostFormAsync("/Doctors/Create", DoctorForm(email, license, specId, account: true), "/Doctors/Create");
+        Assert.True(created.IsRedirectTo("/Doctors/Details/"), $"{created.StatusCode}");
+        return int.Parse(created.Headers.Location!.ToString().Split('/').Last());
+    }
+
+    [Fact(DisplayName = "TC-DOC-04 Archiving a doctor blocks their login and their access; restoring re-enables it")]
+    public async Task Doctor_Archive_BlocksLogin()
+    {
+        var admin = await As(F.Admin);
+        var id = await CreateDoctorWithAccountAsync(admin, "dr.navarro@clinic.local", "PRC-0999004");
+        // Give the doctor history (a past completed visit) so deleting archives instead.
+        await _factory.WithDbAsync(async db =>
+        {
+            var patient = await db.Patients.FirstAsync(p => p.AccountStatus == RecordStatus.Active);
+            db.Appointments.Add(new Appointment
+            {
+                PatientId = patient.PatientId, DoctorId = id, AppointmentDate = DateTime.Today.AddDays(-30),
+                AppointmentTime = new TimeSpan(9, 0, 0), ReasonForVisit = "History", Status = AppointmentStatus.Completed
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        var session = _factory.CreateBrowserClient(); // signed in before the archive
+        Assert.True((await session.LoginAsync("dr.navarro@clinic.local", "Doctor@123")).IsRedirectToDashboard());
+
+        Assert.True((await admin.PostFormAsync($"/Doctors/Delete/{id}", new(), $"/Doctors/Delete/{id}")).IsRedirectTo("/Doctors"));
+        Assert.True(await _factory.WithDbAsync(db => db.Doctors.Where(d => d.DoctorId == id).Select(d => d.IsArchived).SingleAsync()));
+
+        // New sign-ins are refused, and the old session no longer counts as this doctor.
+        Assert.False((await _factory.CreateBrowserClient().LoginAsync("dr.navarro@clinic.local", "Doctor@123")).IsRedirectToDashboard());
+        Assert.DoesNotContain("History", await (await session.GetAsync("/Appointments?when=all")).Content.ReadAsStringAsync());
+
+        // Restore → the doctor can sign in again.
+        Assert.True((await admin.PostFormAsync($"/Doctors/Restore/{id}", new(), "/Doctors?showArchived=true")).IsRedirectTo($"/Doctors/Edit/{id}"));
+        Assert.True((await _factory.CreateBrowserClient().LoginAsync("dr.navarro@clinic.local", "Doctor@123")).IsRedirectToDashboard());
+    }
+
+    [Fact(DisplayName = "TC-DOC-05 Deleting a doctor also deletes their login, so the same e-mail can be added again")]
+    public async Task Doctor_Delete_RemovesLogin()
+    {
+        var admin = await As(F.Admin);
+        var id = await CreateDoctorWithAccountAsync(admin, "dr.ocampo@clinic.local", "PRC-0999005");
+        Assert.True((await admin.PostFormAsync($"/Doctors/Delete/{id}", new(), $"/Doctors/Delete/{id}")).IsRedirectTo("/Doctors"));
+        Assert.False(await _factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Email == "dr.ocampo@clinic.local")));
+
+        var again = await CreateDoctorWithAccountAsync(admin, "dr.ocampo@clinic.local", "PRC-0999015");
+        Assert.True(await _factory.WithDbAsync(db => db.Doctors.AnyAsync(d => d.DoctorId == again && d.UserId != null)));
+    }
+
+    [Fact(DisplayName = "TC-DOC-06 Changing a doctor's e-mail changes their login; an e-mail used by another account is rejected")]
+    public async Task Doctor_EmailEdit_UpdatesLogin()
+    {
+        var admin = await As(F.Admin);
+        var id = await CreateDoctorWithAccountAsync(admin, "dr.pineda@clinic.local", "PRC-0999006");
+        var specId = await _factory.WithDbAsync(db => db.Doctors.Where(d => d.DoctorId == id).Select(d => d.SpecializationId).SingleAsync());
+
+        var taken = await admin.PostFormAsync($"/Doctors/Edit/{id}", DoctorForm(F.Receptionist, "PRC-0999006", specId, doctorId: id), $"/Doctors/Edit/{id}");
+        Assert.Contains("Another user account already uses this email", await taken.Content.ReadAsStringAsync());
+
+        var edit = await admin.PostFormAsync($"/Doctors/Edit/{id}", DoctorForm("lia.pineda@clinic.local", "PRC-0999006", specId, doctorId: id), $"/Doctors/Edit/{id}");
+        Assert.True(edit.IsRedirectTo($"/Doctors/Details/{id}"), $"{edit.StatusCode}");
+        Assert.True((await _factory.CreateBrowserClient().LoginAsync("lia.pineda@clinic.local", "Doctor@123")).IsRedirectToDashboard());
+        Assert.False((await _factory.CreateBrowserClient().LoginAsync("dr.pineda@clinic.local", "Doctor@123")).IsRedirectToDashboard());
+    }
+
     // ------------------------------------------------------------------ Schedules
     [Fact(DisplayName = "TC-SCH-05 Doctor adds own schedule; overlapping schedule is rejected")]
     public async Task Schedule_CreateAndOverlap()

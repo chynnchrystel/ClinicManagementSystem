@@ -22,7 +22,9 @@ public interface IAppointmentService
     Task<ServiceResult<Appointment>> CreateAsync(int patientId, int doctorId, DateTime date, TimeSpan time,
         string reason, AppointmentStatus initialStatus, string actor);
 
-    Task<ServiceResult> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string action, string? remarks, string actor);
+    /// <param name="allowEarly">Completing before the appointment date is allowed only when the doctor
+    /// explicitly chose "Start consultation early".</param>
+    Task<ServiceResult> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string action, string? remarks, string actor, bool allowEarly = false);
 
     Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor);
 }
@@ -201,7 +203,7 @@ public class AppointmentService : IAppointmentService
         return ServiceResult<Appointment>.Ok(appointment);
     }
 
-    public async Task<ServiceResult> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string action, string? remarks, string actor)
+    public async Task<ServiceResult> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string action, string? remarks, string actor, bool allowEarly = false)
     {
         var appointment = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         if (appointment is null) return ServiceResult.Fail("Appointment not found.");
@@ -209,7 +211,7 @@ public class AppointmentService : IAppointmentService
         if (!AppointmentStatusRules.CanTransition(appointment.Status, newStatus))
             return ServiceResult.Fail($"An appointment that is {appointment.Status} cannot be changed to {newStatus}.");
 
-        if (newStatus == AppointmentStatus.Completed && appointment.AppointmentDate.Date > Now.Date)
+        if (newStatus == AppointmentStatus.Completed && appointment.AppointmentDate.Date > Now.Date && !allowEarly)
             return ServiceResult.Fail("An appointment cannot be completed before its scheduled date.");
 
         var from = appointment.Status;
