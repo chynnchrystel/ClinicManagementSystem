@@ -16,12 +16,14 @@ public class UsersController : AppController
     private readonly UserManager<ApplicationUser> _users;
     private readonly ApplicationDbContext _db;
     private readonly IActivityLogService _activity;
+    private readonly TimeProvider _clock;
 
-    public UsersController(UserManager<ApplicationUser> users, ApplicationDbContext db, IActivityLogService activity)
+    public UsersController(UserManager<ApplicationUser> users, ApplicationDbContext db, IActivityLogService activity, TimeProvider clock)
     {
         _users = users;
         _db = db;
         _activity = activity;
+        _clock = clock;
     }
 
     public async Task<IActionResult> Index(string? search, string? role)
@@ -65,7 +67,7 @@ public class UsersController : AppController
 
         var user = new ApplicationUser
         {
-            UserName = model.Email.Trim(), Email = model.Email.Trim(), EmailConfirmed = true,
+            UserName = model.Email.Trim(), Email = model.Email.Trim(), EmailConfirmed = true, CreatedAt = _clock.Now(),
             FirstName = model.FirstName.Trim(), LastName = model.LastName.Trim()
         };
         await using var tx = await _db.Database.BeginTransactionAsync();
@@ -76,35 +78,51 @@ public class UsersController : AppController
             return View(model);
         }
         await _users.AddToRoleAsync(user, model.Role);
-
-        // A Patient login needs a matching patient record; link an existing one by e-mail or create a stub.
-        if (model.Role == Roles.Patient)
-        {
-            var existing = await _db.Patients.FirstOrDefaultAsync(p => p.Email == user.Email && p.UserId == null);
-            if (existing is not null) existing.UserId = user.Id;
-            else _db.Patients.Add(new Patient
-            {
-                UserId = user.Id, FirstName = user.FirstName, LastName = user.LastName, Email = user.Email,
-                ContactNumber = "N/A", DateOfBirth = new DateTime(2000, 1, 1), Gender = Gender.PreferNotToSay
-            });
-            await _db.SaveChangesAsync();
-        }
-        // A Doctor login is linked to an existing doctor profile with the same e-mail, if any.
-        if (model.Role == Roles.Doctor)
-        {
-            var doctor = await _db.Doctors.FirstOrDefaultAsync(d => d.Email == user.Email && d.UserId == null);
-            if (doctor is not null)
-            {
-                doctor.UserId = user.Id;
-                await _db.SaveChangesAsync();
-            }
-            else Toast("Doctor account created. Note: no doctor profile with this email exists yet – create one under Doctors.", "warning");
-        }
+        var profileWarning = await LinkProfileAsync(user, model.Role);
         await tx.CommitAsync();
 
         await _activity.LogAsync("User Created", $"{model.Role} account created for {user.Email}.");
-        if (TempData["ToastMessage"] is null) Toast($"{model.Role} account created for {user.Email}.");
+        if (profileWarning is not null) Toast($"{model.Role} account created. {profileWarning}", "warning");
+        else Toast($"{model.Role} account created for {user.Email}.");
         return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// Patient and Doctor logins need a matching profile record, otherwise their pages have nothing to show.
+    ///  * Patient: link an unlinked patient with the same e-mail, or create a basic patient record.
+    ///  * Doctor: link an unlinked doctor profile with the same e-mail, if one exists.
+    /// Returns a warning for the admin when the profile still needs attention, otherwise null.
+    /// </summary>
+    private async Task<string?> LinkProfileAsync(ApplicationUser user, string role)
+    {
+        if (role == Roles.Patient && !await _db.Patients.AnyAsync(p => p.UserId == user.Id))
+        {
+            var existing = await _db.Patients.FirstOrDefaultAsync(p => p.Email == user.Email && p.UserId == null);
+            if (existing is not null)
+            {
+                existing.UserId = user.Id;
+                await _db.SaveChangesAsync();
+                return null;
+            }
+            _db.Patients.Add(new Patient
+            {
+                UserId = user.Id, FirstName = user.FirstName, LastName = user.LastName, Email = user.Email,
+                ContactNumber = "N/A", DateOfBirth = new DateTime(2000, 1, 1), Gender = Gender.PreferNotToSay,
+                RegistrationDate = _clock.Now()
+            });
+            await _db.SaveChangesAsync();
+            return "A basic patient record was created – please complete the patient's date of birth, gender and contact number under Patients.";
+        }
+
+        if (role == Roles.Doctor && !await _db.Doctors.AnyAsync(d => d.UserId == user.Id))
+        {
+            var doctor = await _db.Doctors.FirstOrDefaultAsync(d => d.Email == user.Email && d.UserId == null);
+            if (doctor is null)
+                return "No doctor profile with this email exists yet – create one under Doctors so the account can be linked.";
+            doctor.UserId = user.Id;
+            await _db.SaveChangesAsync();
+        }
+        return null;
     }
 
     [HttpGet]
@@ -134,7 +152,19 @@ public class UsersController : AppController
         // Prevent administrators from locking themselves out.
         if (model.IsSelf && (!model.IsActive || model.Role != Roles.Administrator))
             ModelState.AddModelError(string.Empty, "You cannot deactivate your own account or remove your own administrator role.");
+        // Check the new password BEFORE saving anything, so a rejected password never leaves a half-saved edit.
+        if (!string.IsNullOrWhiteSpace(model.NewPassword))
+        {
+            foreach (var validator in _users.PasswordValidators)
+            {
+                var check = await validator.ValidateAsync(_users, user, model.NewPassword);
+                foreach (var e in check.Errors) ModelState.AddModelError(nameof(model.NewPassword), e.Description);
+            }
+        }
         if (!ModelState.IsValid) return View(model);
+
+        // All changes below are saved together or not at all.
+        await using var tx = await _db.Database.BeginTransactionAsync();
 
         user.FirstName = model.FirstName.Trim();
         user.LastName = model.LastName.Trim();
@@ -152,12 +182,14 @@ public class UsersController : AppController
         }
         await _users.UpdateAsync(user);
 
+        string? profileWarning = null;
         var currentRoles = await _users.GetRolesAsync(user);
         if (!currentRoles.Contains(model.Role))
         {
             await _users.RemoveFromRolesAsync(user, currentRoles);
             await _users.AddToRoleAsync(user, model.Role);
             await _users.UpdateSecurityStampAsync(user);
+            profileWarning = await LinkProfileAsync(user, model.Role);
         }
 
         if (!string.IsNullOrWhiteSpace(model.NewPassword))
@@ -166,13 +198,16 @@ public class UsersController : AppController
             var reset = await _users.ResetPasswordAsync(user, token, model.NewPassword);
             if (!reset.Succeeded)
             {
+                // Rolls back every change above (the transaction is disposed without a commit).
                 foreach (var e in reset.Errors) ModelState.AddModelError(nameof(model.NewPassword), e.Description);
                 return View(model);
             }
         }
+        await tx.CommitAsync();
 
         await _activity.LogAsync("User Updated", $"Account {user.Email} updated (role {model.Role}, {(user.IsActive ? "active" : "inactive")}).");
-        Toast("User account updated.");
+        if (profileWarning is not null) Toast($"User account updated. {profileWarning}", "warning");
+        else Toast("User account updated.");
         return RedirectToAction(nameof(Index));
     }
 

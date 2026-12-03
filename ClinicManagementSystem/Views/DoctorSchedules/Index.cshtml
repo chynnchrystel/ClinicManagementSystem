@@ -75,7 +75,7 @@ else
         <div class="card-body">
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <label for="slotDate" class="small fw-semibold">Date</label>
-                <input type="date" id="slotDate" class="form-control" style="max-width:200px" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" data-doctor-id="@Model.SelectedDoctorId" />
+                <input type="date" id="slotDate" class="form-control" style="max-width:200px" value="@Clock.Today().AddDays(1).ToString("yyyy-MM-dd")" min="@Clock.Today().ToString("yyyy-MM-dd")" data-doctor-id="@Model.SelectedDoctorId" />
                 <span class="small text-muted" id="slotSummary"></span>
             </div>
             <div id="slotPreview" class="slot-grid"></div>

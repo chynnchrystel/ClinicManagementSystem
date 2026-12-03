@@ -2,6 +2,7 @@ using ClinicManagementSystem.Data;
 using ClinicManagementSystem.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
+using ClinicManagementSystem.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagementSystem.ViewComponents;
@@ -10,12 +11,17 @@ namespace ClinicManagementSystem.ViewComponents;
 public class PendingCountViewComponent : ViewComponent
 {
     private readonly ApplicationDbContext _db;
+    private readonly TimeProvider _clock;
 
-    public PendingCountViewComponent(ApplicationDbContext db) => _db = db;
+    public PendingCountViewComponent(ApplicationDbContext db, TimeProvider clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var today = DateTime.Today;
+        var today = _clock.Today();
         var count = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today);
         return count == 0
             ? new ContentViewComponentResult(string.Empty)

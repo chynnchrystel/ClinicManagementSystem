@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Services;
 
 namespace ClinicManagementSystem.ViewModels;
 
@@ -43,9 +44,10 @@ public class PatientFormViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (DateOfBirth > DateTime.Today)
+        var today = validationContext.ClinicToday();
+        if (DateOfBirth > today)
             yield return new ValidationResult("Date of birth cannot be in the future.", new[] { nameof(DateOfBirth) });
-        if (DateOfBirth < DateTime.Today.AddYears(-120))
+        if (DateOfBirth < today.AddYears(-120))
             yield return new ValidationResult("Please enter a valid date of birth.", new[] { nameof(DateOfBirth) });
     }
 

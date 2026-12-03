@@ -46,8 +46,7 @@
         ("bi-person-badge", "icon-green", "Doctors & specializations", "Doctor profile cards with photos, specializations and availability."),
         ("bi-clock-history", "icon-amber", "Doctor schedules", "Weekly availability with overlap prevention and generated time slots."),
         ("bi-calendar-check", "icon-blue", "Appointments", "Booking, approval, rescheduling, cancellation, history and calendar view."),
-        ("bi-journal-medical", "icon-red", "Consultation records", "Confidential clinical notes with patient-released summaries."),
-        ("bi-robot", "icon-teal", "Appointment assistant", "AI/FAQ helper for booking questions – never gives medical advice.")
+        ("bi-journal-medical", "icon-red", "Consultation records", "Confidential clinical notes with patient-released summaries.")
     })
     {
         <div class="col-sm-6 col-xl-3">
@@ -84,7 +83,7 @@
                         <div><div class="name">@name</div><div class="meta">@role</div></div>
                     </div>
                 }
-                <div class="small text-muted">3rd Year · Web Systems and Technologies · @DateTime.Now.Year</div>
+                <div class="small text-muted">3rd Year · Web Systems and Technologies · @Clock.Now().Year</div>
             </div>
         </div>
     </div>

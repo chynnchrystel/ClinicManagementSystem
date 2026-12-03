@@ -18,7 +18,7 @@
                     <input type="hidden" asp-for="DoctorId" id="DoctorId" />
                     <div class="booking-step"><span class="num">1</span>New date</div>
                     <div class="mb-4" style="max-width:260px">
-                        <input asp-for="NewDate" type="date" class="form-control" id="NewDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" />
+                        <input asp-for="NewDate" type="date" class="form-control" id="NewDate" min="@Clock.Today().ToString("yyyy-MM-dd")" max="@Clock.Today().AddMonths(6).ToString("yyyy-MM-dd")" />
                         <span asp-validation-for="NewDate" class="text-danger"></span>
                     </div>
                     <div class="booking-step"><span class="num">2</span>New time</div>

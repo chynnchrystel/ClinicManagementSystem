@@ -4,6 +4,7 @@ using ClinicManagementSystem.Services;
 using ClinicManagementSystem.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagementSystem.Controllers;
@@ -12,11 +13,13 @@ public class ContactController : AppController
 {
     private readonly ApplicationDbContext _db;
     private readonly IActivityLogService _activity;
+    private readonly TimeProvider _clock;
 
-    public ContactController(ApplicationDbContext db, IActivityLogService activity)
+    public ContactController(ApplicationDbContext db, IActivityLogService activity, TimeProvider clock)
     {
         _db = db;
         _activity = activity;
+        _clock = clock;
     }
 
     [AllowAnonymous, HttpGet]
@@ -28,7 +31,7 @@ public class ContactController : AppController
     }
 
     /// <summary>Stores the message in the database; staff read it under Contact → Messages.</summary>
-    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting(RateLimitPolicies.ContactForm)]
     public async Task<IActionResult> Index(ContactViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
@@ -36,7 +39,8 @@ public class ContactController : AppController
         _db.ContactMessages.Add(new ContactMessage
         {
             Name = model.Name.Trim(), Email = model.Email.Trim(),
-            Subject = model.Subject.Trim(), Message = model.Message.Trim()
+            Subject = model.Subject.Trim(), Message = model.Message.Trim(),
+            SubmittedAt = _clock.Now()
         });
         await _db.SaveChangesAsync();
         await _activity.LogAsync("Contact Message", $"New message from {model.Name.Trim()}: {model.Subject.Trim()}", actor: model.Email.Trim());

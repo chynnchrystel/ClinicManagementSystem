@@ -44,7 +44,6 @@ for implementation, testing (see `04_Test_Cases.md`) and the academic evaluation
   status history and a calendar view.
 * Consultation records with controlled release of summaries to patients.
 * Dashboards with live statistics and charts; global search; notifications.
-* Optional AI Appointment Assistant (non-medical help only).
 * About and Contact pages with a stored contact form.
 
 **Out of scope**
@@ -66,8 +65,7 @@ insurance, multi-branch clinics, and medical device integration.
 ### 5.1 Product perspective
 
 CareWell is a stand-alone web application. Browsers communicate with an ASP.NET Core MVC server over
-HTTP(S); the server stores data in MySQL through Entity Framework Core. An external AI API is used only
-if an API key is configured.
+HTTP(S); the server stores data in MySQL through Entity Framework Core.
 
 ### 5.2 Product functions (summary)
 
@@ -207,9 +205,6 @@ approved immediately, no e-mail service).
 | FR-USR-01 | Admin lists, creates and edits user accounts (role, active flag, password reset) and unlocks locked accounts; admins cannot deactivate themselves. |
 | FR-ABT-01 | About page shows application name, description, objectives, features, technologies and developers. |
 | FR-CNT-01 | Contact page shows clinic name, address, e-mail, phone, hours and a validated contact form stored in the database; staff can read messages. |
-| FR-AI-01 | Assistant explains booking, statuses, finds doctors by specialization and answers clinic FAQs; it refuses diagnosis/prescription and points to emergency services when relevant. |
-| FR-AI-02 | If an Anthropic API key is configured the answer comes from Claude via server-side call; otherwise from the FAQ engine. |
-
 ## 8. Non-Functional Requirements
 
 | ID | Category | Requirement |
@@ -244,8 +239,6 @@ approved immediately, no e-mail service).
 | ORM | EF Core 10.0.12 + MySql.EntityFrameworkCore 10.0.12 |
 | Front-end | Bootstrap 5.3, Bootstrap Icons 1.11, Chart.js 4.4, jQuery 3.7 + jQuery Validation |
 | Testing | xUnit 2.9, Microsoft.AspNetCore.Mvc.Testing 10.0.12, SQLite provider |
-| Optional | Anthropic C# SDK 13.14 and API key |
-
 ## 11. User Interface Requirements
 
 * Separate split-screen login and registration design with brand gradient and feature highlights.
@@ -278,7 +271,6 @@ flowchart LR
     Rec([Receptionist])
     Doc([Doctor])
     Pat([Patient])
-    AI[[AI / FAQ service]]
 
     subgraph CareWell System
         UC1(Log in / Log out)
@@ -297,17 +289,14 @@ flowchart LR
         UC14(Record consultation)
         UC15(View consultation summary)
         UC16(Manage user accounts)
-        UC17(Ask appointment assistant)
-        UC18(Browse doctors)
-        UC19(Update own profile)
+        UC17(Browse doctors)
+        UC18(Update own profile)
     end
 
     Admin --- UC1 & UC3 & UC4 & UC5 & UC6 & UC7 & UC9 & UC10 & UC11 & UC12 & UC13 & UC16
     Rec --- UC1 & UC3 & UC4 & UC9 & UC10 & UC11 & UC12
     Doc --- UC1 & UC3 & UC7 & UC13 & UC14
-    Pat --- UC1 & UC2 & UC3 & UC8 & UC12 & UC15 & UC18 & UC19
-    Pat --- UC17
-    UC17 -.uses.-> AI
+    Pat --- UC1 & UC2 & UC3 & UC8 & UC12 & UC15 & UC17 & UC18
 ```
 
 ## 15. Use Case Descriptions
@@ -377,18 +366,16 @@ flowchart TB
         MW["Middleware<br/>static files · routing · authentication · authorization · anti-forgery"]
         C["Controllers<br/>(Account, Patients, Appointments, …)"]
         V["Views (Razor) + Partial views<br/>strongly typed with ViewModels"]
-        S["Services<br/>AppointmentService · ScheduleService · ImageUploadService<br/>UserContextService · ActivityLogService · AssistantService"]
+        S["Services<br/>AppointmentService · ScheduleService · ImageUploadService<br/>UserContextService · ActivityLogService"]
         M["Models / EF Core<br/>ApplicationDbContext"]
     end
     DB[("MySQL 8<br/>carewell_clinic_db")]
-    Claude["Anthropic API (optional)"]
 
     Browser -- "HTTP GET/POST, AJAX" --> MW --> C
     C -- "ViewModel" --> V -- "HTML / partial HTML" --> Browser
     C -- "JSON" --> Browser
     C --> S --> M --> DB
     C --> M
-    S -. "server-side only" .-> Claude
 ```
 
 **Request flow when a patient books an appointment**
@@ -431,7 +418,6 @@ AJAX updates, a state machine for appointment status (`AppointmentStatusRules`).
 * Single clinic, single time zone (server local time).
 * Appointment duration equals the slot length of the doctor's schedule; no variable-length visits.
 * Holidays/leave days must be handled by setting the doctor *On Leave* or deactivating schedules.
-* The AI assistant (when enabled) depends on an external paid API and Internet access.
 * No audit of read access to medical records (only changes are logged).
 
 ## 19. Future Enhancements

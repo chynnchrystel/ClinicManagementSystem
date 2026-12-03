@@ -5,7 +5,7 @@
 <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer" style="z-index:1090">
     @if (!string.IsNullOrEmpty(message))
     {
-        <div class="toast app-toast toast-@type" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="5000" data-autoshow="true">
+        <div class="toast app-toast toast-@type" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="5000" data-bs-autohide="@(type is "warning" or "danger" ? "false" : "true")" data-autoshow="true">
             <div class="d-flex align-items-start p-3 gap-2">
                 <i class="bi @(type switch { "danger" => "bi-x-circle-fill", "warning" => "bi-exclamation-triangle-fill", "info" => "bi-info-circle-fill", _ => "bi-check-circle-fill" }) toast-icon"></i>
                 <div class="toast-body p-0 flex-grow-1">@message</div>

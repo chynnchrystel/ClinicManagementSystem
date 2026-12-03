@@ -61,7 +61,7 @@
                         <div class="col-md-5">
                             <label asp-for="AppointmentDate" class="form-label required"></label>
                             <input asp-for="AppointmentDate" type="date" class="form-control" id="AppointmentDate"
-                                   min="@DateTime.Today.ToString("yyyy-MM-dd")" max="@DateTime.Today.AddMonths(6).ToString("yyyy-MM-dd")" />
+                                   min="@Clock.Today().ToString("yyyy-MM-dd")" max="@Clock.Today().AddMonths(6).ToString("yyyy-MM-dd")" />
                             <span asp-validation-for="AppointmentDate" class="text-danger"></span>
                         </div>
                     </div>

@@ -1,4 +1,5 @@
 using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Services;
 using ClinicManagementSystem.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -155,6 +156,68 @@ public class AppointmentServiceTests : IDisposable
 
         var result = await service.RescheduleAsync(id, NextMonday, new TimeSpan(10, 0, 0), null, "staff");
         Assert.False(result.Succeeded);
+    }
+
+    [Fact(DisplayName = "TC-APP-13 Changing the slot length keeps overlapping slots blocked")]
+    public async Task Slots_AfterSlotLengthChange_BlockOverlaps()
+    {
+        var service = _t.CreateAppointmentService();
+        await service.CreateAsync(_t.Patient.PatientId, _t.Doctor.DoctorId, NextMonday, new TimeSpan(9, 30, 0), "x", AppointmentStatus.Approved, "t");
+
+        // 30-minute slots become 20-minute slots: 09:00, 09:20, 09:40, 10:00 …
+        var schedule = await _t.Db.DoctorSchedules.SingleAsync(s => s.DoctorId == _t.Doctor.DoctorId);
+        schedule.SlotDurationMinutes = 20;
+        await _t.Db.SaveChangesAsync();
+
+        var slots = await service.GetSlotsAsync(_t.Doctor.DoctorId, NextMonday);
+        Assert.True(slots.Single(s => s.Time == new TimeSpan(9, 0, 0)).IsAvailable);
+        Assert.False(slots.Single(s => s.Time == new TimeSpan(9, 20, 0)).IsAvailable); // 09:20–09:40 overlaps 09:30
+        Assert.False(slots.Single(s => s.Time == new TimeSpan(9, 40, 0)).IsAvailable); // 09:40–10:00 overlaps 09:30–09:50
+        Assert.True(slots.Single(s => s.Time == new TimeSpan(10, 0, 0)).IsAvailable);
+
+        var clash = await service.CreateAsync(_t.OtherPatient.PatientId, _t.Doctor.DoctorId, NextMonday, new TimeSpan(9, 20, 0), "x", AppointmentStatus.Pending, "t");
+        Assert.False(clash.Succeeded);
+    }
+
+    [Fact(DisplayName = "TC-APP-14 A patient cannot hold more than the allowed number of pending requests")]
+    public async Task Create_TooManyPendingRequests_IsRejected()
+    {
+        var service = _t.CreateAppointmentService();
+        var max = AppointmentService.MaxPendingRequestsPerPatient;
+        for (var i = 0; i < max; i++)
+        {
+            var ok = await service.CreateAsync(_t.Patient.PatientId, _t.Doctor.DoctorId, NextMonday.AddDays(7 * i), NineAm, "x", AppointmentStatus.Pending, "t");
+            Assert.True(ok.Succeeded, ok.Error);
+        }
+
+        var extra = await service.CreateAsync(_t.Patient.PatientId, _t.OtherDoctor.DoctorId, NextMonday, NineAm.Add(TimeSpan.FromHours(1)), "x", AppointmentStatus.Pending, "t");
+        Assert.False(extra.Succeeded);
+        Assert.Contains("waiting for approval", extra.Error);
+
+        // Staff bookings (Approved) are not limited.
+        var staff = await service.CreateAsync(_t.Patient.PatientId, _t.OtherDoctor.DoctorId, NextMonday, NineAm.Add(TimeSpan.FromHours(1)), "x", AppointmentStatus.Approved, "staff");
+        Assert.True(staff.Succeeded, staff.Error);
+    }
+
+    [Fact(DisplayName = "TC-APP-15 Appointments left outside a shortened schedule are counted")]
+    public async Task Schedule_Shortened_CountsStrandedAppointments()
+    {
+        var service = _t.CreateAppointmentService();
+        await service.CreateAsync(_t.Patient.PatientId, _t.Doctor.DoctorId, NextMonday, NineAm, "x", AppointmentStatus.Approved, "t");
+        await service.CreateAsync(_t.OtherPatient.PatientId, _t.Doctor.DoctorId, NextMonday, new TimeSpan(11, 0, 0), "x", AppointmentStatus.Pending, "t");
+        var schedules = new ScheduleService(_t.Db, _t.Clock);
+        Assert.Equal(0, await schedules.CountAppointmentsOutsideScheduleAsync(_t.Doctor.DoctorId));
+
+        // Monday 09:00–12:00 becomes 09:00–10:00: the 11:00 booking no longer fits.
+        var block = await _t.Db.DoctorSchedules.SingleAsync(s => s.DoctorId == _t.Doctor.DoctorId);
+        block.EndTime = new TimeSpan(10, 0, 0);
+        await _t.Db.SaveChangesAsync();
+        Assert.Equal(1, await schedules.CountAppointmentsOutsideScheduleAsync(_t.Doctor.DoctorId));
+
+        // On leave: every upcoming booking is affected.
+        _t.Doctor.AvailabilityStatus = AvailabilityStatus.OnLeave;
+        await _t.Db.SaveChangesAsync();
+        Assert.Equal(2, await schedules.CountAppointmentsOutsideScheduleAsync(_t.Doctor.DoctorId));
     }
 
     [Fact(DisplayName = "TC-APP-12 Inactive patients cannot book")]

@@ -32,7 +32,7 @@ public class ClinicWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("Seed:DemoPassword", Password);
         builder.UseSetting("Seed:DemoData", "true");
-        builder.UseSetting("Assistant:AnthropicApiKey", ""); // never call external APIs from tests
+        builder.UseSetting("Clinic:TimeZone", "");          // app clock = test machine clock, so DateTime.Today in tests agrees
         builder.ConfigureServices(services =>
         {
             services.AddDbContext<ApplicationDbContext>(o => o.UseSqlite(_connection));

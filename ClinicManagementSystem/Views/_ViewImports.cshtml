@@ -4,3 +4,5 @@
 @using ClinicManagementSystem.Services
 @using Microsoft.AspNetCore.Identity
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@* The clinic clock (clinic time zone) – use Clock.Today() / Clock.Now() for dates, not DateTime.Now. *@
+@inject TimeProvider Clock

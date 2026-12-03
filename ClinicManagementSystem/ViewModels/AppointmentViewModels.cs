@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ClinicManagementSystem.ViewModels;
@@ -36,7 +37,7 @@ public class AppointmentCreateViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (AppointmentDate.HasValue && AppointmentDate.Value.Date < DateTime.Today)
+        if (AppointmentDate.HasValue && AppointmentDate.Value.Date < validationContext.ClinicToday())
             yield return new ValidationResult("Appointment date cannot be in the past.", new[] { nameof(AppointmentDate) });
     }
 }
@@ -103,7 +104,7 @@ public class RescheduleViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (NewDate.HasValue && NewDate.Value.Date < DateTime.Today)
+        if (NewDate.HasValue && NewDate.Value.Date < validationContext.ClinicToday())
             yield return new ValidationResult("The new date cannot be in the past.", new[] { nameof(NewDate) });
     }
 }

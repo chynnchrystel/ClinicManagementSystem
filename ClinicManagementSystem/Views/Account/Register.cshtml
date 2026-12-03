@@ -26,7 +26,7 @@
         </div>
         <div class="col-sm-6">
             <label asp-for="DateOfBirth" class="form-label required"></label>
-            <input asp-for="DateOfBirth" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            <input asp-for="DateOfBirth" type="date" class="form-control" max="@Clock.Today().ToString("yyyy-MM-dd")" />
             <span asp-validation-for="DateOfBirth" class="text-danger"></span>
         </div>
         <div class="col-sm-6">

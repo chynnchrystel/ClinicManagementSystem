@@ -5,13 +5,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>ClinicManagementSystem</RootNamespace>
-    <!-- Lets developers keep the MySQL password / AI key out of source control:
+    <!-- Lets developers keep the MySQL password out of source control:
          dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." -->
     <UserSecretsId>clinic-management-system-7f3c2a</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Anthropic" Version="13.14.0" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.12" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

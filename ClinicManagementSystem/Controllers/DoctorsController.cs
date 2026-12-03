@@ -17,15 +17,21 @@ public class DoctorsController : AppController
     private readonly IImageUploadService _images;
     private readonly IActivityLogService _activity;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly IScheduleService _schedules;
+    private readonly TimeProvider _clock;
 
     public DoctorsController(ApplicationDbContext db, IImageUploadService images, IActivityLogService activity,
-        UserManager<ApplicationUser> users)
+        UserManager<ApplicationUser> users, IScheduleService schedules, TimeProvider clock)
     {
         _db = db;
         _images = images;
         _activity = activity;
         _users = users;
+        _schedules = schedules;
+        _clock = clock;
     }
+
+    private DateTime Today => _clock.GetLocalNow().Date;
 
     private bool IsAdmin => User.IsInRole(Roles.Administrator);
 
@@ -62,7 +68,7 @@ public class DoctorsController : AppController
         var doctor = await _db.Doctors.AsNoTracking().Include(d => d.Specialization).FirstOrDefaultAsync(d => d.DoctorId == id);
         if (doctor is null || (doctor.IsArchived && !IsAdmin)) return NotFound();
 
-        var today = DateTime.Today;
+        var today = Today;
         var vm = new DoctorDetailsViewModel
         {
             Doctor = doctor,
@@ -119,7 +125,7 @@ public class DoctorsController : AppController
         {
             var user = new ApplicationUser
             {
-                UserName = doctor.Email, Email = doctor.Email, EmailConfirmed = true,
+                UserName = doctor.Email, Email = doctor.Email, EmailConfirmed = true, CreatedAt = _clock.Now(),
                 FirstName = doctor.FirstName, LastName = doctor.LastName, PhoneNumber = doctor.ContactNumber
             };
             var result = await _users.CreateAsync(user, model.InitialPassword!);
@@ -196,7 +202,12 @@ public class DoctorsController : AppController
         Apply(model, doctor);
         await _db.SaveChangesAsync();
         await _activity.LogAsync("Doctor Updated", $"{doctor.FullName}'s profile was updated.", "Doctor", id);
-        Toast("Doctor profile updated.");
+
+        // Putting a doctor on leave / unavailable does not cancel their bookings – flag them for staff.
+        var stranded = await _schedules.CountAppointmentsOutsideScheduleAsync(id);
+        if (stranded == 0) Toast("Doctor profile updated.");
+        else Toast($"Doctor profile updated. {doctor.FullName} still has {stranded} upcoming appointment(s) that no longer fit " +
+                   "(the doctor is not available, or the time is outside their schedule). Open Appointments, filter by this doctor, and reschedule or cancel them.", "warning");
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -223,7 +234,8 @@ public class DoctorsController : AppController
                          || await _db.ConsultationRecords.AnyAsync(c => c.DoctorId == id);
         if (hasHistory)
         {
-            var activeFuture = await _db.Appointments.CountAsync(a => a.DoctorId == id && a.AppointmentDate >= DateTime.Today
+            var today = Today;
+            var activeFuture = await _db.Appointments.CountAsync(a => a.DoctorId == id && a.AppointmentDate >= today
                                                                   && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status));
             if (activeFuture > 0)
             {

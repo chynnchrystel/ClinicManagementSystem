@@ -143,13 +143,12 @@
         </main>
 
         <footer class="app-footer">
-            &copy; @DateTime.Now.Year @clinicName · Clinic Appointment &amp; Patient Management System
+            &copy; @Clock.Now().Year @clinicName · Clinic Appointment &amp; Patient Management System
         </footer>
     </div>
 
     <partial name="_Toasts" />
     <partial name="_ConfirmModal" />
-    <partial name="_Assistant" />
     <div class="loading-overlay" id="loadingOverlay"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div></div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

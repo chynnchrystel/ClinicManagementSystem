@@ -37,6 +37,12 @@ public class AppointmentService : IAppointmentService
     private readonly TimeProvider _clock;
     private readonly IActivityLogService _activity;
 
+    /// <summary>How many Pending (not yet approved) future requests one patient may have at the same time.</summary>
+    public const int MaxPendingRequestsPerPatient = 5;
+
+    private const string SlotJustTakenMessage =
+        "That time slot was just taken by another booking. Please choose another slot.";
+
     public AppointmentService(ApplicationDbContext db, TimeProvider clock, IActivityLogService activity)
     {
         _db = db;
@@ -55,14 +61,13 @@ public class AppointmentService : IAppointmentService
             .ToListAsync();
         if (schedules.Count == 0) return Array.Empty<TimeSlot>();
 
-        // Times already held by active appointments for this doctor on that day.
-        var taken = (await _db.Appointments.AsNoTracking()
-                .Where(a => a.DoctorId == doctorId && a.AppointmentDate == day
-                            && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status)
-                            && (excludeAppointmentId == null || a.AppointmentId != excludeAppointmentId))
-                .Select(a => a.AppointmentTime)
-                .ToListAsync())
-            .ToHashSet();
+        // Start times already held by active appointments for this doctor on that day.
+        var takenStarts = await _db.Appointments.AsNoTracking()
+            .Where(a => a.DoctorId == doctorId && a.AppointmentDate == day
+                        && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status)
+                        && (excludeAppointmentId == null || a.AppointmentId != excludeAppointmentId))
+            .Select(a => a.AppointmentTime)
+            .ToListAsync();
 
         var now = Now;
         var slots = new List<TimeSlot>();
@@ -73,10 +78,29 @@ public class AppointmentService : IAppointmentService
             for (var t = schedule.StartTime; t + step <= schedule.EndTime; t += step)
             {
                 var inPast = day + t <= now;
-                slots.Add(new TimeSlot(t, !inPast && !taken.Contains(t)));
+                var overlapsBooking = takenStarts.Any(start =>
+                    Overlaps(t, t + step, start, start + BookedDuration(start, schedules, step)));
+                slots.Add(new TimeSlot(t, !inPast && !overlapsBooking));
             }
         }
         return slots.DistinctBy(s => s.Time).OrderBy(s => s.Time).ToList();
+    }
+
+    /// <summary>Two intervals [a,b) and [c,d) overlap when a &lt; d and c &lt; b.</summary>
+    private static bool Overlaps(TimeSpan aStart, TimeSpan aEnd, TimeSpan bStart, TimeSpan bEnd) =>
+        aStart < bEnd && bStart < aEnd;
+
+    /// <summary>
+    /// How long an existing booking occupies the doctor. Appointments do not store a duration, so it is
+    /// taken from the active schedule block the booking falls in. If the schedule was edited and the
+    /// booking no longer falls in any block, the slot length being checked is used instead.
+    /// Comparing time ranges (not just start times) means a 9:30 booking still blocks a 9:20 or 9:40
+    /// slot after the slot length is changed from 30 to 20 minutes.
+    /// </summary>
+    private static TimeSpan BookedDuration(TimeSpan start, IEnumerable<DoctorSchedule> schedules, TimeSpan fallback)
+    {
+        var block = schedules.FirstOrDefault(s => s.StartTime <= start && start < s.EndTime);
+        return block is null ? fallback : TimeSpan.FromMinutes(block.SlotDurationMinutes);
     }
 
     public async Task<ServiceResult> ValidateBookingAsync(int patientId, int doctorId, DateTime date, TimeSpan time, int? excludeAppointmentId = null)
@@ -121,9 +145,29 @@ public class AppointmentService : IAppointmentService
         if (initialStatus is not (AppointmentStatus.Pending or AppointmentStatus.Approved))
             return ServiceResult<Appointment>.Fail("New appointments must start as Pending or Approved.");
 
+        return await WithConflictRetryAsync(
+            () => CreateInTransactionAsync(patientId, doctorId, date, time, reason, initialStatus, actor),
+            ServiceResult<Appointment>.Fail(SlotJustTakenMessage));
+    }
+
+    private async Task<ServiceResult<Appointment>> CreateInTransactionAsync(int patientId, int doctorId, DateTime date, TimeSpan time,
+        string reason, AppointmentStatus initialStatus, string actor)
+    {
         // Serializable transaction: the availability check and the insert happen atomically,
         // so two simultaneous requests cannot both grab the same slot.
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        // Patient requests hold a slot while Pending, so cap how many one patient can have open at once.
+        // Staff bookings (Approved) are not limited.
+        if (initialStatus == AppointmentStatus.Pending)
+        {
+            var openRequests = await _db.Appointments.CountAsync(a =>
+                a.PatientId == patientId && a.Status == AppointmentStatus.Pending && a.AppointmentDate >= Now.Date);
+            if (openRequests >= MaxPendingRequestsPerPatient)
+                return ServiceResult<Appointment>.Fail(
+                    $"You already have {openRequests} appointment requests waiting for approval. " +
+                    "Please wait for the clinic to confirm them, or cancel one, before requesting another.");
+        }
 
         var validation = await ValidateBookingAsync(patientId, doctorId, date, time);
         if (!validation.Succeeded) return ServiceResult<Appointment>.Fail(validation.Error!);
@@ -189,7 +233,12 @@ public class AppointmentService : IAppointmentService
         return ServiceResult.Ok();
     }
 
-    public async Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor)
+    public Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor) =>
+        WithConflictRetryAsync(
+            () => RescheduleInTransactionAsync(appointmentId, newDate, newTime, remarks, actor),
+            ServiceResult.Fail(SlotJustTakenMessage));
+
+    private async Task<ServiceResult> RescheduleInTransactionAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
@@ -230,5 +279,40 @@ public class AppointmentService : IAppointmentService
         await _activity.LogAsync("Appointment Rescheduled", $"Appointment #{appointmentId} moved to {newDate:MMM d}",
             "Appointment", appointmentId, actor);
         return ServiceResult.Ok();
+    }
+
+    // ------------------------------------------------------------------ lock conflicts
+    /// <summary>
+    /// When two people book the same slot at the same moment, MySQL lets one serializable transaction
+    /// win and aborts the other with a deadlock / lock-wait error. Instead of an error page, the loser
+    /// retries once: the second attempt sees the winner's booking and returns the normal
+    /// "already booked" message. If it conflicts again, a friendly message is returned.
+    /// </summary>
+    private async Task<T> WithConflictRetryAsync<T>(Func<Task<T>> operation, T conflictResult)
+    {
+        const int maxAttempts = 2;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await operation();
+            }
+            catch (Exception ex) when (IsLockConflict(ex))
+            {
+                // The transaction was rolled back; forget the entities it was about to save.
+                _db.ChangeTracker.Clear();
+                if (attempt >= maxAttempts) return conflictResult;
+            }
+        }
+    }
+
+    /// <summary>MySQL error 1213 (deadlock) or 1205 (lock wait timeout), possibly wrapped by EF Core.</summary>
+    private static bool IsLockConflict(Exception ex)
+    {
+        for (var e = ex; e is not null; e = e.InnerException)
+        {
+            if (e is MySql.Data.MySqlClient.MySqlException { Number: 1213 or 1205 }) return true;
+        }
+        return false;
     }
 }

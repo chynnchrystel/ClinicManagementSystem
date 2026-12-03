@@ -33,7 +33,7 @@
     <main class="container py-4 py-lg-5">
         @RenderBody()
     </main>
-    <footer class="app-footer border-top bg-white">&copy; @DateTime.Now.Year @Config["Clinic:Name"]</footer>
+    <footer class="app-footer border-top bg-white">&copy; @Clock.Now().Year @Config["Clinic:Name"]</footer>
     <partial name="_Toasts" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

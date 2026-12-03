@@ -12,18 +12,20 @@ public class NotificationsViewComponent : ViewComponent
 {
     private readonly ApplicationDbContext _db;
     private readonly IUserContextService _me;
+    private readonly TimeProvider _clock;
 
-    public NotificationsViewComponent(ApplicationDbContext db, IUserContextService me)
+    public NotificationsViewComponent(ApplicationDbContext db, IUserContextService me, TimeProvider clock)
     {
         _db = db;
         _me = me;
+        _clock = clock;
     }
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var items = new List<NotificationItem>();
         var user = HttpContext.User;
-        var today = DateTime.Today;
+        var today = _clock.Today();
 
         if (user.IsInRole(Roles.Administrator) || user.IsInRole(Roles.Receptionist))
         {
@@ -50,7 +52,7 @@ public class NotificationsViewComponent : ViewComponent
         else if (user.IsInRole(Roles.Patient))
         {
             var patientId = await _me.GetPatientIdAsync(user);
-            var since = DateTime.Now.AddDays(-14);
+            var since = _clock.Now().AddDays(-14);
             var changes = await _db.AppointmentHistories.Include(h => h.Appointment)
                 .Where(h => h.Appointment!.PatientId == patientId && h.ChangedAt >= since && h.Action != "Requested")
                 .OrderByDescending(h => h.ChangedAt).Take(5).ToListAsync();

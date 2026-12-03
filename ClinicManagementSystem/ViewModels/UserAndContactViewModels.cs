@@ -82,9 +82,3 @@ public class ContactViewModel
     [Required, StringLength(2000, MinimumLength = 10)]
     public string Message { get; set; } = string.Empty;
 }
-
-public class AssistantRequest
-{
-    [Required, StringLength(500)]
-    public string Message { get; set; } = string.Empty;
-}

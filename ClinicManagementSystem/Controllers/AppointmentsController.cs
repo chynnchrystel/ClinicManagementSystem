@@ -179,14 +179,14 @@ public class AppointmentsController : AppController
         var vm = new AppointmentCreateViewModel { DoctorId = doctorId, PatientId = patientId, AppointmentDate = Now.Date.AddDays(1) };
         if (doctorId.HasValue)
             vm.SpecializationId = await _db.Doctors.Where(d => d.DoctorId == doctorId).Select(d => (int?)d.SpecializationId).FirstOrDefaultAsync();
-        if (!await PrepareCreateForm(vm)) return Forbid();
+        if (!await PrepareCreateForm(vm)) return NoProfile();
         return View(vm);
     }
 
     [Authorize(Roles = Roles.Administrator + "," + Roles.Receptionist + "," + Roles.Patient), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AppointmentCreateViewModel model)
     {
-        if (!await PrepareCreateForm(model)) return Forbid();
+        if (!await PrepareCreateForm(model)) return NoProfile();
         if (model.IsStaff && model.PatientId is null)
             ModelState.AddModelError(nameof(model.PatientId), "Please select a patient.");
         if (!ModelState.IsValid) return View(model);
@@ -376,6 +376,7 @@ public class AppointmentsController : AppController
     }
 
     // ================================================================== helpers
+    /// <summary>Fills the booking form. Returns false only for a patient login with no linked patient record.</summary>
     private async Task<bool> PrepareCreateForm(AppointmentCreateViewModel vm)
     {
         vm.IsStaff = IsStaff;

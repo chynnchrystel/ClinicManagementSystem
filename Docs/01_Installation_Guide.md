@@ -16,7 +16,6 @@ NuGet packages (restored automatically):
 | `MySql.EntityFrameworkCore` | 10.0.12 | Oracle's official EF Core provider for MySQL |
 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.12 | Identity tables & stores |
 | `Microsoft.EntityFrameworkCore.Design` | 10.0.12 | migrations tooling |
-| `Anthropic` | 13.14.0 | optional AI assistant (server-side) |
 | Test project: `xunit` 2.9.3, `Microsoft.AspNetCore.Mvc.Testing` 10.0.12, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.12 | | |
 
 > **Why Oracle's provider?** Pomelo's provider has no stable release for EF Core 10 yet; Oracle's
@@ -97,21 +96,7 @@ dotnet run --launch-profile http      # http://localhost:5136
 
 In Visual Studio open `ClinicManagementSystem.sln` and press **F5**.
 
-## 7. Optional – AI Appointment Assistant
-
-Without configuration the chat bubble answers from a built-in FAQ (booking steps, statuses, doctors by
-specialization from the database, hours, contact). To use Claude instead:
-
-```powershell
-dotnet user-secrets set "Assistant:AnthropicApiKey" "<your Anthropic API key>"
-# optional: dotnet user-secrets set "Assistant:Model" "claude-opus-5-5"
-```
-
-The key is read server-side only and never sent to the browser. If the API call fails or the model
-declines, the FAQ answers instead. Server-side refusal fallbacks (`server-side-fallback-2026-07-01`,
-`fallbacks: default`) are enabled on the request. The system prompt forbids diagnosis and prescriptions.
-
-## 8. Run the tests
+## 7. Run the tests
 
 ```powershell
 dotnet test ClinicManagementSystem.sln
@@ -119,7 +104,7 @@ dotnet test ClinicManagementSystem.sln
 
 Tests use SQLite in-memory databases, so MySQL is not required. See `Docs/04_Test_Cases.md`.
 
-## 9. Troubleshooting
+## 8. Troubleshooting
 
 | Problem | Fix |
 |---|---|

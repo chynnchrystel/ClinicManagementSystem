@@ -4,7 +4,6 @@
    - Responsive sidebar
    - Confirmation dialogs for any <form data-confirm="...">
    - AJAX pagination for containers that opt in
-   - AI Appointment Assistant chat widget
    ========================================================================== */
 window.App = (function () {
     'use strict';
@@ -51,7 +50,7 @@ window.App = (function () {
         });
         let body = {};
         try { body = await res.json(); } catch { /* non-JSON error page */ }
-        if (!res.ok) throw { status: res.status, message: body.message || body.answer || 'The request could not be completed (' + res.status + ').' };
+        if (!res.ok) throw { status: res.status, message: body.message ||'The request could not be completed (' + res.status + ').' };
         return body;
     }
 
@@ -199,51 +198,4 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.querySelector('i')?.classList.toggle('bi-eye-slash');
         });
     });
-
-    // ---------------- AI Appointment Assistant ----------------
-    const fab = document.getElementById('assistantFab');
-    const panel = document.getElementById('assistantPanel');
-    if (fab && panel) {
-        const messages = document.getElementById('assistantMessages');
-        const form = document.getElementById('assistantForm');
-        const input = document.getElementById('assistantText');
-
-        const addMessage = (text, who, source) => {
-            const div = document.createElement('div');
-            div.className = 'msg ' + who;
-            div.textContent = text;
-            if (source) {
-                const s = document.createElement('span');
-                s.className = 'src';
-                s.textContent = source === 'AI' ? 'AI assistant' : 'Clinic FAQ';
-                div.appendChild(s);
-            }
-            messages.appendChild(div);
-            messages.scrollTop = messages.scrollHeight;
-            return div;
-        };
-
-        const ask = async (question) => {
-            if (!question) return;
-            addMessage(question, 'user');
-            const typing = addMessage('Typing…', 'bot typing');
-            input.disabled = true;
-            try {
-                const res = await App.post('/Assistant/Ask', { message: question });
-                typing.remove();
-                addMessage(res.answer, 'bot', res.source);
-            } catch (err) {
-                typing.remove();
-                addMessage(err.message || 'Sorry, something went wrong. Please try again.', 'bot');
-            } finally {
-                input.disabled = false;
-                input.focus();
-            }
-        };
-
-        fab.addEventListener('click', () => { panel.classList.toggle('open'); if (panel.classList.contains('open')) input.focus(); });
-        document.getElementById('assistantClose').addEventListener('click', () => panel.classList.remove('open'));
-        form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); input.value = ''; ask(q); });
-        messages.addEventListener('click', e => { const chip = e.target.closest('.chip'); if (chip) ask(chip.dataset.q); });
-    }
 });

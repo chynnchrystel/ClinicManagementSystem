@@ -14,12 +14,14 @@ public class PatientsController : AppController
     private readonly ApplicationDbContext _db;
     private readonly IActivityLogService _activity;
     private readonly IUserContextService _me;
+    private readonly TimeProvider _clock;
 
-    public PatientsController(ApplicationDbContext db, IActivityLogService activity, IUserContextService me)
+    public PatientsController(ApplicationDbContext db, IActivityLogService activity, IUserContextService me, TimeProvider clock)
     {
         _db = db;
         _activity = activity;
         _me = me;
+        _clock = clock;
     }
 
     /// <summary>
@@ -91,7 +93,7 @@ public class PatientsController : AppController
         await ValidateUniqueEmail(model);
         if (!ModelState.IsValid) return View(model);
 
-        var patient = new Patient { RegistrationDate = DateTime.Now };
+        var patient = new Patient { RegistrationDate = _clock.Now() };
         model.ApplyTo(patient);
         _db.Patients.Add(patient);
         await _db.SaveChangesAsync();
@@ -148,7 +150,7 @@ public class PatientsController : AppController
     public async Task<IActionResult> MyProfile()
     {
         var patientId = await _me.GetPatientIdAsync(User);
-        if (patientId is null) return NotFound();
+        if (patientId is null) return NoProfile();
         var patient = await _db.Patients.AsNoTracking().FirstAsync(p => p.PatientId == patientId);
         ViewBag.Patient = patient;
         return View(new PatientSelfProfileViewModel
@@ -163,7 +165,7 @@ public class PatientsController : AppController
     {
         // The record is always resolved from the login – a patient can never edit someone else.
         var patientId = await _me.GetPatientIdAsync(User);
-        if (patientId is null) return NotFound();
+        if (patientId is null) return NoProfile();
         var patient = await _db.Patients.FirstAsync(p => p.PatientId == patientId);
 
         if (!ModelState.IsValid)

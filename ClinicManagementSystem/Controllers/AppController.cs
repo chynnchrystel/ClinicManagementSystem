@@ -15,6 +15,12 @@ public abstract class AppController : Controller
         TempData["ToastType"] = type;
     }
 
+    /// <summary>
+    /// Friendly page for a Doctor/Patient login that is not linked to a doctor or patient record yet
+    /// (instead of a bare 403/404 that does not tell the user what to do).
+    /// </summary>
+    protected IActionResult NoProfile() => View("~/Views/Dashboard/NoProfile.cshtml");
+
     protected string Actor => User.Identity?.Name ?? "System";
 
     protected bool IsAjaxRequest =>

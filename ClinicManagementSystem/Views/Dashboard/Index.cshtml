@@ -17,7 +17,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Clinic Overview</h1>
-        <p class="page-subtitle">@DateTime.Now.ToString("dddd, MMMM d, yyyy") · @Model.TodayCount appointment(s) today</p>
+        <p class="page-subtitle">@Clock.Now().ToString("dddd, MMMM d, yyyy") · @Model.TodayCount appointment(s) today</p>
     </div>
     @* Quick actions *@
     <div class="d-flex flex-wrap gap-2">

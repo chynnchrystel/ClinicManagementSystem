@@ -6,9 +6,9 @@
 Two kinds of testing were performed and **only executed tests are marked Pass**:
 
 1. **Automated tests** – xUnit project `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests`
-   (75 test runs: unit tests of the services + integration tests that boot the full MVC app with
+   (79 test runs: unit tests of the services + integration tests that boot the full MVC app with
    `WebApplicationFactory` on an in-memory SQLite database). Command: `dotnet test ClinicManagementSystem.sln`.
-   Result of the final run: **Passed 75 / Failed 0 / Skipped 0** (raw output: `Docs/test-run-output.txt`).
+   Result of the final run: **Passed 79 / Failed 0 / Skipped 0** (raw output: `Docs/test-run-output.txt`).
 2. **Manual / scripted system tests against MySQL** – the application was run on MySQL
    (`carewell_clinic_db`) and exercised through the browser and HTTP scripts (section C).
 
@@ -40,10 +40,6 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | TC-SCH-04 | Edit without self-clash | Existing block | Extend end to 12:30 and validate | Allowed | Allowed | Pass |
 | TC-RUL-01 | Status transition matrix (7 cases) | – | Pending→Approved ✓, Pending→Completed ✗, Approved→Completed ✓, Approved→Rescheduled ✓, Rescheduled→Approved ✓, Completed→Cancelled ✗, Cancelled→Approved ✗ | Matches the state machine | All 7 matched | Pass |
 | TC-RUL-02 | Patient cancel eligibility | Now = 10:00 | Future approved, past approved, completed | true / false / false | true / false / false | Pass |
-| TC-AI-01 | Assistant refuses medical advice (2 questions) | No API key | Ask "What medicine should I take…", "Can you diagnose my rash?" | FAQ source; "can't give medical advice" | As expected | Pass |
-| TC-AI-02 | Assistant finds doctors by specialization | Doctor in General Medicine | Ask "Who are your general medicine doctors?" | Answer lists Dr. Test Doctor | Listed | Pass |
-| TC-AI-03 | Assistant explains statuses | – | Ask "What does pending status mean?" | Mentions Pending and Approved | As expected | Pass |
-
 ## B. Automated integration tests (full MVC pipeline, Identity, anti-forgery)
 
 | Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
@@ -96,8 +92,6 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | MT-09 | Consultation on MySQL | Dr. Santos appointment today | Post consultation (release + complete) | Record saved, appointment status 4 | Saved, status 4 | Pass |
 | MT-10 | Schedule overlap on MySQL | Santos Mon 09–12 | Add Mon 10–11 | Rejected | "This overlaps an existing Monday schedule (9:00 AM – 12:00 PM)" | Pass |
 | MT-11 | Create specialization / patient / contact message | Admin, receptionist, anonymous | Submit forms | Rows saved | "ENT (Otolaryngology)", patient #13 Joy Santiago, contact message stored | Pass |
-| MT-12 | Assistant on MySQL | No API key | Ask about cardiology doctors and about fever medicine | Lists Dr. Grace Lim; refuses medical advice | As expected (source FAQ) | Pass |
-
 ## D. Defects found and fixed during testing
 
 | ID | Found by | Defect | Fix | Re-test |
@@ -105,12 +99,9 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | D-01 | TC-AUTH-06, TC-WF-07 … | SQLite test DB cannot `ORDER BY` TimeSpan columns (500 errors in tests only) | Store TimeSpan as ticks when the provider is SQLite (`ConfigureConventions`); MySQL keeps `TIME` | Pass |
 | D-02 | TC-PAT-02 | Test expected class-level and attribute errors at once; MVC runs `IValidatableObject` only after attribute validation passes | Split into two submissions (behaviour is correct) | Pass |
 | D-03 | MT-05 | Quick changes on the booking page could show duplicated slot buttons (overlapping AJAX responses) | Request sequence numbers in `booking.js`; only the latest response is rendered | Pass (14 slots, no duplicates) |
-| D-04 | MT-05 | `AvailableDoctors` failed on MySQL (nested collection projection not translatable by the MySQL provider); dropdown not filtered | Two flat queries + in-memory grouping; new test TC-WF-08 | Pass |
-| D-05 | Code review | Assistant context query used the same nested projection | Load with `Include` then project in memory | Pass (MT-12) |
-| D-06 | MT-03 | Stat cards stacked icon above number (Bootstrap `.card` column layout) | `flex-direction: row` on `.stat-card` | Pass (visual) |
+| D-04 | MT-05 | `AvailableDoctors` failed on MySQL (nested collection projection not translatable by the MySQL provider); dropdown not filtered | Two flat queries + in-memory grouping; new test TC-WF-08 | Pass || D-06 | MT-03 | Stat cards stacked icon above number (Bootstrap `.card` column layout) | `flex-direction: row` on `.stat-card` | Pass (visual) |
 
 ## E. Not covered by automated tests
 
 * Visual layout on every screen size (checked manually at desktop width only).
-* The live Claude API path (requires a paid API key; the FAQ fallback is tested).
 * Account lockout after 5 failures (configured via Identity options; not executed).

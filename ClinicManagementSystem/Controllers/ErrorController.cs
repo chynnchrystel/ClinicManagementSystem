@@ -8,6 +8,7 @@ namespace ClinicManagementSystem.Controllers;
 
 /// <summary>Friendly error pages. Exception details are logged, never shown to users.</summary>
 [AllowAnonymous]
+[IgnoreAntiforgeryToken] // error pages change nothing; a re-executed POST (e.g. a 429) must still render
 [Route("Error")]
 public class ErrorController : Controller
 {

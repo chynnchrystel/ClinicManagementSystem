@@ -17,10 +17,13 @@ public class AccountController : AppController
     private readonly IActivityLogService _activity;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<AccountController> _logger;
+    private readonly TimeProvider _clock;
 
     public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users,
-        ApplicationDbContext db, IActivityLogService activity, IWebHostEnvironment env, ILogger<AccountController> logger)
+        ApplicationDbContext db, IActivityLogService activity, IWebHostEnvironment env, ILogger<AccountController> logger,
+        TimeProvider clock)
     {
+        _clock = clock;
         _signIn = signIn;
         _users = users;
         _db = db;
@@ -84,12 +87,14 @@ public class AccountController : AppController
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        if (model.DateOfBirth > DateTime.Today)
+        var now = _clock.Now();
+        if (model.DateOfBirth > now.Date)
             ModelState.AddModelError(nameof(model.DateOfBirth), "Date of birth cannot be in the future.");
         if (!ModelState.IsValid) return View(model);
 
         var user = new ApplicationUser
         {
+            CreatedAt = now,
             UserName = model.Email.Trim(),
             Email = model.Email.Trim(),
             FirstName = model.FirstName.Trim(),
@@ -116,7 +121,7 @@ public class AccountController : AppController
             DateOfBirth = model.DateOfBirth!.Value.Date,
             Gender = model.Gender!.Value,
             ContactNumber = model.ContactNumber.Trim(),
-            RegistrationDate = DateTime.Now
+            RegistrationDate = now
         });
         await _db.SaveChangesAsync();
         await tx.CommitAsync();

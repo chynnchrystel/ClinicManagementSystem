@@ -12,7 +12,7 @@
 <div class="row g-3">
     <div class="col-md-4">
         <label asp-for="ConsultationDate" class="form-label required"></label>
-        <input asp-for="ConsultationDate" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <input asp-for="ConsultationDate" type="date" class="form-control" max="@Clock.Today().ToString("yyyy-MM-dd")" />
         <span asp-validation-for="ConsultationDate" class="text-danger"></span>
     </div>
     <div class="col-md-4">

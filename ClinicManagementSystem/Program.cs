@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using ClinicManagementSystem.Data;
 using ClinicManagementSystem.Models;
 using ClinicManagementSystem.Services;
@@ -55,15 +56,29 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 
+// ---------------------------------------------------------------------------
+// Rate limiting: stops the public contact form from being spammed.
+// Over the limit → 429 Too Many Requests (friendly error page).
+// ---------------------------------------------------------------------------
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Anonymous form: limit by client IP address.
+    options.AddPolicy(RateLimitPolicies.ContactForm, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+});
+
 // Application services (dependency injection)
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSingleton(TimeProvider.System);
+// One clock for the whole app, in the clinic's time zone (Clinic:TimeZone in appsettings.json).
+builder.Services.AddSingleton<TimeProvider>(ClinicTimeProvider.FromConfiguration(builder.Configuration));
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<IUserContextService, UserContextService>();
 builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
-builder.Services.AddScoped<IAssistantService, AssistantService>();
 
 var app = builder.Build();
 
@@ -85,6 +100,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllerRoute(
     name: "default",

@@ -49,7 +49,7 @@ public class ConsultationsController : AppController
         if (isDoctor)
         {
             var doctorId = await _me.GetDoctorIdAsync(User);
-            if (doctorId is null) return Forbid();
+            if (doctorId is null) return NoProfile();
             query = query.Where(c => c.DoctorId == doctorId);
         }
         if (!string.IsNullOrWhiteSpace(search))
@@ -144,17 +144,44 @@ public class ConsultationsController : AppController
             AppointmentId = appointment!.AppointmentId,
             PatientId = appointment.PatientId,
             DoctorId = appointment.DoctorId,
-            CreatedDate = DateTime.Now
+            CreatedDate = _clock.GetLocalNow().DateTime
         };
         Apply(model, record);
-        _db.ConsultationRecords.Add(record);
-        await _db.SaveChangesAsync();
 
-        if (model.CompleteAppointment && appointment.Status != AppointmentStatus.Completed)
+        // The record and the "Completed" status are saved together: if completing fails, nothing is saved.
+        await using (var tx = await _db.Database.BeginTransactionAsync())
         {
-            var done = await _appointments.ChangeStatusAsync(appointment.AppointmentId, AppointmentStatus.Completed, "Completed",
-                "Consultation recorded.", Actor);
-            if (!done.Succeeded) Toast($"Consultation saved, but the appointment could not be completed: {done.Error}", "warning");
+            _db.ConsultationRecords.Add(record);
+            try
+            {
+                await _db.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Double submit: another request already saved the (one allowed) record for this appointment.
+                _db.ChangeTracker.Clear();
+                var existingId = await _db.ConsultationRecords.AsNoTracking().Where(c => c.AppointmentId == record.AppointmentId)
+                    .Select(c => (int?)c.ConsultationId).FirstOrDefaultAsync();
+                if (existingId is null) throw; // a different database error – let the error page handle it
+                Toast("A consultation record already exists for this appointment.", "info");
+                return RedirectToAction(nameof(Details), new { id = existingId });
+            }
+
+            if (model.CompleteAppointment && appointment.Status != AppointmentStatus.Completed)
+            {
+                var done = await _appointments.ChangeStatusAsync(appointment.AppointmentId, AppointmentStatus.Completed, "Completed",
+                    "Consultation recorded.", Actor);
+                if (!done.Succeeded)
+                {
+                    _db.ChangeTracker.Clear();
+                    FillContext(model, appointment);
+                    ModelState.AddModelError(string.Empty,
+                        $"The consultation was not saved because the appointment could not be completed: {done.Error} " +
+                        "Untick \"Mark appointment as Completed\" to save the record on its own.");
+                    return View(model);
+                }
+            }
+            await tx.CommitAsync();
         }
         await _activity.LogAsync("Consultation Recorded", $"Consultation #{record.ConsultationId} recorded for appointment #{appointment.AppointmentId}.",
             "ConsultationRecord", record.ConsultationId);
@@ -201,7 +228,7 @@ public class ConsultationsController : AppController
             return View(model);
         }
         Apply(model, record);
-        record.UpdatedDate = DateTime.Now;
+        record.UpdatedDate = _clock.GetLocalNow().DateTime;
         await _db.SaveChangesAsync();
         await _activity.LogAsync("Consultation Updated", $"Consultation #{id} was updated.", "ConsultationRecord", id);
         Toast("Consultation record updated.");
@@ -213,7 +240,7 @@ public class ConsultationsController : AppController
     public async Task<IActionResult> MySummaries()
     {
         var patientId = await _me.GetPatientIdAsync(User);
-        if (patientId is null) return NotFound();
+        if (patientId is null) return NoProfile();
         var records = await _db.ConsultationRecords.AsNoTracking().Include(c => c.Doctor).ThenInclude(d => d!.Specialization)
             .Where(c => c.PatientId == patientId && c.IsReleasedToPatient)
             .OrderByDescending(c => c.ConsultationDate).ToListAsync();

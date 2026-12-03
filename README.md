@@ -10,8 +10,7 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 | Database | **MySQL 8** via Entity Framework Core 10 (Oracle `MySql.EntityFrameworkCore` 10.0.12) |
 | Auth | ASP.NET Core Identity (hashed passwords, roles, lockout) |
 | UI | Bootstrap 5, Bootstrap Icons, Chart.js, Fetch API (AJAX), jQuery Validation |
-| Tests | xUnit + `WebApplicationFactory` integration tests (**75 tests, all passing**) |
-| AI | Optional Appointment Assistant (Anthropic Claude API, server-side) with an FAQ fallback |
+| Tests | xUnit + `WebApplicationFactory` integration tests (**79 tests, all passing**) |
 
 ## Quick start
 
@@ -49,11 +48,11 @@ Clinic Appointment System/
 ├─ ClinicManagementSystem/           the MVC web application
 │  ├─ Controllers/                   Account, Dashboard, Patients, Doctors, Specializations,
 │  │                                 DoctorSchedules, Appointments, Consultations, About, Contact,
-│  │                                 Users, Assistant, Error
+│  │                                 Users, Error
 │  ├─ Models/                        Patient, Doctor, Specialization, DoctorSchedule, Appointment,
 │  │                                 ConsultationRecord, ApplicationUser, supporting entities, enums
 │  ├─ Data/                          ApplicationDbContext, DbInitializer (roles + demo data)
-│  ├─ Services/                      business logic (appointments, schedules, uploads, assistant…)
+│  ├─ Services/                      business logic (appointments, schedules, uploads…)
 │  ├─ ViewModels/                    strongly-typed form / page models
 │  ├─ ViewComponents/                notifications bell
 │  ├─ Views/                         Razor views + partials (one folder per controller, Shared/)

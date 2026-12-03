@@ -37,7 +37,7 @@ public class DoctorSchedulesController : AppController
         if (IsDoctorOnly)
         {
             doctorId = await _me.GetDoctorIdAsync(User); // doctors can only see their own week
-            if (doctorId is null) return Forbid();
+            if (doctorId is null) return NoProfile();
         }
 
         var doctors = await DoctorOptions(doctorId);
@@ -58,6 +58,7 @@ public class DoctorSchedulesController : AppController
     [Authorize(Roles = Roles.AdminOrDoctor), HttpGet]
     public async Task<IActionResult> Create(int? doctorId)
     {
+        if (!IsAdmin && await _me.GetDoctorIdAsync(User) is null) return NoProfile();
         var vm = new ScheduleFormViewModel { DoctorId = doctorId, StartTime = new(9, 0, 0), EndTime = new(12, 0, 0) };
         if (!await PrepareForm(vm)) return Forbid();
         return View(vm);
@@ -118,7 +119,7 @@ public class DoctorSchedulesController : AppController
         }
         await _db.SaveChangesAsync();
         await _activity.LogAsync("Schedule Updated", $"Schedule #{id} updated.", "DoctorSchedule", id);
-        Toast("Schedule updated. Existing appointments are not changed.");
+        await ToastWithStrandedCheckAsync(schedule.DoctorId, "Schedule updated.", "success");
         return RedirectToAction(nameof(Index), new { doctorId = schedule.DoctorId });
     }
 
@@ -143,9 +144,22 @@ public class DoctorSchedulesController : AppController
         await _db.SaveChangesAsync();
         await _activity.LogAsync(schedule.Status == RecordStatus.Active ? "Schedule Activated" : "Schedule Deactivated",
             $"Schedule #{id} ({schedule.AvailableDay}) is now {schedule.Status}.", "DoctorSchedule", id);
-        Toast($"Schedule {(schedule.Status == RecordStatus.Active ? "activated" : "deactivated")}.",
+        await ToastWithStrandedCheckAsync(schedule.DoctorId,
+            $"Schedule {(schedule.Status == RecordStatus.Active ? "activated" : "deactivated")}.",
             schedule.Status == RecordStatus.Active ? "success" : "warning");
         return RedirectToAction(nameof(Index), new { doctorId = schedule.DoctorId });
+    }
+
+    /// <summary>
+    /// Existing appointments are never moved automatically, so after a change tell staff how many
+    /// upcoming appointments now fall outside the doctor's schedule and need rescheduling.
+    /// </summary>
+    private async Task ToastWithStrandedCheckAsync(int doctorId, string message, string type)
+    {
+        var stranded = await _schedules.CountAppointmentsOutsideScheduleAsync(doctorId);
+        if (stranded == 0) Toast(message, type);
+        else Toast($"{message} {stranded} upcoming appointment(s) are now outside this doctor's schedule. " +
+                   "Open Appointments, filter by this doctor, and reschedule or cancel them.", "warning");
     }
 
     // ------------------------------------------------------------------ helpers

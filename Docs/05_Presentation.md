@@ -51,7 +51,6 @@ ASP.NET Core MVC · MySQL · Entity Framework Core · Bootstrap 5
 * ASP.NET Core Identity for login, password hashing, roles and lockout
 * Business rules in a service layer (AppointmentService, ScheduleService)
 * Responsive Bootstrap 5 UI with AJAX (Fetch API) and Chart.js dashboards
-* Optional AI Appointment Assistant with safe FAQ fallback
 
 > **Speaker notes:** The important design decision is that every rule is checked on the server, inside a database transaction, so the browser can never bypass it.
 
@@ -67,7 +66,7 @@ ASP.NET Core MVC · MySQL · Entity Framework Core · Bootstrap 5
 | Schedules | weekly grid, overlap prevention, generated time slots |
 | Appointments | request/book, approve/reject, reschedule, cancel, complete, history, calendar |
 | Consultations | confidential notes, follow-ups, summaries released to patients |
-| Extras | notifications, global search, contact form, AI assistant |
+| Extras | notifications, global search, contact form |
 
 ---
 
@@ -116,7 +115,7 @@ Browser ──HTTP/AJAX──▶ Controller ──▶ Service ──▶ Model (E
 
 Demo script (accounts in README; password `Demo@12345`):
 
-1. **Patient** `patient@clinic.local` – dashboard → *Book Appointment*: choose Cardiology → Dr. Lim → next Monday → pick a slot → submit → status **Pending**. Ask the assistant "What do the statuses mean?".
+1. **Patient** `patient@clinic.local` – dashboard → *Book Appointment*: choose Cardiology → Dr. Lim → next Monday → pick a slot → submit → status **Pending**.
 2. **Receptionist** `reception@clinic.local` – Appointments → *Pending* tab → approve with ✓ (no page reload). Try booking the same slot for another patient → "already booked". Reschedule it.
 3. **Doctor** `dr.santos@clinic.local` – dashboard → today's appointment → *Record consultation* → release summary → appointment becomes **Completed**.
 4. **Patient** – *Consultation Summaries* shows only the released summary. Change the URL to another appointment ID → **Access denied**.

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Services;
 
 namespace ClinicManagementSystem.ViewModels;
 
@@ -16,7 +17,7 @@ public class ConsultationFormViewModel : IValidatableObject
     public string? ReasonForVisit { get; set; }
 
     [Required, DataType(DataType.Date), Display(Name = "Consultation Date")]
-    public DateTime? ConsultationDate { get; set; } = DateTime.Today;
+    public DateTime? ConsultationDate { get; set; } // pre-filled by the controller from the clinic clock
 
     [Required, StringLength(1000)]
     public string Diagnosis { get; set; } = string.Empty;
@@ -48,7 +49,7 @@ public class ConsultationFormViewModel : IValidatableObject
     {
         if (FollowUpDate.HasValue && ConsultationDate.HasValue && FollowUpDate.Value.Date <= ConsultationDate.Value.Date)
             yield return new ValidationResult("Follow-up date must be after the consultation date.", new[] { nameof(FollowUpDate) });
-        if (ConsultationDate > DateTime.Today)
+        if (ConsultationDate > validationContext.ClinicToday())
             yield return new ValidationResult("Consultation date cannot be in the future.", new[] { nameof(ConsultationDate) });
         if (IsReleasedToPatient && string.IsNullOrWhiteSpace(PatientSummary))
             yield return new ValidationResult("Write a patient summary before releasing it.", new[] { nameof(PatientSummary) });
