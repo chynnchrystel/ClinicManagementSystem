@@ -12,6 +12,13 @@
     string icon, title, text, tone;
     switch (a.Status)
     {
+        case AppointmentStatus.Pending when Model.IsOverdue:
+            icon = "bi-alarm"; tone = "danger";
+            title = "Overdue – this request was not approved in time";
+            text = Model.IsStaff ? "The scheduled time has passed, so this request can no longer be approved. Reschedule it to a new date and time for the patient."
+                 : Model.IsPatient ? "The clinic did not confirm this request before its scheduled time. The front desk will give you a new date and time."
+                 : "This request was not approved before its scheduled time. The front desk will reschedule it.";
+            break;
         case AppointmentStatus.Pending:
             icon = "bi-hourglass-split"; tone = "warning";
             title = Model.IsStaff ? "This request needs your decision" : "Waiting for the clinic to confirm";
@@ -51,7 +58,7 @@
 <div class="page-header">
     <div>
         <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item active">#@a.AppointmentId</li></ol></nav>
-        <h1 class="page-title d-flex align-items-center gap-2">Appointment #@a.AppointmentId <partial name="_StatusBadge" model="a.Status" /></h1>
+        <h1 class="page-title d-flex align-items-center gap-2">Appointment #@a.AppointmentId <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = Model.IsOverdue }' /></h1>
         <p class="page-subtitle">@a.Patient!.FullName with @a.Doctor!.FullName · @when</p>
     </div>
 </div>
@@ -68,6 +75,10 @@
 
                 <div class="d-flex flex-wrap gap-2">
                     @* Main actions *@
+                    @if (Model.IsOverdue && Model.CanReschedule)
+                    {
+                        <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-teal"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
+                    }
                     @if (Model.CanApprove)
                     {
                         <form asp-action="ChangeStatus" method="post" data-confirm="Approve this appointment? The patient will see it as confirmed." data-confirm-ok="Approve" data-confirm-variant="success">
@@ -111,7 +122,7 @@
                     }
 
                     @* Secondary actions *@
-                    @if (Model.CanReschedule && active)
+                    @if (Model.CanReschedule && active && !Model.IsOverdue)
                     {
                         <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Change date/time</a>
                     }

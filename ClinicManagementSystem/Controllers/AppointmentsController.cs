@@ -88,7 +88,9 @@ public class AppointmentsController : AppController
         {
             // Today counts as upcoming (by date, not time) so doctors can still
             // complete this morning's visits.
-            "upcoming" => query.Where(a => a.AppointmentDate >= today)
+            // Overdue Pending requests from earlier days stay here too (sorted to the top) so the
+            // front desk does not lose them – they still need to be rescheduled.
+            "upcoming" => query.Where(a => a.AppointmentDate >= today || a.Status == AppointmentStatus.Pending)
                                .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime),
             "past" => query.Where(a => a.AppointmentDate < today)
                            .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.AppointmentTime),
@@ -131,14 +133,19 @@ public class AppointmentsController : AppController
             Doctor = "Dr. " + a.Doctor!.LastName
         }).ToListAsync();
 
-        var events = rows.OrderBy(r => r.AppointmentDate).ThenBy(r => r.AppointmentTime).Select(r => new CalendarEvent(
+        var now = Now;
+        var events = rows.OrderBy(r => r.AppointmentDate).ThenBy(r => r.AppointmentTime).Select(r =>
+        {
+            var overdue = r.Status == AppointmentStatus.Pending && r.AppointmentDate.Date + r.AppointmentTime <= now;
+            return new CalendarEvent(
             r.AppointmentId,
             showPatient ? $"{r.Patient} · {r.Doctor}" : r.Doctor,
             r.AppointmentDate.ToString("yyyy-MM-dd"),
             DateTime.Today.Add(r.AppointmentTime).ToString("h:mm tt"),
-            r.Status.ToString(),
-            AppointmentStatusRules.ColorHex(r.Status),
-            Url.Action(nameof(Details), new { id = r.AppointmentId })!));
+            overdue ? AppointmentStatusRules.OverdueLabel : r.Status.ToString(),
+            overdue ? AppointmentStatusRules.OverdueColorHex : AppointmentStatusRules.ColorHex(r.Status),
+            Url.Action(nameof(Details), new { id = r.AppointmentId })!);
+        });
         return Json(events);
     }
 
@@ -251,7 +258,8 @@ public class AppointmentsController : AppController
                 .OrderBy(h => h.ChangedAt).ThenBy(h => h.AppointmentHistoryId).ToListAsync(),
             CanApprove = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Approved)
                          && appointment.Status != AppointmentStatus.Approved && appointment.ScheduledAt > Now,
-            CanReject = IsStaff && appointment.Status == AppointmentStatus.Pending,
+            CanReject = IsStaff && appointment.Status == AppointmentStatus.Pending && !AppointmentStatusRules.IsOverdue(appointment, Now),
+            IsOverdue = AppointmentStatusRules.IsOverdue(appointment, Now),
             CanReschedule = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled),
             CanCancel = (IsStaff && AppointmentStatusRules.SlotBlockingStatuses.Contains(appointment.Status) && appointment.Status != AppointmentStatus.Pending)
                         || (User.IsInRole(Roles.Patient) && AppointmentStatusRules.PatientCanCancel(appointment, Now)),
@@ -316,6 +324,8 @@ public class AppointmentsController : AppController
         {
             case "approve":
                 if (!IsStaff) return null;
+                if (AppointmentStatusRules.IsOverdue(appointment, Now))
+                    return ServiceResult.Fail("This request is overdue – it was not approved before its scheduled time. Please reschedule it instead.");
                 if (appointment.ScheduledAt <= Now) return ServiceResult.Fail("This appointment time has already passed.");
                 if (appointment.Status == AppointmentStatus.Approved) return ServiceResult.Fail("Appointment is already approved.");
                 return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Approved, "Approved", remarks, Actor);
@@ -323,6 +333,8 @@ public class AppointmentsController : AppController
             case "reject":
                 if (!IsStaff) return null;
                 if (appointment.Status != AppointmentStatus.Pending) return ServiceResult.Fail("Only pending requests can be rejected.");
+                if (AppointmentStatusRules.IsOverdue(appointment, Now))
+                    return ServiceResult.Fail("This request is overdue. Please reschedule it to a new time.");
                 // ASSUMPTION: the five required statuses have no "Rejected"; a rejected request becomes
                 // Cancelled and the history records the action as "Rejected" with the reason.
                 return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Rejected",

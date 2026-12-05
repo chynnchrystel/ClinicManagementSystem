@@ -83,7 +83,8 @@
                 {
                     <a class="nav-link @Active("Specializations")" asp-controller="Specializations" asp-action="Index"><i class="bi bi-diagram-3"></i><span>Specializations</span></a>
                     <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="Index"><i class="bi bi-journal-medical"></i><span>Consultation Records</span></a>
-                    <a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i><span>User Accounts</span></a>
+                    <a class="nav-link @(Active("Users", "RegisterReceptionist") == "" ? Active("Users") : "")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i><span>User Accounts</span></a>
+                    <a class="nav-link @Active("Users", "RegisterReceptionist")" asp-controller="Users" asp-action="RegisterReceptionist"><i class="bi bi-person-workspace"></i><span>Register Receptionist</span></a>
                 }
                 <a class="nav-link @Active("Contact", "Messages")" asp-controller="Contact" asp-action="Messages"><i class="bi bi-envelope-open"></i><span>Messages</span></a>
             }

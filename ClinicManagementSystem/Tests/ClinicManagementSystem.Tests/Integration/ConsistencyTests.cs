@@ -30,6 +30,34 @@ public class ConsistencyTests : IClassFixture<ClinicWebApplicationFactory>
         return await _factory.WithDbAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
     }
 
+    [Fact(DisplayName = "TC-USR-00 Admin registers a receptionist; a tampered role is ignored")]
+    public async Task RegisterReceptionist_AlwaysCreatesReceptionist()
+    {
+        var admin = await AdminAsync();
+        var page = await admin.GetAsync("/Users/RegisterReceptionist");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+
+        const string email = "new.frontdesk@clinic.local";
+        var create = await admin.PostFormAsync("/Users/RegisterReceptionist", new()
+        {
+            ["FirstName"] = "Front", ["LastName"] = "Desk", ["Email"] = email, ["Role"] = Roles.Administrator,
+            ["Password"] = F.Password, ["ConfirmPassword"] = F.Password
+        }, "/Users/RegisterReceptionist");
+        Assert.True(create.IsRedirectTo("/Users"), $"{create.StatusCode}");
+
+        var roles = await _factory.WithDbAsync(db => (from u in db.Users
+                                                      join ur in db.UserRoles on u.Id equals ur.UserId
+                                                      join r in db.Roles on ur.RoleId equals r.Id
+                                                      where u.Email == email
+                                                      select r.Name).ToListAsync());
+        Assert.Equal(new[] { Roles.Receptionist }, roles);
+
+        var receptionist = _factory.CreateBrowserClient();
+        await receptionist.LoginAsync(F.Receptionist);
+        var forbidden = await receptionist.GetAsync("/Users/RegisterReceptionist");
+        Assert.NotEqual(HttpStatusCode.OK, forbidden.StatusCode);
+    }
+
     [Fact(DisplayName = "TC-USR-01 A rejected new password saves none of the other user edits")]
     public async Task UserEdit_BadPassword_SavesNothing()
     {

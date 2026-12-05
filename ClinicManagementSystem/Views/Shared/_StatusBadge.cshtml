@@ -1,2 +1,10 @@
 @model AppointmentStatus
-<span class="badge rounded-pill @AppointmentStatusRules.BadgeClass(Model)" data-status-badge>@Model</span>
+@* Pass view-data Overdue=true to show a Pending request whose time has passed as "Overdue". *@
+@if (ViewData["Overdue"] is true)
+{
+    <span class="badge rounded-pill @AppointmentStatusRules.OverdueBadgeClass" data-status-badge title="Not approved before the scheduled time">@AppointmentStatusRules.OverdueLabel</span>
+}
+else
+{
+    <span class="badge rounded-pill @AppointmentStatusRules.BadgeClass(Model)" data-status-badge>@Model</span>
+}

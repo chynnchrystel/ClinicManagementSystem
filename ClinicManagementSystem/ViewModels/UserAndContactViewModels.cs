@@ -42,6 +42,9 @@ public class UserCreateViewModel
     [Required, DataType(DataType.Password), Display(Name = "Confirm Password")]
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
     public string ConfirmPassword { get; set; } = string.Empty;
+
+    /// <summary>True on the "Register Receptionist" page: the role is fixed to Receptionist (set by the server, never trusted from the form).</summary>
+    public bool IsReceptionistForm { get; set; }
 }
 
 public class UserEditViewModel

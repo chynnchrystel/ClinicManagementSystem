@@ -48,6 +48,8 @@ a { text-decoration: none; }
 .btn-soft-danger { background: #FEF2F2; color: var(--cw-danger); border: 0; }
 .btn-soft-danger:hover { background: #FEE2E2; color: #B91C1C; }
 .btn-soft-success { background: #ECFDF3; color: var(--cw-success); border: 0; }
+.btn-soft-warning { background: #FFEDD5; color: #C2410C; border: 0; }
+.btn-soft-warning:hover { background: #FED7AA; color: #9A3412; }
 .btn-soft-success:hover { background: #D1FADF; color: #15803D; }
 .btn-light { background: #F1F5F9; border-color: #F1F5F9; }
 .btn-icon { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--cw-muted); border: 0; background: transparent; }
@@ -167,6 +169,7 @@ a { text-decoration: none; }
 .badge-soft-warning { background: #FFF7E6; color: #B45309; }
 .badge-soft-danger { background: #FEF2F2; color: #B91C1C; }
 .badge-soft-secondary { background: #F1F5F9; color: #475569; }
+.badge-soft-overdue { background: #FFEDD5; color: #C2410C; }
 .badge-dot::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: .4em; vertical-align: middle; }
 
 /* ---------- Filters ---------- */

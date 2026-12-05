@@ -141,6 +141,45 @@ public class AppointmentWorkflowTests : IClassFixture<ClinicWebApplicationFactor
         Assert.Contains("Request declined", appt.Remarks);
     }
 
+    [Fact(DisplayName = "TC-WF-04b Overdue pending request cannot be approved or declined, only rescheduled")]
+    public async Task Overdue_PendingRequest_OnlyReschedule()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var overdueId = await _factory.WithDbAsync(async db =>
+        {
+            var patientId = await db.Patients.Where(p => p.Email == F.PatientAna).Select(p => p.PatientId).SingleAsync();
+            var appt = new Appointment
+            {
+                PatientId = patientId, DoctorId = doctorId, AppointmentDate = DateTime.Today.AddDays(-2),
+                AppointmentTime = new TimeSpan(9, 0, 0), ReasonForVisit = "Overdue request test", Status = AppointmentStatus.Pending
+            };
+            db.Appointments.Add(appt);
+            await db.SaveChangesAsync();
+            return appt.AppointmentId;
+        });
+        var reception = await As(F.Receptionist);
+
+        var approve = await PostJsonAsync(reception, "/Appointments/UpdateStatus", new { id = overdueId, action = "approve" });
+        Assert.Equal(HttpStatusCode.BadRequest, approve.StatusCode);
+        Assert.Contains("overdue", await approve.Content.ReadAsStringAsync());
+
+        var reject = await PostJsonAsync(reception, "/Appointments/UpdateStatus", new { id = overdueId, action = "reject" });
+        Assert.Equal(HttpStatusCode.BadRequest, reject.StatusCode);
+
+        var details = await (await reception.GetAsync($"/Appointments/Details/{overdueId}")).Content.ReadAsStringAsync();
+        Assert.Contains("Overdue", details);
+        Assert.Contains($"/Appointments/Reschedule/{overdueId}", details);
+
+        var (newDate, newTime) = await FindFreeSlotAsync(reception, doctorId, 14);
+        var reschedule = await reception.PostFormAsync($"/Appointments/Reschedule/{overdueId}", new()
+        {
+            ["AppointmentId"] = overdueId.ToString(), ["NewDate"] = newDate.ToString("yyyy-MM-dd"), ["NewTime"] = newTime, ["Remarks"] = "Missed approval window"
+        }, $"/Appointments/Reschedule/{overdueId}");
+        Assert.True(reschedule.IsRedirectTo($"/Appointments/Details/{overdueId}"), $"{reschedule.StatusCode}");
+        var status = await _factory.WithDbAsync(db => db.Appointments.Where(a => a.AppointmentId == overdueId).Select(a => a.Status).SingleAsync());
+        Assert.Equal(AppointmentStatus.Rescheduled, status);
+    }
+
     [Fact(DisplayName = "TC-WF-05 Doctor records a consultation and the appointment becomes Completed")]
     public async Task Doctor_RecordsConsultation()
     {

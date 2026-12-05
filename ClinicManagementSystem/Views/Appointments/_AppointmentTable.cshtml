@@ -18,6 +18,7 @@
             @foreach (var a in Model.Appointments)
             {
                 var upcoming = a.ScheduledAt > Model.Now;
+                var overdue = AppointmentStatusRules.IsOverdue(a, Model.Now);
                 <tr data-appointment-row="@a.AppointmentId">
                     <td class="text-muted">#@a.AppointmentId</td>
                     @if (!isPatient)
@@ -31,10 +32,11 @@
                     <td class="text-nowrap"><div class="fw-medium">@a.AppointmentDate.ToString("ddd, MMM d, yyyy")</div><div class="small text-muted">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></td>
                     <td class="small" style="max-width:240px">@a.ReasonForVisit</td>
                     <td>
-                        <partial name="_StatusBadge" model="a.Status" />
+                        <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue }' />
                         <div class="text-muted" style="font-size:.72rem">@(a.Status switch
                         {
-                            AppointmentStatus.Pending => "Waiting for front desk",
+                            AppointmentStatus.Pending when overdue => "Not approved in time · needs a new time",
+                            AppointmentStatus.Pending =>"Waiting for front desk",
                             AppointmentStatus.Approved => "Confirmed",
                             AppointmentStatus.Rescheduled => "Confirmed · new time",
                             AppointmentStatus.Completed => "Visit done",
@@ -49,6 +51,11 @@
                         {
                             <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
                             <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                        }
+                        @if (isStaff && overdue)
+                        {
+                            @* Overdue requests can no longer be approved – only moved to a new time. *@
+                            <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
                         }
                         @if (isDoctor && a.ConsultationRecord is null && a.Status != AppointmentStatus.Pending
                              && (a.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(a, Model.Now)))

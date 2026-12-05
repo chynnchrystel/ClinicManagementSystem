@@ -54,6 +54,19 @@ public static class AppointmentStatusRules
         appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled
         && appointment.AppointmentDate.Date > now.Date;
 
+    /// <summary>
+    /// A Pending request whose scheduled time has passed without being approved. "Overdue" is not a
+    /// stored status – it is derived from Pending + time – so nothing has to update the database when
+    /// the clock passes the slot. Overdue requests can no longer be approved or declined; staff must
+    /// reschedule them to a new time instead.
+    /// </summary>
+    public static bool IsOverdue(Appointment appointment, DateTime now) =>
+        appointment.Status == AppointmentStatus.Pending && appointment.ScheduledAt <= now;
+
+    public const string OverdueLabel = "Overdue";
+    public const string OverdueBadgeClass = "badge-soft-overdue";
+    public const string OverdueColorHex = "#EA580C";
+
     public static string BadgeClass(AppointmentStatus status) => status switch
     {
         AppointmentStatus.Pending => "badge-soft-warning",

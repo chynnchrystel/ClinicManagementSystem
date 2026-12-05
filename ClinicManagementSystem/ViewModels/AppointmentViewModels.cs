@@ -89,6 +89,8 @@ public class AppointmentDetailsViewModel
     public bool IsDoctor { get; set; }
     public bool IsPatient { get; set; }
     public bool SummaryReleased { get; set; }
+    /// <summary>Pending request whose time passed before it was approved (see AppointmentStatusRules.IsOverdue).</summary>
+    public bool IsOverdue { get; set; }
 }
 
 public class RescheduleViewModel : IValidatableObject
