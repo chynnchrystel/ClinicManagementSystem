@@ -180,6 +180,149 @@ public class AppointmentWorkflowTests : IClassFixture<ClinicWebApplicationFactor
         Assert.Equal(AppointmentStatus.Rescheduled, status);
     }
 
+    [Fact(DisplayName = "TC-WF-04c Doctor sees an unfinished past visit as Overdue on the dashboard and Upcoming list")]
+    public async Task Doctor_SeesOverdueConsultation()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var overdueId = await _factory.WithDbAsync(async db =>
+        {
+            var patientId = await db.Patients.Where(p => p.Email == F.PatientAna).Select(p => p.PatientId).SingleAsync();
+            var appt = new Appointment
+            {
+                PatientId = patientId, DoctorId = doctorId, AppointmentDate = DateTime.Today.AddDays(-3),
+                AppointmentTime = new TimeSpan(10, 0, 0), ReasonForVisit = "Overdue consultation test", Status = AppointmentStatus.Approved
+            };
+            db.Appointments.Add(appt);
+            await db.SaveChangesAsync();
+            return appt.AppointmentId;
+        });
+        var doctor = await As(F.DoctorLim);
+
+        var dashboard = await (await doctor.GetAsync("/Dashboard")).Content.ReadAsStringAsync();
+        Assert.Contains("Overdue consultation test", dashboard);
+        Assert.Contains($"/Consultations/Create?appointmentId={overdueId}", dashboard);
+        Assert.Contains("Needs action", dashboard);
+
+        var upcoming = await (await doctor.GetAsync("/Appointments?when=upcoming")).Content.ReadAsStringAsync();
+        Assert.Contains("Overdue consultation test", upcoming);
+        Assert.Contains("Needs action", upcoming);
+    }
+
+    private Task<int> AddAppointmentAsync(int doctorId, DateTime date, TimeSpan time, AppointmentStatus status, string reason) =>
+        _factory.WithDbAsync(async db =>
+        {
+            var patientId = await db.Patients.Where(p => p.Email == F.PatientAna).Select(p => p.PatientId).SingleAsync();
+            var appt = new Appointment { PatientId = patientId, DoctorId = doctorId, AppointmentDate = date, AppointmentTime = time, ReasonForVisit = reason, Status = status };
+            db.Appointments.Add(appt);
+            await db.SaveChangesAsync();
+            return appt.AppointmentId;
+        });
+
+    [Fact(DisplayName = "TC-WF-04d Doctor cancels an overdue visit only with a reason, and only when overdue")]
+    public async Task Doctor_CancelsOverdueVisit_WithReason()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var overdueId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(-4), new(11, 0, 0), AppointmentStatus.Approved, "Doctor cancel test");
+        var futureId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(40), new(11, 0, 0), AppointmentStatus.Approved, "Doctor cancel future test");
+        var doctor = await As(F.DoctorLim);
+
+        var noReason = await PostJsonAsync(doctor, "/Appointments/UpdateStatus", new { id = overdueId, action = "cancel", remarks = "" });
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+
+        var notOverdue = await PostJsonAsync(doctor, "/Appointments/UpdateStatus", new { id = futureId, action = "cancel", remarks = "No reason" });
+        Assert.Equal(HttpStatusCode.BadRequest, notOverdue.StatusCode);
+
+        var ok = await PostJsonAsync(doctor, "/Appointments/UpdateStatus", new { id = overdueId, action = "cancel", remarks = "Patient did not show up" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var appt = await _factory.WithDbAsync(db => db.Appointments.AsNoTracking().SingleAsync(a => a.AppointmentId == overdueId));
+        Assert.Equal(AppointmentStatus.Cancelled, appt.Status);
+        Assert.Contains("Patient did not show up", appt.Remarks);
+
+        // Another doctor cannot touch it.
+        var otherId = await AddAppointmentAsync(await DoctorIdAsync(F.DoctorSantos), DateTime.Today.AddDays(-4), new(11, 0, 0), AppointmentStatus.Approved, "Other doctor test");
+        var forbidden = await PostJsonAsync(doctor, "/Appointments/UpdateStatus", new { id = otherId, action = "cancel", remarks = "x" });
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+    }
+
+    [Fact(DisplayName = "TC-WF-04e Doctor's reschedule request goes to the patient, who accepts it")]
+    public async Task Doctor_RequestsReschedule_BecomesPending()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var overdueId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(-5), new(11, 30, 0), AppointmentStatus.Approved, "Doctor reschedule test");
+        var doctor = await As(F.DoctorLim);
+
+        var page = await doctor.GetAsync($"/Appointments/Reschedule/{overdueId}");
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("Request a new time", await page.Content.ReadAsStringAsync());
+
+        var (newDate, newTime) = await FindFreeSlotAsync(doctor, doctorId, 16);
+        var noReason = await doctor.PostFormAsync($"/Appointments/Reschedule/{overdueId}", new()
+        {
+            ["AppointmentId"] = overdueId.ToString(), ["NewDate"] = newDate.ToString("yyyy-MM-dd"), ["NewTime"] = newTime, ["Remarks"] = ""
+        }, $"/Appointments/Reschedule/{overdueId}");
+        Assert.Equal(HttpStatusCode.OK, noReason.StatusCode); // form re-shown with the error
+        Assert.Contains("Please enter a reason", await noReason.Content.ReadAsStringAsync());
+
+        var send = await doctor.PostFormAsync($"/Appointments/Reschedule/{overdueId}", new()
+        {
+            ["AppointmentId"] = overdueId.ToString(), ["NewDate"] = newDate.ToString("yyyy-MM-dd"), ["NewTime"] = newTime, ["Remarks"] = "Patient missed the visit"
+        }, $"/Appointments/Reschedule/{overdueId}");
+        Assert.True(send.IsRedirectTo($"/Appointments/Details/{overdueId}"), $"{send.StatusCode}");
+
+        var appt = await _factory.WithDbAsync(db => db.Appointments.AsNoTracking().SingleAsync(a => a.AppointmentId == overdueId));
+        Assert.Equal(AppointmentStatus.Pending, appt.Status);
+        Assert.Equal(newDate.Date, appt.AppointmentDate);
+        var history = await _factory.WithDbAsync(db => db.AppointmentHistories.AsNoTracking().Where(h => h.AppointmentId == overdueId).Select(h => h.Action).ToListAsync());
+        Assert.Contains("Reschedule requested", history);
+        Assert.True(appt.AwaitingPatientConfirmation);
+
+        // The request goes to the patient, not the front desk: the receptionist cannot approve it.
+        var reception = await As(F.Receptionist);
+        var approve = await PostJsonAsync(reception, "/Appointments/UpdateStatus", new { id = overdueId, action = "approve" });
+        Assert.Equal(HttpStatusCode.BadRequest, approve.StatusCode);
+
+        // The patient sees the proposal and accepts it → confirmed as Rescheduled.
+        var patient = await As(F.PatientAna);
+        var details = await (await patient.GetAsync($"/Appointments/Details/{overdueId}")).Content.ReadAsStringAsync();
+        Assert.Contains("Your doctor proposed a new time", details);
+        var accept = await PostJsonAsync(patient, "/Appointments/UpdateStatus", new { id = overdueId, action = "accept-time" });
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+        appt = await _factory.WithDbAsync(db => db.Appointments.AsNoTracking().SingleAsync(a => a.AppointmentId == overdueId));
+        Assert.Equal(AppointmentStatus.Rescheduled, appt.Status);
+        Assert.False(appt.AwaitingPatientConfirmation);
+
+        // A visit that is not overdue cannot be sent back by the doctor.
+        var futureId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(41), new(11, 30, 0), AppointmentStatus.Approved, "Doctor reschedule future test");
+        var refused = await doctor.GetAsync($"/Appointments/Reschedule/{futureId}");
+        Assert.True(refused.IsRedirectTo($"/Appointments/Details/{futureId}"), $"{refused.StatusCode}");
+    }
+
+    [Fact(DisplayName = "TC-WF-04f Patient declines the doctor's proposed time → appointment cancelled")]
+    public async Task Patient_DeclinesProposedTime()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var overdueId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(-6), new(14, 30, 0), AppointmentStatus.Approved, "Decline proposal test");
+        var doctor = await As(F.DoctorLim);
+        var (newDate, newTime) = await FindFreeSlotAsync(doctor, doctorId, 18);
+        var send = await doctor.PostFormAsync($"/Appointments/Reschedule/{overdueId}", new()
+        {
+            ["AppointmentId"] = overdueId.ToString(), ["NewDate"] = newDate.ToString("yyyy-MM-dd"), ["NewTime"] = newTime, ["Remarks"] = "Doctor was away"
+        }, $"/Appointments/Reschedule/{overdueId}");
+        Assert.True(send.IsRedirectTo($"/Appointments/Details/{overdueId}"), $"{send.StatusCode}");
+
+        // Another patient cannot answer it.
+        var otherPatient = await As(F.PatientMiguel);
+        var foreign = await PostJsonAsync(otherPatient, "/Appointments/UpdateStatus", new { id = overdueId, action = "accept-time" });
+        Assert.Equal(HttpStatusCode.Forbidden, foreign.StatusCode);
+
+        var patient = await As(F.PatientAna);
+        var decline = await PostJsonAsync(patient, "/Appointments/UpdateStatus", new { id = overdueId, action = "decline-time", remarks = "Cannot make it" });
+        Assert.Equal(HttpStatusCode.OK, decline.StatusCode);
+        var appt = await _factory.WithDbAsync(db => db.Appointments.AsNoTracking().SingleAsync(a => a.AppointmentId == overdueId));
+        Assert.Equal(AppointmentStatus.Cancelled, appt.Status);
+        Assert.Contains("Cannot make it", appt.Remarks);
+    }
+
     [Fact(DisplayName = "TC-WF-05 Doctor records a consultation and the appointment becomes Completed")]
     public async Task Doctor_RecordsConsultation()
     {

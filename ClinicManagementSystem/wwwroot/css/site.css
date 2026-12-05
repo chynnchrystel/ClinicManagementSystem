@@ -170,6 +170,8 @@ a { text-decoration: none; }
 .badge-soft-danger { background: #FEF2F2; color: #B91C1C; }
 .badge-soft-secondary { background: #F1F5F9; color: #475569; }
 .badge-soft-overdue { background: #FFEDD5; color: #C2410C; }
+.list-group-item.is-overdue { background: #FFF7ED; box-shadow: inset 3px 0 0 #EA580C; }
+.overdue-note { color: #C2410C; }
 .badge-dot::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: .4em; vertical-align: middle; }
 
 /* ---------- Filters ---------- */
@@ -324,6 +326,8 @@ a { text-decoration: none; }
 .how-num { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--cw-primary); color: #fff; font-weight: 700; align-items: center; justify-content: center; margin-bottom: .5rem; }
 .today-time { min-width: 62px; font-weight: 700; font-size: 1.15rem; color: var(--cw-primary); line-height: 1; }
 .today-time small { display: block; font-size: .7rem; color: var(--cw-muted); font-weight: 600; }
+.today-time.is-late { color: #DC2626; white-space: nowrap; }
+.today-time.is-late small { display: inline; font-size: .85rem; color: #F87171; font-weight: 700; }
 .attention-card { border-top: 4px solid var(--cw-warning); }
 .help-steps li { padding: .35rem 0; }
 .help-accordion .accordion-button { font-weight: 600; }
@@ -341,4 +345,16 @@ a { text-decoration: none; }
 
 .field-validation-valid {
     display: none;
+}
+
+/* Doctor dashboard "Today's Appointments": fixed boxes so long names never push things around.
+   [time 130px] [patient + reason, truncated] [status 110px], actions on their own line below. */
+.today-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 110px; column-gap: 1rem; row-gap: .6rem; align-items: center; padding-top: 1rem; padding-bottom: 1rem; }
+.today-row-time, .today-row-info, .today-row-status { min-width: 0; }
+.today-row-status { text-align: right; }
+.today-row-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+@media (max-width: 575.98px) {
+    .today-row { grid-template-columns: 1fr auto; }
+    .today-row-info { grid-column: 1 / -1; grid-row: 2; }
+    .today-row-actions { grid-column: 1 / -1; }
 }

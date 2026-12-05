@@ -106,6 +106,11 @@ public class DashboardController : AppController
             UpcomingAppointments = await mine.Include(a => a.Patient)
                 .Where(a => a.AppointmentDate > today && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(8).ToListAsync(),
+            // Confirmed visits from earlier days that were never completed – shown first, flagged Overdue.
+            OverdueAppointments = await mine.Include(a => a.Patient)
+                .Where(a => a.AppointmentDate < today
+                            && (a.Status == AppointmentStatus.Approved || a.Status == AppointmentStatus.Rescheduled))
+                .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).ToListAsync(),
             PendingCount = await mine.CountAsync(a => a.Status == AppointmentStatus.Pending),
             CompletedThisMonth = await mine.CountAsync(a => a.Status == AppointmentStatus.Completed && a.AppointmentDate >= monthStart),
             TotalPatients = await mine.Select(a => a.PatientId).Distinct().CountAsync(),

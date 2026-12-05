@@ -22,7 +22,8 @@ public class PendingCountViewComponent : ViewComponent
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var today = _clock.Today();
-        var count = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today);
+        // Doctor-proposed times wait for the patient, so they are not front-desk work.
+        var count = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today && !a.AwaitingPatientConfirmation);
         return count == 0
             ? new ContentViewComponentResult(string.Empty)
             : new HtmlContentViewComponentResult(new Microsoft.AspNetCore.Html.HtmlString(

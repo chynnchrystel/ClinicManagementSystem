@@ -28,6 +28,7 @@ public class AppointmentsController : AppController
     private DateTime Now => _clock.GetLocalNow().DateTime;
     private bool IsStaff => User.IsInRole(Roles.Administrator) || User.IsInRole(Roles.Receptionist);
     private bool IsAdmin => User.IsInRole(Roles.Administrator);
+    private bool IsDoctorOnly => User.IsInRole(Roles.Doctor) && !IsStaff;
     private string RoleName => IsAdmin ? Roles.Administrator : User.IsInRole(Roles.Receptionist) ? Roles.Receptionist
         : User.IsInRole(Roles.Doctor) ? Roles.Doctor : Roles.Patient;
 
@@ -88,9 +89,12 @@ public class AppointmentsController : AppController
         {
             // Today counts as upcoming (by date, not time) so doctors can still
             // complete this morning's visits.
-            // Overdue Pending requests from earlier days stay here too (sorted to the top) so the
-            // front desk does not lose them – they still need to be rescheduled.
-            "upcoming" => query.Where(a => a.AppointmentDate >= today || a.Status == AppointmentStatus.Pending)
+            // Overdue items from earlier days stay here too (sorted to the top) so nobody loses them:
+            // Pending requests still need rescheduling, Approved/Rescheduled visits still need their consultation.
+            "upcoming" => query.Where(a => a.AppointmentDate >= today
+                                           || a.Status == AppointmentStatus.Pending
+                                           || a.Status == AppointmentStatus.Approved
+                                           || a.Status == AppointmentStatus.Rescheduled)
                                .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime),
             "past" => query.Where(a => a.AppointmentDate < today)
                            .OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.AppointmentTime),
@@ -136,7 +140,8 @@ public class AppointmentsController : AppController
         var now = Now;
         var events = rows.OrderBy(r => r.AppointmentDate).ThenBy(r => r.AppointmentTime).Select(r =>
         {
-            var overdue = r.Status == AppointmentStatus.Pending && r.AppointmentDate.Date + r.AppointmentTime <= now;
+            var overdue = r.Status is AppointmentStatus.Pending or AppointmentStatus.Approved or AppointmentStatus.Rescheduled
+                          && r.AppointmentDate.Date + r.AppointmentTime <= now;
             return new CalendarEvent(
             r.AppointmentId,
             showPatient ? $"{r.Patient} · {r.Doctor}" : r.Doctor,
@@ -189,8 +194,8 @@ public class AppointmentsController : AppController
     {
         if (date.Date < Now.Date) return Json(new { slots = Array.Empty<object>(), message = "Please choose today or a future date." });
 
-        // Only staff may exclude an appointment (used when rescheduling).
-        if (!IsStaff) excludeAppointmentId = null;
+        // Only staff and doctors may exclude an appointment (used when rescheduling / requesting a new time).
+        if (!IsStaff && !User.IsInRole(Roles.Doctor)) excludeAppointmentId = null;
 
         var slots = await _appointments.GetSlotsAsync(doctorId, date, excludeAppointmentId);
         var message = slots.Count == 0
@@ -257,12 +262,19 @@ public class AppointmentsController : AppController
             History = await _db.AppointmentHistories.AsNoTracking().Where(h => h.AppointmentId == id)
                 .OrderBy(h => h.ChangedAt).ThenBy(h => h.AppointmentHistoryId).ToListAsync(),
             CanApprove = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Approved)
-                         && appointment.Status != AppointmentStatus.Approved && appointment.ScheduledAt > Now,
-            CanReject = IsStaff && appointment.Status == AppointmentStatus.Pending && !AppointmentStatusRules.IsOverdue(appointment, Now),
+                         && appointment.Status != AppointmentStatus.Approved && appointment.ScheduledAt > Now
+                         && !appointment.AwaitingPatientConfirmation,
+            CanReject = IsStaff && appointment.Status == AppointmentStatus.Pending && !AppointmentStatusRules.IsOverdue(appointment, Now)
+                        && !appointment.AwaitingPatientConfirmation,
+            CanAnswerNewTime = User.IsInRole(Roles.Patient) && !IsStaff && appointment.AwaitingPatientConfirmation
+                               && appointment.Status == AppointmentStatus.Pending && appointment.ScheduledAt > Now,
             IsOverdue = AppointmentStatusRules.IsOverdue(appointment, Now),
+            IsConsultationOverdue = AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
             CanReschedule = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled),
             CanCancel = (IsStaff && AppointmentStatusRules.SlotBlockingStatuses.Contains(appointment.Status) && appointment.Status != AppointmentStatus.Pending)
-                        || (User.IsInRole(Roles.Patient) && AppointmentStatusRules.PatientCanCancel(appointment, Now)),
+                        || (User.IsInRole(Roles.Patient) && AppointmentStatusRules.PatientCanCancel(appointment, Now) && !appointment.AwaitingPatientConfirmation)
+                        || (IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now)),
+            CanRequestReschedule = IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
             CanComplete = (isDoctor || IsAdmin) && AppointmentStatusRules.CanComplete(appointment, Now) && appointment.Status != AppointmentStatus.Pending,
             CanRecordConsultation = isDoctor && appointment.ConsultationRecord is null
                                     && (appointment.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(appointment, Now))
@@ -322,8 +334,25 @@ public class AppointmentsController : AppController
 
         switch (action.ToLowerInvariant())
         {
+            // ---- The patient answers a new time proposed by the doctor ----
+            case "accept-time":
+            case "decline-time":
+                if (!User.IsInRole(Roles.Patient) || IsStaff) return null;
+                if (!appointment.AwaitingPatientConfirmation || appointment.Status != AppointmentStatus.Pending)
+                    return ServiceResult.Fail("There is no new time waiting for your answer.");
+                if (action.Equals("accept-time", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (appointment.ScheduledAt <= Now)
+                        return ServiceResult.Fail("The proposed time has already passed. The clinic will contact you with another time.");
+                    return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Rescheduled, "Patient accepted new time", remarks, Actor);
+                }
+                return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Patient declined new time",
+                    "Patient declined the new time" + (string.IsNullOrWhiteSpace(remarks) ? "." : ": " + remarks.Trim()), Actor);
+
             case "approve":
                 if (!IsStaff) return null;
+                if (appointment.AwaitingPatientConfirmation)
+                    return ServiceResult.Fail("The doctor proposed this new time to the patient. It is waiting for the patient's answer.");
                 if (AppointmentStatusRules.IsOverdue(appointment, Now))
                     return ServiceResult.Fail("This request is overdue – it was not approved before its scheduled time. Please reschedule it instead.");
                 if (appointment.ScheduledAt <= Now) return ServiceResult.Fail("This appointment time has already passed.");
@@ -333,6 +362,8 @@ public class AppointmentsController : AppController
             case "reject":
                 if (!IsStaff) return null;
                 if (appointment.Status != AppointmentStatus.Pending) return ServiceResult.Fail("Only pending requests can be rejected.");
+                if (appointment.AwaitingPatientConfirmation)
+                    return ServiceResult.Fail("This new time is waiting for the patient's answer.");
                 if (AppointmentStatusRules.IsOverdue(appointment, Now))
                     return ServiceResult.Fail("This request is overdue. Please reschedule it to a new time.");
                 // ASSUMPTION: the five required statuses have no "Rejected"; a rejected request becomes
@@ -347,6 +378,17 @@ public class AppointmentsController : AppController
                         return ServiceResult.Fail("This appointment can no longer be cancelled online. Please contact the clinic.");
                     return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Cancelled",
                         "Cancelled by patient" + (string.IsNullOrWhiteSpace(remarks) ? "." : ": " + remarks.Trim()), Actor);
+                }
+                if (IsDoctorOnly)
+                {
+                    // Doctors may cancel only their own overdue visits (scope already limits to their own),
+                    // and must say why – the reason is shown to the patient and the front desk.
+                    if (!AppointmentStatusRules.IsConsultationOverdue(appointment, Now))
+                        return ServiceResult.Fail("Only overdue visits can be cancelled by the doctor. Please contact the front desk.");
+                    if (string.IsNullOrWhiteSpace(remarks))
+                        return ServiceResult.Fail("Please enter a reason for the cancellation.");
+                    return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Cancelled",
+                        "Cancelled by doctor: " + remarks.Trim(), Actor);
                 }
                 if (!IsStaff) return null;
                 return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Cancelled", remarks, Actor);
@@ -364,6 +406,8 @@ public class AppointmentsController : AppController
     private static string SuccessMessage(string action) => action.ToLowerInvariant() switch
     {
         "approve" => "Appointment approved.",
+        "accept-time" => "New time accepted. Your appointment is confirmed.",
+        "decline-time" => "You declined the new time. The appointment was cancelled.",
         "reject" => "Appointment request rejected.",
         "cancel" => "Appointment cancelled.",
         "complete" => "Appointment marked as completed.",
@@ -371,39 +415,66 @@ public class AppointmentsController : AppController
     };
 
     // ================================================================== Reschedule
-    [Authorize(Roles = Roles.Staff), HttpGet]
+    // Staff reschedule directly. A doctor may only *request* a new time for their own overdue visit:
+    // the appointment moves to the chosen slot as Pending and the front desk confirms it.
+    [Authorize(Roles = Roles.Clinical), HttpGet]
     public async Task<IActionResult> Reschedule(int id)
     {
-        var a = await _db.Appointments.AsNoTracking().Include(x => x.Patient).Include(x => x.Doctor).FirstOrDefaultAsync(x => x.AppointmentId == id);
-        if (a is null) return NotFound();
-        if (!AppointmentStatusRules.CanTransition(a.Status, AppointmentStatus.Rescheduled))
+        var a = await LoadForRescheduleAsync(id);
+        if (a is null) return await _db.Appointments.AnyAsync(x => x.AppointmentId == id) ? Forbid() : NotFound();
+        var denied = RescheduleDeniedReason(a);
+        if (denied is not null)
         {
-            Toast($"A {a.Status} appointment cannot be rescheduled.", "danger");
+            Toast(denied, "danger");
             return RedirectToAction(nameof(Details), new { id });
         }
         return View(BuildRescheduleVm(a, new RescheduleViewModel { NewDate = a.AppointmentDate < Now.Date ? Now.Date : a.AppointmentDate }));
     }
 
-    [Authorize(Roles = Roles.Staff), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = Roles.Clinical), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Reschedule(int id, RescheduleViewModel model)
     {
         if (id != model.AppointmentId) return BadRequest();
-        var a = await _db.Appointments.AsNoTracking().Include(x => x.Patient).Include(x => x.Doctor).FirstOrDefaultAsync(x => x.AppointmentId == id);
-        if (a is null) return NotFound();
+        var a = await LoadForRescheduleAsync(id);
+        if (a is null) return await _db.Appointments.AnyAsync(x => x.AppointmentId == id) ? Forbid() : NotFound();
+        var denied = RescheduleDeniedReason(a);
+        if (denied is not null)
+        {
+            Toast(denied, "danger");
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        if (IsDoctorOnly && string.IsNullOrWhiteSpace(model.Remarks))
+            ModelState.AddModelError(nameof(model.Remarks), "Please enter a reason for the new time.");
         if (!ModelState.IsValid) return View(BuildRescheduleVm(a, model));
 
-        var result = await _appointments.RescheduleAsync(id, model.NewDate!.Value, TimeSpan.Parse(model.NewTime!), model.Remarks, Actor);
+        var result = await _appointments.RescheduleAsync(id, model.NewDate!.Value, TimeSpan.Parse(model.NewTime!), model.Remarks, Actor,
+            asRequest: IsDoctorOnly);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
             return View(BuildRescheduleVm(a, model));
         }
-        Toast("Appointment rescheduled.");
+        Toast(IsDoctorOnly ? "Reschedule request sent to the patient. They will accept or decline the new time." : "Appointment rescheduled.");
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    private static RescheduleViewModel BuildRescheduleVm(Appointment a, RescheduleViewModel vm)
+    private async Task<Appointment?> LoadForRescheduleAsync(int id) =>
+        await (await ScopedAppointmentsAsync()).AsNoTracking().Include(x => x.Patient).Include(x => x.Doctor)
+            .FirstOrDefaultAsync(x => x.AppointmentId == id);
+
+    /// <summary>Null when the current user may reschedule (staff) or request a new time (doctor) for this appointment.</summary>
+    private string? RescheduleDeniedReason(Appointment a)
     {
+        if (IsDoctorOnly)
+            return AppointmentStatusRules.IsConsultationOverdue(a, Now) ? null
+                : "You can request a new time only for an overdue visit. Please contact the front desk.";
+        return AppointmentStatusRules.CanTransition(a.Status, AppointmentStatus.Rescheduled) ? null
+            : $"A {a.Status} appointment cannot be rescheduled.";
+    }
+
+    private RescheduleViewModel BuildRescheduleVm(Appointment a, RescheduleViewModel vm)
+    {
+        vm.IsDoctorRequest = IsDoctorOnly;
         vm.AppointmentId = a.AppointmentId;
         vm.DoctorId = a.DoctorId;
         vm.PatientName = a.Patient!.FullName;

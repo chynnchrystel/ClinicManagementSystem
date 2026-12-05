@@ -77,6 +77,10 @@ public class AppointmentDetailsViewModel
     public bool CanReject { get; set; }
     public bool CanReschedule { get; set; }
     public bool CanCancel { get; set; }
+    /// <summary>Doctor on an overdue visit: may propose a new time, which goes to the front desk as a Pending request.</summary>
+    public bool CanRequestReschedule { get; set; }
+    /// <summary>Patient: the doctor proposed a new time that waits for this patient's accept/decline.</summary>
+    public bool CanAnswerNewTime { get; set; }
     public bool CanComplete { get; set; }
     public bool CanRecordConsultation { get; set; }
     public bool CanStartConsultationEarly { get; set; }
@@ -91,6 +95,8 @@ public class AppointmentDetailsViewModel
     public bool SummaryReleased { get; set; }
     /// <summary>Pending request whose time passed before it was approved (see AppointmentStatusRules.IsOverdue).</summary>
     public bool IsOverdue { get; set; }
+    /// <summary>Confirmed visit whose time passed without being completed (see AppointmentStatusRules.IsConsultationOverdue).</summary>
+    public bool IsConsultationOverdue { get; set; }
 }
 
 public class RescheduleViewModel : IValidatableObject
@@ -101,6 +107,8 @@ public class RescheduleViewModel : IValidatableObject
     public string? DoctorName { get; set; }
     public DateTime CurrentDate { get; set; }
     public TimeSpan CurrentTime { get; set; }
+    /// <summary>Doctor proposing a new time (becomes a Pending request) rather than staff rescheduling directly.</summary>
+    public bool IsDoctorRequest { get; set; }
 
     [Required, DataType(DataType.Date), Display(Name = "New Date")]
     public DateTime? NewDate { get; set; }

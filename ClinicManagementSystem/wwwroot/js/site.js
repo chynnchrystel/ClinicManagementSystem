@@ -84,9 +84,21 @@ window.App = (function () {
             icon.className = 'confirm-icon ' + (opts.variant === 'danger' ? 'danger' : opts.variant === 'success' ? 'success' : '');
             remarksWrap.classList.toggle('d-none', !opts.remarks);
             remarks.value = '';
+            remarks.classList.remove('is-invalid');
+            // remarks: 'required' makes the reason mandatory (OK stays disabled-in-effect until filled in).
+            const required = opts.remarks === 'required';
+            const label = document.getElementById('confirmRemarksLabel');
+            if (label) label.textContent = required ? 'Reason (required)' : 'Remarks (optional)';
             let ok = false;
-            const onOk = () => { ok = true; modal.hide(); };
-            okBtn.addEventListener('click', onOk, { once: true });
+            const onOk = () => {
+                if (required && !remarks.value.trim()) {
+                    remarks.classList.add('is-invalid');
+                    remarks.focus();
+                    return;
+                }
+                ok = true; modal.hide();
+            };
+            okBtn.addEventListener('click', onOk);
             modalEl.addEventListener('hidden.bs.modal', () => {
                 okBtn.removeEventListener('click', onOk);
                 resolve({ ok, remarks: remarks.value.trim() });
@@ -122,10 +134,10 @@ document.addEventListener('DOMContentLoaded', function () {
             message: form.dataset.confirm,
             variant: form.dataset.confirmVariant,
             okText: form.dataset.confirmOk,
-            remarks: form.dataset.confirmRemarks === 'true'
+            remarks: form.dataset.confirmRemarks === 'required' ? 'required' : form.dataset.confirmRemarks === 'true'
         });
         if (!result.ok) return;
-        if (form.dataset.confirmRemarks === 'true') {
+        if (form.dataset.confirmRemarks === 'true' || form.dataset.confirmRemarks === 'required') {
             let field = form.querySelector('[name="remarks"]');
             if (!field) { field = document.createElement('input'); field.type = 'hidden'; field.name = 'remarks'; form.appendChild(field); }
             field.value = result.remarks;

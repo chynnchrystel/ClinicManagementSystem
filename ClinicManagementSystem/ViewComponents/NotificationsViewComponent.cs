@@ -30,7 +30,8 @@ public class NotificationsViewComponent : ViewComponent
         if (user.IsInRole(Roles.Administrator) || user.IsInRole(Roles.Receptionist))
         {
             var pending = await _db.Appointments.Include(a => a.Patient)
-                .Where(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today)
+                .Where(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today
+                            && !a.AwaitingPatientConfirmation) // doctor proposals wait for the patient, not the desk
                 .OrderBy(a => a.AppointmentDate).Take(5).ToListAsync();
             items.AddRange(pending.Select(a => new NotificationItem("bi-hourglass-split", "warning",
                 $"{a.Patient!.FullName} requested {a.AppointmentDate:MMM d}", $"/Appointments/Details/{a.AppointmentId}", a.CreatedDate)));
@@ -57,7 +58,8 @@ public class NotificationsViewComponent : ViewComponent
                 .Where(h => h.Appointment!.PatientId == patientId && h.ChangedAt >= since && h.Action != "Requested")
                 .OrderByDescending(h => h.ChangedAt).Take(5).ToListAsync();
             items.AddRange(changes.Select(h => new NotificationItem("bi-bell", "info",
-                $"Appointment #{h.AppointmentId} was {h.Action.ToLower()}", $"/Appointments/Details/{h.AppointmentId}", h.ChangedAt)));
+                h.Action == "Reschedule requested" ? $"Your doctor proposed a new time for appointment #{h.AppointmentId} – please answer"
+                    : $"Appointment #{h.AppointmentId} was {h.Action.ToLower()}", $"/Appointments/Details/{h.AppointmentId}", h.ChangedAt)));
         }
         return View(items);
     }

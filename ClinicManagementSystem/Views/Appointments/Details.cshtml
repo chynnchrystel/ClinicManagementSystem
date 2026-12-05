@@ -19,6 +19,13 @@
                  : Model.IsPatient ? "The clinic did not confirm this request before its scheduled time. The front desk will give you a new date and time."
                  : "This request was not approved before its scheduled time. The front desk will reschedule it.";
             break;
+        case AppointmentStatus.Pending when a.AwaitingPatientConfirmation:
+            icon = "bi-calendar-event"; tone = "warning";
+            title = Model.IsPatient ? $"Your doctor proposed a new time: {when}" : $"New time proposed to the patient: {when}";
+            text = Model.IsPatient ? "Please accept the new time to confirm your visit, or decline it if it does not suit you."
+                 : "The doctor asked the patient to move this visit. It is confirmed once the patient accepts the new time.";
+            if (!string.IsNullOrEmpty(a.Remarks)) text += $" Reason: {a.Remarks}";
+            break;
         case AppointmentStatus.Pending:
             icon = "bi-hourglass-split"; tone = "warning";
             title = Model.IsStaff ? "This request needs your decision" : "Waiting for the clinic to confirm";
@@ -32,6 +39,13 @@
             text = Model.IsPatient ? "Please arrive 10 minutes early. If you can't make it, cancel below so someone else can use the slot."
                  : Model.IsDoctor ? "On the day of the visit, open this appointment and click Start consultation. If the patient is already here, you can start the consultation early."
                  : "Nothing to do until the visit. You can still reschedule or cancel if needed.";
+            break;
+        case AppointmentStatus.Approved or AppointmentStatus.Rescheduled when Model.IsConsultationOverdue && a.AppointmentDate.Date < Model.Now.Date:
+            icon = "bi-alarm"; tone = "danger";
+            title = $"Overdue – the consultation from {a.AppointmentDate:MMMM d} was not done";
+            text = Model.IsDoctor ? "This visit's time has passed and it is still not completed. If you saw the patient, click Start consultation to record your notes; that marks it as Completed."
+                 : Model.IsPatient ? "Your visit time has passed. The clinic will record the consultation or contact you about a new time."
+                 : "This visit's time has passed but the doctor has not completed it. Reschedule it if the patient did not come, or remind the doctor to record the consultation.";
             break;
         case AppointmentStatus.Approved or AppointmentStatus.Rescheduled:
             icon = "bi-person-check"; tone = "teal";
@@ -58,7 +72,7 @@
 <div class="page-header">
     <div>
         <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item active">#@a.AppointmentId</li></ol></nav>
-        <h1 class="page-title d-flex align-items-center gap-2">Appointment #@a.AppointmentId <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = Model.IsOverdue }' /></h1>
+        <h1 class="page-title d-flex align-items-center gap-2">Appointment #@a.AppointmentId <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = Model.IsOverdue || Model.IsConsultationOverdue }' /></h1>
         <p class="page-subtitle">@a.Patient!.FullName with @a.Doctor!.FullName · @when</p>
     </div>
 </div>
@@ -75,6 +89,17 @@
 
                 <div class="d-flex flex-wrap gap-2">
                     @* Main actions *@
+                    @if (Model.CanAnswerNewTime)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Accept the new time? Your appointment will be confirmed for @when." data-confirm-ok="Accept new time" data-confirm-variant="success">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="accept-time" />
+                            <button class="btn btn-teal"><i class="bi bi-check-lg me-1"></i>Accept new time</button>
+                        </form>
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Decline the new time? The appointment will be cancelled and the slot freed. You can book again anytime." data-confirm-ok="Decline" data-confirm-variant="danger" data-confirm-remarks="true">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="decline-time" />
+                            <button class="btn btn-soft-danger"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                        </form>
+                    }
                     @if (Model.IsOverdue && Model.CanReschedule)
                     {
                         <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-teal"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
@@ -122,6 +147,10 @@
                     }
 
                     @* Secondary actions *@
+                    @if (Model.CanRequestReschedule)
+                    {
+                        <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-calendar-event me-1"></i>Request new time</a>
+                    }
                     @if (Model.CanReschedule && active && !Model.IsOverdue)
                     {
                         <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Change date/time</a>
@@ -135,7 +164,7 @@
                     }
                     @if (Model.CanCancel)
                     {
-                        <form asp-action="ChangeStatus" method="post" data-confirm="Cancel this appointment? This cannot be undone." data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="true">
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Cancel this appointment? This cannot be undone." data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="@(Model.IsDoctor ? "required" : "true")">
                             <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
                             <button class="btn btn-light text-danger"><i class="bi bi-x-circle me-1"></i>Cancel appointment</button>
                         </form>

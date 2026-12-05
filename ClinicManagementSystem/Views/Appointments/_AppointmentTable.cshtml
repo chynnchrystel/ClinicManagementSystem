@@ -19,6 +19,7 @@
             {
                 var upcoming = a.ScheduledAt > Model.Now;
                 var overdue = AppointmentStatusRules.IsOverdue(a, Model.Now);
+                var consultOverdue = AppointmentStatusRules.IsConsultationOverdue(a, Model.Now);
                 <tr data-appointment-row="@a.AppointmentId">
                     <td class="text-muted">#@a.AppointmentId</td>
                     @if (!isPatient)
@@ -32,10 +33,12 @@
                     <td class="text-nowrap"><div class="fw-medium">@a.AppointmentDate.ToString("ddd, MMM d, yyyy")</div><div class="small text-muted">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></td>
                     <td class="small" style="max-width:240px">@a.ReasonForVisit</td>
                     <td>
-                        <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue }' />
+                        <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue || consultOverdue }' />
                         <div class="text-muted" style="font-size:.72rem">@(a.Status switch
                         {
+                            AppointmentStatus.Pending when a.AwaitingPatientConfirmation && !overdue => isPatient ? "New time proposed · please answer" : "Waiting for patient to accept",
                             AppointmentStatus.Pending when overdue => "Not approved in time · needs a new time",
+                            _ when consultOverdue => "Needs action",
                             AppointmentStatus.Pending =>"Waiting for front desk",
                             AppointmentStatus.Approved => "Confirmed",
                             AppointmentStatus.Rescheduled => "Confirmed · new time",
@@ -47,7 +50,7 @@
                         @* Only the ONE action that person needs next is shown, with a text label.
                            Approve/Decline/Complete/Cancel update the status via AJAX (appointments.js);
                            the server re-checks every permission. *@
-                        @if (isStaff && a.Status == AppointmentStatus.Pending && upcoming)
+                        @if (isStaff && a.Status == AppointmentStatus.Pending && upcoming && !a.AwaitingPatientConfirmation)
                         {
                             <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
                             <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
@@ -70,7 +73,12 @@
                         {
                             <button type="button" class="btn btn-sm btn-soft-success" data-status-action="complete" data-id="@a.AppointmentId"><i class="bi bi-check2-all me-1"></i>Complete</button>
                         }
-                        @if (isPatient && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
+                        @if (isPatient && a.AwaitingPatientConfirmation && a.Status == AppointmentStatus.Pending && upcoming)
+                        {
+                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="accept-time" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Accept new time</button>
+                            <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="decline-time" data-id="@a.AppointmentId">Decline</button>
+                        }
+                        else if (isPatient && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
                         {
                             <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="cancel" data-id="@a.AppointmentId">Cancel</button>
                         }

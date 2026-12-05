@@ -29,6 +29,8 @@ public class DoctorDashboardViewModel
     public Doctor Doctor { get; set; } = null!;
     public List<Appointment> TodayAppointments { get; set; } = new();
     public List<Appointment> UpcomingAppointments { get; set; } = new();
+    /// <summary>Approved/Rescheduled visits from earlier days whose consultation was never done.</summary>
+    public List<Appointment> OverdueAppointments { get; set; } = new();
     public int PendingCount { get; set; }
     public int CompletedThisMonth { get; set; }
     public int TotalPatients { get; set; }

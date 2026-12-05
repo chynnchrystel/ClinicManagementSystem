@@ -66,10 +66,11 @@
                     <div class="summary-row"><span class="k">When</span><span class="v">@next.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(next.AppointmentTime).ToString("h:mm tt")</span></div>
                     <div class="summary-row"><span class="k">Status</span><span class="v"><partial name="_StatusBadge" model="next.Status" /></span></div>
                     <div class="small mt-2 @(next.Status == AppointmentStatus.Pending ? "text-warning-emphasis" : "text-success")">
-                        @if (next.Status == AppointmentStatus.Pending) { <text><i class="bi bi-hourglass-split me-1"></i>Waiting for the clinic to confirm. Nothing to do yet.</text> }
+                        @if (next.Status == AppointmentStatus.Pending && next.AwaitingPatientConfirmation) { <text><i class="bi bi-calendar-event me-1"></i><strong>Your doctor proposed this new time.</strong> Please accept or decline it.</text> }
+                        else if (next.Status == AppointmentStatus.Pending) { <text><i class="bi bi-hourglass-split me-1"></i>Waiting for the clinic to confirm. Nothing to do yet.</text> }
                         else { <text><i class="bi bi-check-circle me-1"></i>Confirmed. Please arrive 10 minutes early.</text> }
                     </div>
-                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@next.AppointmentId" class="btn btn-soft-primary w-100 mt-3">View or cancel</a>
+                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@next.AppointmentId" class="btn @(next.AwaitingPatientConfirmation && next.Status == AppointmentStatus.Pending ? "btn-primary" : "btn-soft-primary") w-100 mt-3">@(next.AwaitingPatientConfirmation && next.Status == AppointmentStatus.Pending ? "Review new time" : "View or cancel")</a>
                 }
             </div>
         </div>

@@ -63,6 +63,17 @@ public static class AppointmentStatusRules
     public static bool IsOverdue(Appointment appointment, DateTime now) =>
         appointment.Status == AppointmentStatus.Pending && appointment.ScheduledAt <= now;
 
+    /// <summary>
+    /// A confirmed (Approved/Rescheduled) appointment whose scheduled time has passed but which has not
+    /// been completed yet – the doctor still owes the consultation. Also derived, never stored.
+    /// </summary>
+    public static bool IsConsultationOverdue(Appointment appointment, DateTime now) =>
+        appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled && appointment.ScheduledAt <= now;
+
+    /// <summary>Either kind of overdue: an unapproved request or an unfinished consultation.</summary>
+    public static bool IsAnyOverdue(Appointment appointment, DateTime now) =>
+        IsOverdue(appointment, now) || IsConsultationOverdue(appointment, now);
+
     public const string OverdueLabel = "Overdue";
     public const string OverdueBadgeClass = "badge-soft-overdue";
     public const string OverdueColorHex = "#EA580C";
