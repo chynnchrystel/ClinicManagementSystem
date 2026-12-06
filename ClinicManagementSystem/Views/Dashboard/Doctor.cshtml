@@ -73,6 +73,12 @@
                                 @* Patient did not come / visit can't happen: propose a new time or cancel (reason required). *@
                                 <a asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-calendar-event me-1"></i>Request new time</a>
                                 <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-inline"
+                                      data-confirm="Mark this visit as a no-show? It will be closed and the patient will see that they did not attend." data-confirm-title="Patient did not come"
+                                      data-confirm-ok="Mark no-show" data-confirm-variant="danger" data-confirm-remarks="true">
+                                    <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="noshow" />
+                                    <button class="btn btn-sm btn-light text-danger"><i class="bi bi-person-x me-1"></i>No-show</button>
+                                </form>
+                                <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-inline"
                                       data-confirm="Cancel this overdue visit? The patient and the front desk will see your reason." data-confirm-title="Cancel appointment"
                                       data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="required">
                                     <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />

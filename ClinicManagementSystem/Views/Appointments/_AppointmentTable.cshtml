@@ -60,6 +60,10 @@
                             @* Overdue requests can no longer be approved – only moved to a new time. *@
                             <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
                         }
+                        @if ((isStaff || isDoctor) && consultOverdue)
+                        {
+                            <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="noshow" data-id="@a.AppointmentId"><i class="bi bi-person-x me-1"></i>No-show</button>
+                        }
                         @if (isDoctor && a.ConsultationRecord is null && a.Status != AppointmentStatus.Pending
                              && (a.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(a, Model.Now)))
                         {

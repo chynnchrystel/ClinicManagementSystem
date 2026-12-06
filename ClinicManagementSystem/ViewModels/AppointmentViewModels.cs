@@ -79,6 +79,8 @@ public class AppointmentDetailsViewModel
     public bool CanCancel { get; set; }
     /// <summary>Doctor on an overdue visit: may propose a new time, which goes to the front desk as a Pending request.</summary>
     public bool CanRequestReschedule { get; set; }
+    /// <summary>Staff or the doctor, on a confirmed visit whose time passed: close it as a no-show.</summary>
+    public bool CanMarkNoShow { get; set; }
     /// <summary>Patient: the doctor proposed a new time that waits for this patient's accept/decline.</summary>
     public bool CanAnswerNewTime { get; set; }
     public bool CanComplete { get; set; }

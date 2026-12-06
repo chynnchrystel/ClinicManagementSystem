@@ -122,10 +122,13 @@ public class AppointmentService : IAppointmentService
         if (patient.AccountStatus != RecordStatus.Active)
             return ServiceResult.Fail("This patient record is inactive.");
 
-        var doctor = await _db.Doctors.AsNoTracking().FirstOrDefaultAsync(d => d.DoctorId == doctorId);
+        var doctor = await _db.Doctors.AsNoTracking().Include(d => d.Specialization).FirstOrDefaultAsync(d => d.DoctorId == doctorId);
         if (doctor is null || doctor.IsArchived) return ServiceResult.Fail("Doctor not found.");
         if (doctor.AvailabilityStatus != AvailabilityStatus.Available)
             return ServiceResult.Fail($"{doctor.FullName} is not currently accepting appointments.");
+        // Turning a specialization off hides its doctors from patients; staff bookings must respect it too.
+        if (doctor.Specialization is { Status: not RecordStatus.Active })
+            return ServiceResult.Fail($"{doctor.Specialization.Name} is not currently offered, so {doctor.FullName} cannot be booked.");
 
         var slots = await GetSlotsAsync(doctorId, day, excludeAppointmentId);
         var slot = slots.FirstOrDefault(s => s.Time == time);
@@ -168,7 +171,8 @@ public class AppointmentService : IAppointmentService
         if (initialStatus == AppointmentStatus.Pending)
         {
             var openRequests = await _db.Appointments.CountAsync(a =>
-                a.PatientId == patientId && a.Status == AppointmentStatus.Pending && a.AppointmentDate >= Now.Date);
+                a.PatientId == patientId && a.Status == AppointmentStatus.Pending && a.AppointmentDate >= Now.Date
+                && !a.AwaitingPatientConfirmation); // a time the doctor proposed is not the patient's own request
             if (openRequests >= MaxPendingRequestsPerPatient)
                 return ServiceResult<Appointment>.Fail(
                     $"You already have {openRequests} appointment requests waiting for approval. " +

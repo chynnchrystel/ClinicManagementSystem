@@ -162,6 +162,13 @@
                             <button class="btn btn-light"><i class="bi bi-check2-all me-1"></i>Complete without notes</button>
                         </form>
                     }
+                    @if (Model.CanMarkNoShow)
+                    {
+                        <form asp-action="ChangeStatus" method="post" data-confirm="Mark this visit as a no-show? It will be closed and the patient will see that they did not attend." data-confirm-title="Patient did not come" data-confirm-ok="Mark no-show" data-confirm-variant="danger" data-confirm-remarks="true">
+                            <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="noshow" />
+                            <button class="btn btn-light text-danger"><i class="bi bi-person-x me-1"></i>Mark no-show</button>
+                        </form>
+                    }
                     @if (Model.CanCancel)
                     {
                         <form asp-action="ChangeStatus" method="post" data-confirm="Cancel this appointment? This cannot be undone." data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="@(Model.IsDoctor ? "required" : "true")">

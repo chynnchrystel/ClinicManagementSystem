@@ -59,6 +59,7 @@ public class NotificationsViewComponent : ViewComponent
                 .OrderByDescending(h => h.ChangedAt).Take(5).ToListAsync();
             items.AddRange(changes.Select(h => new NotificationItem("bi-bell", "info",
                 h.Action == "Reschedule requested" ? $"Your doctor proposed a new time for appointment #{h.AppointmentId} – please answer"
+                    : h.Action == "No-show" ? $"Appointment #{h.AppointmentId} was closed: you did not attend"
                     : $"Appointment #{h.AppointmentId} was {h.Action.ToLower()}", $"/Appointments/Details/{h.AppointmentId}", h.ChangedAt)));
         }
         return View(items);

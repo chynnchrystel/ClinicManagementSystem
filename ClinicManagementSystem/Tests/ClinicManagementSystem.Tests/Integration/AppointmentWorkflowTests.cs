@@ -244,6 +244,37 @@ public class AppointmentWorkflowTests : IClassFixture<ClinicWebApplicationFactor
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
+    [Fact(DisplayName = "TC-WF-04g Doctor or front desk marks an overdue visit as a no-show; not allowed before the time")]
+    public async Task OverdueVisit_MarkedNoShow()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var byDoctorId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(-6), new(9, 30, 0), AppointmentStatus.Approved, "No-show by doctor test");
+        var byDeskId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(-6), new(10, 30, 0), AppointmentStatus.Rescheduled, "No-show by desk test");
+        var futureId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(41), new(9, 30, 0), AppointmentStatus.Approved, "No-show future test");
+        var doctor = await As(F.DoctorLim);
+        var reception = await As(F.Receptionist);
+        var patient = await As(F.PatientAna);
+
+        var tooEarly = await PostJsonAsync(doctor, "/Appointments/UpdateStatus", new { id = futureId, action = "noshow", remarks = "" });
+        Assert.Equal(HttpStatusCode.BadRequest, tooEarly.StatusCode);
+
+        var patientTry = await PostJsonAsync(patient, "/Appointments/UpdateStatus", new { id = byDoctorId, action = "noshow", remarks = "" });
+        Assert.NotEqual(HttpStatusCode.OK, patientTry.StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(doctor, "/Appointments/UpdateStatus", new { id = byDoctorId, action = "noshow", remarks = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostJsonAsync(reception, "/Appointments/UpdateStatus", new { id = byDeskId, action = "noshow", remarks = "Called twice, no answer" })).StatusCode);
+
+        var closed = await _factory.WithDbAsync(db => db.Appointments.AsNoTracking().Include(a => a.History)
+            .Where(a => a.AppointmentId == byDoctorId || a.AppointmentId == byDeskId).ToListAsync());
+        Assert.All(closed, a =>
+        {
+            Assert.Equal(AppointmentStatus.Cancelled, a.Status);
+            Assert.Contains(a.History, h => h.Action == "No-show");
+        });
+        Assert.Contains("Called twice, no answer", closed.Single(a => a.AppointmentId == byDeskId).Remarks);
+        Assert.Equal(AppointmentStatus.Approved, await _factory.WithDbAsync(db => db.Appointments.Where(a => a.AppointmentId == futureId).Select(a => a.Status).SingleAsync()));
+    }
+
     [Fact(DisplayName = "TC-WF-04e Doctor's reschedule request goes to the patient, who accepts it")]
     public async Task Doctor_RequestsReschedule_BecomesPending()
     {
@@ -321,6 +352,45 @@ public class AppointmentWorkflowTests : IClassFixture<ClinicWebApplicationFactor
         var appt = await _factory.WithDbAsync(db => db.Appointments.AsNoTracking().SingleAsync(a => a.AppointmentId == overdueId));
         Assert.Equal(AppointmentStatus.Cancelled, appt.Status);
         Assert.Contains("Cannot make it", appt.Remarks);
+    }
+
+    [Fact(DisplayName = "TC-WF-05b A finalized consultation's clinical notes are locked; only the patient summary can change")]
+    public async Task FinalizedConsultation_ClinicalNotesLocked()
+    {
+        var doctorId = await DoctorIdAsync(F.DoctorLim);
+        var apptId = await AddAppointmentAsync(doctorId, DateTime.Today.AddDays(-8), new(9, 0, 0), AppointmentStatus.Completed, "Finalized lock test");
+        var recordId = await _factory.WithDbAsync(async db =>
+        {
+            var appt = await db.Appointments.SingleAsync(a => a.AppointmentId == apptId);
+            var c = new ConsultationRecord
+            {
+                AppointmentId = apptId, PatientId = appt.PatientId, DoctorId = doctorId, ConsultationDate = appt.AppointmentDate,
+                Diagnosis = "Original diagnosis", PrescriptionNotes = "Original Rx", Status = ConsultationStatus.Finalized
+            };
+            db.ConsultationRecords.Add(c);
+            await db.SaveChangesAsync();
+            return c.ConsultationId;
+        });
+        var doctor = await As(F.DoctorLim);
+
+        var page = await (await doctor.GetAsync($"/Consultations/Edit/{recordId}")).Content.ReadAsStringAsync();
+        Assert.Contains("This record is finalized", page);
+
+        var post = await doctor.PostFormAsync($"/Consultations/Edit/{recordId}", new()
+        {
+            ["ConsultationId"] = recordId.ToString(), ["AppointmentId"] = apptId.ToString(),
+            ["ConsultationDate"] = DateTime.Today.ToString("yyyy-MM-dd"), ["Diagnosis"] = "Tampered diagnosis",
+            ["PrescriptionNotes"] = "Tampered Rx", ["Status"] = "1", // try to reopen as Draft
+            ["PatientSummary"] = "Rest and fluids.", ["IsReleasedToPatient"] = "true"
+        }, $"/Consultations/Edit/{recordId}");
+        Assert.True(post.IsRedirectTo($"/Consultations/Details/{recordId}"), $"{post.StatusCode}");
+
+        var saved = await _factory.WithDbAsync(db => db.ConsultationRecords.AsNoTracking().SingleAsync(c => c.ConsultationId == recordId));
+        Assert.Equal("Original diagnosis", saved.Diagnosis);
+        Assert.Equal("Original Rx", saved.PrescriptionNotes);
+        Assert.Equal(ConsultationStatus.Finalized, saved.Status);
+        Assert.Equal("Rest and fluids.", saved.PatientSummary);
+        Assert.True(saved.IsReleasedToPatient);
     }
 
     [Fact(DisplayName = "TC-WF-05 Doctor records a consultation and the appointment becomes Completed")]

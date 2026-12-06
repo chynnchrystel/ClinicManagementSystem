@@ -216,7 +216,8 @@ public class ConsultationsController : AppController
             ConsultationDate = record.ConsultationDate, Diagnosis = record.Diagnosis, TreatmentNotes = record.TreatmentNotes,
             PrescriptionNotes = record.PrescriptionNotes, FollowUpDate = record.FollowUpDate, Status = record.Status,
             PatientSummary = record.PatientSummary, IsReleasedToPatient = record.IsReleasedToPatient,
-            AppointmentAlreadyCompleted = true, CompleteAppointment = false
+            AppointmentAlreadyCompleted = true, CompleteAppointment = false,
+            IsLocked = record.Status == ConsultationStatus.Finalized
         };
         FillContext(vm, record.Appointment!);
         vm.DoctorName = record.Doctor!.FullName;
@@ -232,17 +233,36 @@ public class ConsultationsController : AppController
         if (record is null) return NotFound();
         if (record.DoctorId != await _me.GetDoctorIdAsync(User)) return Forbid();
 
+        // A Finalized record is part of the medical record: its clinical notes can no longer change.
+        // Only the patient-facing summary and its release are still editable.
+        var locked = record.Status == ConsultationStatus.Finalized;
+        if (locked)
+        {
+            foreach (var field in new[] { nameof(model.ConsultationDate), nameof(model.Diagnosis), nameof(model.TreatmentNotes),
+                                          nameof(model.PrescriptionNotes), nameof(model.FollowUpDate), nameof(model.Status) })
+                ModelState.Remove(field);
+        }
+
         if (!ModelState.IsValid)
         {
             FillContext(model, record.Appointment!);
             model.DoctorName = record.Doctor!.FullName;
             model.AppointmentAlreadyCompleted = true;
+            model.IsLocked = locked;
+            if (locked) KeepClinicalFields(model, record);
             return View(model);
         }
-        Apply(model, record);
+        if (locked)
+        {
+            record.PatientSummary = model.PatientSummary?.Trim();
+            record.IsReleasedToPatient = model.IsReleasedToPatient;
+        }
+        else Apply(model, record);
         record.UpdatedDate = _clock.GetLocalNow().DateTime;
         await _db.SaveChangesAsync();
-        await _activity.LogAsync("Consultation Updated", $"Consultation #{id} was updated.", "ConsultationRecord", id);
+        await _activity.LogAsync("Consultation Updated",
+            locked ? $"Patient summary of finalized consultation #{id} was updated." : $"Consultation #{id} was updated.",
+            "ConsultationRecord", id);
         Toast("Consultation record updated.");
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -311,6 +331,17 @@ public class ConsultationsController : AppController
         vm.AppointmentTime = a.AppointmentTime;
         vm.ReasonForVisit = a.ReasonForVisit;
         vm.AppointmentAlreadyCompleted = a.Status == AppointmentStatus.Completed;
+    }
+
+    /// <summary>Re-shows the saved clinical values (not whatever was posted) on a locked record's form.</summary>
+    private static void KeepClinicalFields(ConsultationFormViewModel m, ConsultationRecord r)
+    {
+        m.ConsultationDate = r.ConsultationDate;
+        m.Diagnosis = r.Diagnosis;
+        m.TreatmentNotes = r.TreatmentNotes;
+        m.PrescriptionNotes = r.PrescriptionNotes;
+        m.FollowUpDate = r.FollowUpDate;
+        m.Status = r.Status;
     }
 
     private static void Apply(ConsultationFormViewModel m, ConsultationRecord r)

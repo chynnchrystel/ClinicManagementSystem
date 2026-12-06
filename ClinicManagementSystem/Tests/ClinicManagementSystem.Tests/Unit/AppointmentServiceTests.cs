@@ -243,4 +243,19 @@ public class AppointmentServiceTests : IDisposable
         var result = await _t.CreateAppointmentService().CreateAsync(_t.Patient.PatientId, _t.Doctor.DoctorId, NextMonday, NineAm, "x", AppointmentStatus.Pending, "t");
         Assert.False(result.Succeeded);
     }
+
+    [Fact(DisplayName = "TC-APP-20 A doctor whose specialization is no longer offered cannot be booked")]
+    public async Task Create_InactiveSpecialization_IsRejected()
+    {
+        var spec = await _t.Db.Specializations.SingleAsync(s => s.SpecializationId == _t.Doctor.SpecializationId);
+        spec.Status = RecordStatus.Inactive;
+        await _t.Db.SaveChangesAsync();
+        _t.Db.ChangeTracker.Clear();
+
+        var result = await _t.CreateAppointmentService().CreateAsync(_t.Patient.PatientId, _t.Doctor.DoctorId, NextMonday, NineAm, "Check-up", AppointmentStatus.Pending, "tester");
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("not currently offered", result.Error);
+        Assert.Equal(0, await _t.Db.Appointments.CountAsync());
+    }
 }

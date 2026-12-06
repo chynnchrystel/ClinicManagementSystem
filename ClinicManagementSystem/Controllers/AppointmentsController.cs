@@ -275,6 +275,7 @@ public class AppointmentsController : AppController
                         || (User.IsInRole(Roles.Patient) && AppointmentStatusRules.PatientCanCancel(appointment, Now) && !appointment.AwaitingPatientConfirmation)
                         || (IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now)),
             CanRequestReschedule = IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
+            CanMarkNoShow = (IsStaff || IsDoctorOnly) && AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
             CanComplete = (isDoctor || IsAdmin) && AppointmentStatusRules.CanComplete(appointment, Now) && appointment.Status != AppointmentStatus.Pending,
             CanRecordConsultation = isDoctor && appointment.ConsultationRecord is null
                                     && (appointment.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(appointment, Now))
@@ -393,6 +394,15 @@ public class AppointmentsController : AppController
                 if (!IsStaff) return null;
                 return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Cancelled", remarks, Actor);
 
+            // The patient did not come to a confirmed visit. Closes the overdue visit so it does not stay
+            // "Overdue" forever; it is stored as Cancelled with "No-show" in the history and remarks.
+            case "noshow":
+                if (!IsStaff && !IsDoctorOnly) return null; // doctors are already limited to their own visits
+                if (!AppointmentStatusRules.IsConsultationOverdue(appointment, Now))
+                    return ServiceResult.Fail("Only a confirmed visit whose time has passed can be marked as a no-show.");
+                return await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "No-show",
+                    "No-show: the patient did not attend" + (string.IsNullOrWhiteSpace(remarks) ? "." : ". " + remarks.Trim()), Actor);
+
             case "complete":
                 if (!(User.IsInRole(Roles.Doctor) || IsAdmin)) return null;
                 if (appointment.Status == AppointmentStatus.Pending) return ServiceResult.Fail("Pending appointments must be approved first.");
@@ -411,6 +421,7 @@ public class AppointmentsController : AppController
         "reject" => "Appointment request rejected.",
         "cancel" => "Appointment cancelled.",
         "complete" => "Appointment marked as completed.",
+        "noshow" => "Marked as a no-show. The visit is closed.",
         _ => "Appointment updated."
     };
 
@@ -508,7 +519,7 @@ public class AppointmentsController : AppController
             .OrderBy(s => s.Name).Select(s => new SelectListItem(s.Name, s.SpecializationId.ToString(), s.SpecializationId == vm.SpecializationId))
             .ToListAsync();
         vm.Doctors = await _db.Doctors.AsNoTracking()
-            .Where(d => !d.IsArchived && d.AvailabilityStatus == AvailabilityStatus.Available
+            .Where(d => !d.IsArchived && d.AvailabilityStatus == AvailabilityStatus.Available && d.Specialization!.Status == RecordStatus.Active
                         && (vm.SpecializationId == null || d.SpecializationId == vm.SpecializationId))
             .OrderBy(d => d.LastName)
             .Select(d => new SelectListItem("Dr. " + d.FirstName + " " + d.LastName, d.DoctorId.ToString(), d.DoctorId == vm.DoctorId))

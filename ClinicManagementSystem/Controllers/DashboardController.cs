@@ -63,10 +63,14 @@ public class DashboardController : AppController
             Cancelled = C(AppointmentStatus.Cancelled),
             TodayCount = await _db.Appointments.CountAsync(a => a.AppointmentDate == today && a.Status != AppointmentStatus.Cancelled),
             NewPatientsThisMonth = await _db.Patients.CountAsync(p => p.RegistrationDate >= monthStart),
+            // Front-desk work: every Pending request except doctor proposals (those wait for the patient).
+            // Overdue requests from earlier days are included and sort first – they still need a new time.
             PendingRequests = await _db.Appointments.AsNoTracking()
                 .Include(a => a.Patient).Include(a => a.Doctor)
-                .Where(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today)
+                .Where(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation)
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(6).ToListAsync(),
+            DeskRequestCount = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation),
+            Now = Now,
             RecentAppointments = await _db.Appointments.AsNoTracking()
                 .Include(a => a.Patient).Include(a => a.Doctor)
                 .OrderByDescending(a => a.CreatedDate).Take(6).ToListAsync(),
@@ -111,7 +115,7 @@ public class DashboardController : AppController
                 .Where(a => a.AppointmentDate < today
                             && (a.Status == AppointmentStatus.Approved || a.Status == AppointmentStatus.Rescheduled))
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).ToListAsync(),
-            PendingCount = await mine.CountAsync(a => a.Status == AppointmentStatus.Pending),
+            PendingCount = await mine.CountAsync(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation), // doctor proposals wait for the patient
             CompletedThisMonth = await mine.CountAsync(a => a.Status == AppointmentStatus.Completed && a.AppointmentDate >= monthStart),
             TotalPatients = await mine.Select(a => a.PatientId).Distinct().CountAsync(),
             DraftConsultations = await _db.ConsultationRecords.CountAsync(c => c.DoctorId == doctorId && c.Status == ConsultationStatus.Draft),

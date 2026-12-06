@@ -177,6 +177,23 @@ public class CrudTests : IClassFixture<ClinicWebApplicationFactory>
         Assert.Contains("already registered", await response.Content.ReadAsStringAsync());
     }
 
+    [Fact(DisplayName = "TC-DOC-02b Two doctors cannot share an email address")]
+    public async Task Doctor_DuplicateEmail_IsRejected()
+    {
+        var client = await As(F.Admin);
+        var specId = await _factory.WithDbAsync(db => db.Specializations.Select(s => s.SpecializationId).FirstAsync());
+        var token = await client.GetAntiForgeryTokenAsync("/Doctors/Create");
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("Twin"), "FirstName" }, { new StringContent("Email"), "LastName" }, { new StringContent(F.DoctorSantos), "Email" },
+            { new StringContent("0917"), "ContactNumber" }, { new StringContent(specId.ToString()), "SpecializationId" },
+            { new StringContent("PRC-0999077"), "LicenseNumber" }, { new StringContent("1"), "AvailabilityStatus" }, { new StringContent(token), "__RequestVerificationToken" }
+        };
+        var response = await client.PostAsync("/Doctors/Create", form);
+        Assert.Contains("Another doctor already uses this email address.", await response.Content.ReadAsStringAsync());
+        Assert.False(await _factory.WithDbAsync(db => db.Doctors.AnyAsync(d => d.LicenseNumber == "PRC-0999077")));
+    }
+
     [Fact(DisplayName = "TC-DOC-03 Uploading a non-image file as profile picture is rejected")]
     public async Task Doctor_FakeImage_IsRejected()
     {

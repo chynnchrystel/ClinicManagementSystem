@@ -74,7 +74,8 @@ public class DoctorsController : AppController
             Doctor = doctor,
             CanManage = IsAdmin,
             CanBook = (User.IsInRole(Roles.Patient) || User.IsInRole(Roles.Receptionist) || IsAdmin)
-                      && doctor.AvailabilityStatus == AvailabilityStatus.Available && !doctor.IsArchived,
+                      && doctor.AvailabilityStatus == AvailabilityStatus.Available && !doctor.IsArchived
+                      && doctor.Specialization?.Status != RecordStatus.Inactive,
             Schedules = await _db.DoctorSchedules.AsNoTracking()
                 .Where(s => s.DoctorId == id && s.Status == RecordStatus.Active).ToListAsync(),
             UpcomingAppointments = await _db.Appointments.CountAsync(a => a.DoctorId == id && a.AppointmentDate >= today
@@ -188,6 +189,9 @@ public class DoctorsController : AppController
             return View(model);
         }
 
+        // Photo files are only deleted once the database save has succeeded (see below): until then the
+        // old photo stays on disk, so a failed save never leaves the profile pointing at a deleted file.
+        var oldImage = doctor.ProfileImagePath;
         if (model.ProfileImage is not null)
         {
             var upload = await _images.SaveDoctorImageAsync(model.ProfileImage);
@@ -199,14 +203,13 @@ public class DoctorsController : AppController
                 model.Specializations = await SpecializationOptions(model.SpecializationId);
                 return View(model);
             }
-            _images.Delete(doctor.ProfileImagePath);
             doctor.ProfileImagePath = upload.Value;
         }
         else if (model.RemoveImage)
         {
-            _images.Delete(doctor.ProfileImagePath);
             doctor.ProfileImagePath = null;
         }
+        var newImage = doctor.ProfileImagePath != oldImage ? doctor.ProfileImagePath : null;
 
         Apply(model, doctor);
 
@@ -225,7 +228,8 @@ public class DoctorsController : AppController
                 if (!update.Succeeded)
                 {
                     foreach (var e in update.Errors) ModelState.AddModelError(nameof(model.Email), e.Description);
-                    model.ExistingImagePath = doctor.ProfileImagePath;
+                    _images.Delete(newImage); // discard the just-uploaded photo; the old one is untouched
+                    model.ExistingImagePath = oldImage;
                     model.HasAccount = true;
                     model.Specializations = await SpecializationOptions(model.SpecializationId);
                     return View(model);
@@ -235,6 +239,7 @@ public class DoctorsController : AppController
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
         }
+        if (oldImage != doctor.ProfileImagePath) _images.Delete(oldImage); // replaced or removed – now safe to delete
         await _activity.LogAsync("Doctor Updated", $"{doctor.FullName}'s profile was updated.", "Doctor", id);
 
         // Putting a doctor on leave / unavailable does not cancel their bookings – flag them for staff.
@@ -353,6 +358,10 @@ public class DoctorsController : AppController
         var license = model.LicenseNumber.Trim();
         if (await _db.Doctors.AnyAsync(d => d.LicenseNumber == license && d.DoctorId != model.DoctorId))
             ModelState.AddModelError(nameof(model.LicenseNumber), "This license number is already registered.");
+        // One email per doctor: login accounts are linked to the doctor profile by email.
+        var email = model.Email?.Trim() ?? string.Empty;
+        if (email.Length > 0 && await _db.Doctors.AnyAsync(d => d.Email == email && d.DoctorId != model.DoctorId))
+            ModelState.AddModelError(nameof(model.Email), "Another doctor already uses this email address.");
         if (model.SpecializationId.HasValue && !await _db.Specializations.AnyAsync(s => s.SpecializationId == model.SpecializationId))
             ModelState.AddModelError(nameof(model.SpecializationId), "Invalid specialization.");
         if (model.ProfileImage is { Length: > ImageUploadService.MaxBytes })

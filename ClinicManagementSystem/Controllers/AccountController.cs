@@ -5,6 +5,7 @@ using ClinicManagementSystem.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagementSystem.Controllers;
 
@@ -46,7 +47,9 @@ public class AccountController : AppController
         if (!ModelState.IsValid) return View(model);
 
         var user = await _users.FindByEmailAsync(model.Email);
-        if (user is not null && !user.IsActive)
+        // Only say "deactivated" to someone who knows the password; anyone else gets the same generic
+        // error as for an unknown email, so the login form can't be used to probe which accounts exist.
+        if (user is not null && !user.IsActive && await _users.CheckPasswordAsync(user, model.Password))
         {
             ModelState.AddModelError(string.Empty, "This account has been deactivated. Please contact the clinic.");
             return View(model);
@@ -92,6 +95,21 @@ public class AccountController : AppController
             ModelState.AddModelError(nameof(model.DateOfBirth), "Date of birth cannot be in the future.");
         if (!ModelState.IsValid) return View(model);
 
+        // The front desk may already have registered this person (walk-in) with the same e-mail.
+        // Link that record instead of creating a duplicate – but only when last name and date of birth
+        // also match: e-mail is not verified, so e-mail alone must never hand over someone's medical history.
+        var email = model.Email.Trim();
+        var existing = await _db.Patients.Where(p => p.Email == email).ToListAsync();
+        var toLink = existing.FirstOrDefault(p => p.UserId == null
+            && string.Equals(p.LastName.Trim(), model.LastName.Trim(), StringComparison.OrdinalIgnoreCase)
+            && p.DateOfBirth.Date == model.DateOfBirth!.Value.Date);
+        if (toLink is null && existing.Count > 0)
+        {
+            ModelState.AddModelError(string.Empty,
+                "The clinic already has a patient record with this email address. Please contact the clinic so they can link your account.");
+            return View(model);
+        }
+
         var user = new ApplicationUser
         {
             CreatedAt = now,
@@ -112,21 +130,32 @@ public class AccountController : AppController
         }
         await _users.AddToRoleAsync(user, Roles.Patient);
 
-        _db.Patients.Add(new Patient
+        if (toLink is not null)
         {
-            UserId = user.Id,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Email = user.Email,
-            DateOfBirth = model.DateOfBirth!.Value.Date,
-            Gender = model.Gender!.Value,
-            ContactNumber = model.ContactNumber.Trim(),
-            RegistrationDate = now
-        });
+            // Keep the clinic's record (and its history); just attach the new login to it.
+            toLink.UserId = user.Id;
+        }
+        else
+        {
+            _db.Patients.Add(new Patient
+            {
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                DateOfBirth = model.DateOfBirth!.Value.Date,
+                Gender = model.Gender!.Value,
+                ContactNumber = model.ContactNumber.Trim(),
+                RegistrationDate = now
+            });
+        }
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        await _activity.LogAsync("Patient Registered", $"{user.FullName} created a patient account.", "Patient", null, user.Email);
+        await _activity.LogAsync("Patient Registered",
+            toLink is not null ? $"{user.FullName} created an account linked to existing patient #{toLink.PatientId}."
+                               : $"{user.FullName} created a patient account.",
+            "Patient", toLink?.PatientId, user.Email);
         await _signIn.SignInAsync(user, isPersistent: false);
         Toast($"Welcome, {user.FirstName}! Your patient account is ready.");
         return RedirectToAction("Index", "Dashboard");
