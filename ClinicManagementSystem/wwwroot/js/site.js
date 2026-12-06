@@ -124,6 +124,39 @@ document.addEventListener('DOMContentLoaded', function () {
     toggle?.addEventListener('click', () => { sidebar.classList.toggle('show'); backdrop.classList.toggle('show'); });
     backdrop?.addEventListener('click', closeSidebar);
 
+    const root = document.documentElement;
+    const collapseBtn = document.getElementById('sidebarCollapse');
+    const syncRail = () => {
+        const collapsed = root.classList.contains('sidebar-collapsed');
+        // Collapsed links show only icons, so give them a tooltip with the label.
+        document.querySelectorAll('.sidebar .nav-link').forEach(a => {
+            const label = a.querySelector('.nav-label')?.textContent.trim();
+            if (!label) return;
+            if (collapsed) a.title = label; else a.removeAttribute('title');
+        });
+        collapseBtn?.setAttribute('aria-expanded', String(!collapsed));
+        collapseBtn?.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+    };
+    collapseBtn?.addEventListener('click', () => {
+        const collapsed = root.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem('paayo.sidebar', collapsed ? 'collapsed' : 'expanded'); } catch { /* storage blocked */ }
+        syncRail();
+    });
+    syncRail();
+
+    // Menu groups (Front desk, Clinic, Help): open the one that holds the current page, toggle on click.
+    document.querySelectorAll('.sidebar .nav-group').forEach(group => {
+        const toggleBtn = group.querySelector('.nav-group-toggle');
+        if (group.querySelector('.nav-sub .active')) group.classList.add('open', 'has-active');
+        toggleBtn?.setAttribute('aria-expanded', String(group.classList.contains('open')));
+        toggleBtn?.addEventListener('click', () => {
+            const open = group.classList.toggle('open');
+            toggleBtn.setAttribute('aria-expanded', String(open));
+        });
+    });
+
+    //end new update
+
     // Confirmation dialogs: <form data-confirm="Message" data-confirm-title data-confirm-variant data-confirm-ok data-confirm-remarks>
     document.addEventListener('submit', async function (e) {
         const form = e.target;
