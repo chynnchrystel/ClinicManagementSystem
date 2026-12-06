@@ -1864,3 +1864,28 @@ a {
 .auth-card-login {
     box-shadow: 0 8px 30px rgba(15, 23, 42, 0.15) !important;
 }
+
+/* --- Login: fit different screen sizes --- */
+.login-title {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.25;
+}
+
+@media (max-height: 800px) and (min-width: 992px) {
+    .login-hero {
+        padding-top: 1.5rem !important;
+        padding-bottom: 1.5rem !important;
+    }
+
+    .login-roles {
+        padding-top: 1rem !important;
+    }
+
+        .login-roles > div {
+            margin-bottom: .75rem !important;
+        }
+
+    .auth-card-login .card-body {
+        padding: 1.5rem !important;
+    }
+}
