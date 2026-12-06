@@ -6,11 +6,11 @@
 }
 
 <!-- container-fluid p-0 forces full width and removes padding -->
-<div class="container-fluid p-0 overflow-hidden vh-100 bg-white">
-    <div class="row g-0 h-100">
+<div class="container-fluid p-0 bg-white">
+    <div class="row g-0 min-vh-100">
 
         <!-- LEFT SIDE: Hero Panel -->
-        <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 position-relative overflow-hidden"
+        <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 position-relative overflow-hidden login-hero"
              style="background-image: linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 45%), linear-gradient(160deg, rgba(4, 44, 43, 0.88) 0%, rgba(8, 92, 86, 0.78) 100%), url('/images/filipino-login-pic.jpg'); background-size: cover; background-position: center;">
             <div class="glow-circle glow-1"></div>
             <div class="glow-circle glow-2"></div>
@@ -30,10 +30,10 @@
 
             <!-- Middle Content -->
             <div class="position-relative" style="z-index: 2; max-width: 500px;">
-                <h1 class="fw-bold fs-2 mb-2 text-white" style="line-height: 1.25;">From booking to healing,<br>we make it effortless.</h1>
+                <h1 class="fw-bold mb-2 text-white login-title">From booking to healing,<br>we make it effortless.</h1>
                 <p class="mb-4" style="color: #99f6e4;">PAAYO Medical: Ari sa Paayo, gawas nga maayo.</p>
 
-                <div class="text-white pt-4 border-top border-white border-opacity-25">
+                <div class="text-white pt-4 border-top border-white border-opacity-25 login-roles">
                     <div class="d-flex gap-3 mb-4">
                         <i class="bi bi-lungs fs-4"></i>
                         <div>
@@ -66,7 +66,7 @@
 
         <!-- RIGHT SIDE: Login Form -->
         <!-- overflow-y-auto lets it scroll if the screen is too short -->
-        <div class="col-lg-6 d-flex flex-column align-items-center justify-content-center p-4 overflow-y-auto">
+        <div class="col-lg-6 d-flex flex-column align-items-center justify-content-center p-4">
 
             <!-- Form Card -->
             <div class="card border shadow-sm w-100 auth-card-login" style="max-width: 480px; border-radius: 16px;">
