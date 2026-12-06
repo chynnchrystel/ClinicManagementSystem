@@ -21,8 +21,9 @@ public class PendingCountViewComponent : ViewComponent
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        var today = _clock.Today();
-        var count = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today);
+        // Doctor-proposed times wait for the patient, so they are not front-desk work.
+        // Same rule as the dashboard: overdue requests from earlier days still need the desk (a new time).
+        var count = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation);
         return count == 0
             ? new ContentViewComponentResult(string.Empty)
             : new HtmlContentViewComponentResult(new Microsoft.AspNetCore.Html.HtmlString(

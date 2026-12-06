@@ -96,4 +96,57 @@ public class AuthenticationTests : IClassFixture<ClinicWebApplicationFactory>
         var response = await client.PostAsync("/Patients/ToggleStatus/1", new FormUrlEncodedContent(new Dictionary<string, string>()));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    private async Task<HttpResponseMessage> RegisterAsync(string email, string lastName, string dob)
+    {
+        var client = _factory.CreateBrowserClient();
+        var token = await client.GetAntiForgeryTokenAsync("/Account/Register");
+        return await client.PostAsync("/Account/Register", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["FirstName"] = "Walk", ["LastName"] = lastName, ["Email"] = email,
+            ["DateOfBirth"] = dob, ["Gender"] = "1", ["ContactNumber"] = "+63 917 000 2222",
+            ["Password"] = "Secure@123", ["ConfirmPassword"] = "Secure@123", ["__RequestVerificationToken"] = token
+        }));
+    }
+
+    private Task<int> AddWalkInPatientAsync(string email, string lastName, DateTime dob) =>
+        _factory.WithDbAsync(async db =>
+        {
+            var p = new ClinicManagementSystem.Models.Patient
+            {
+                FirstName = "Walk", LastName = lastName, Email = email, DateOfBirth = dob,
+                Gender = ClinicManagementSystem.Models.Gender.Male, ContactNumber = "+63 917 000 3333", RegistrationDate = DateTime.Now
+            };
+            db.Patients.Add(p);
+            await db.SaveChangesAsync();
+            return p.PatientId;
+        });
+
+    [Fact(DisplayName = "TC-AUTH-09 Self-registration links the front desk's existing record (email + last name + birth date)")]
+    public async Task Register_LinksExistingWalkInRecord()
+    {
+        var id = await AddWalkInPatientAsync("walk.in@mail.example", "Santiago", new DateTime(1988, 3, 9));
+
+        var response = await RegisterAsync("walk.in@mail.example", "santiago", "1988-03-09");
+
+        Assert.True(response.IsRedirectToDashboard(), $"{response.StatusCode}");
+        var records = await _factory.WithDbAsync(db => Task.FromResult(db.Patients.Where(p => p.Email == "walk.in@mail.example")
+            .Select(p => new { p.PatientId, p.UserId }).ToList()));
+        var only = Assert.Single(records); // no duplicate patient record
+        Assert.Equal(id, only.PatientId);
+        Assert.NotNull(only.UserId);
+    }
+
+    [Fact(DisplayName = "TC-AUTH-10 Email alone never claims an existing patient record")]
+    public async Task Register_EmailMatchButDetailsDiffer_IsRefused()
+    {
+        await AddWalkInPatientAsync("someone.else@mail.example", "Bautista", new DateTime(1970, 1, 1));
+
+        var response = await RegisterAsync("someone.else@mail.example", "Bautista", "1999-12-31");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode); // form re-shown
+        Assert.Contains("contact the clinic", await response.Content.ReadAsStringAsync());
+        var linked = await _factory.WithDbAsync(db => Task.FromResult(db.Patients.Any(p => p.Email == "someone.else@mail.example" && p.UserId != null)));
+        Assert.False(linked);
+    }
 }

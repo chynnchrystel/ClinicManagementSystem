@@ -149,6 +149,9 @@ namespace ClinicManagementSystem.Migrations
                     b.Property<TimeSpan>("AppointmentTime")
                         .HasColumnType("time(6)");
 
+                    b.Property<bool>("AwaitingPatientConfirmation")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime(6)");
 

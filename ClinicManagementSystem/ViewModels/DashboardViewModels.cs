@@ -14,7 +14,10 @@ public class AdminDashboardViewModel
     public int Cancelled { get; set; }
     public int TodayCount { get; set; }
     public int NewPatientsThisMonth { get; set; }
+    /// <summary>Requests the front desk must act on: Pending, not waiting for the patient (doctor proposals), overdue ones included.</summary>
     public List<Appointment> PendingRequests { get; set; } = new();
+    public int DeskRequestCount { get; set; }
+    public DateTime Now { get; set; }
     public List<Appointment> RecentAppointments { get; set; } = new();
     public List<Appointment> UpcomingAppointments { get; set; } = new();
     public List<ActivityLog> RecentActivities { get; set; } = new();
@@ -29,6 +32,8 @@ public class DoctorDashboardViewModel
     public Doctor Doctor { get; set; } = null!;
     public List<Appointment> TodayAppointments { get; set; } = new();
     public List<Appointment> UpcomingAppointments { get; set; } = new();
+    /// <summary>Approved/Rescheduled visits from earlier days whose consultation was never done.</summary>
+    public List<Appointment> OverdueAppointments { get; set; } = new();
     public int PendingCount { get; set; }
     public int CompletedThisMonth { get; set; }
     public int TotalPatients { get; set; }

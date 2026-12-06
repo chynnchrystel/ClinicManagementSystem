@@ -49,6 +49,12 @@ public class ConsultationFormViewModel : IValidatableObject
 
     public bool AppointmentAlreadyCompleted { get; set; }
 
+    /// <summary>
+    /// The saved record is Finalized: clinical fields are read-only (the server ignores them);
+    /// only the patient summary and its release can still change.
+    /// </summary>
+    public bool IsLocked { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (FollowUpDate.HasValue && ConsultationDate.HasValue && FollowUpDate.Value.Date <= ConsultationDate.Value.Date)

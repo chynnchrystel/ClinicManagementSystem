@@ -60,10 +60,29 @@ public class UsersController : AppController
     public IActionResult Create() => View(new UserCreateViewModel());
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(UserCreateViewModel model)
+    public Task<IActionResult> Create(UserCreateViewModel model)
+    {
+        model.IsReceptionistForm = false;
+        return CreateAccountAsync(model);
+    }
+
+    /// <summary>Shortcut page for the front desk: same as Create, but the role is always Receptionist.</summary>
+    [HttpGet]
+    public IActionResult RegisterReceptionist() =>
+        View(nameof(Create), new UserCreateViewModel { Role = Roles.Receptionist, IsReceptionistForm = true });
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> RegisterReceptionist(UserCreateViewModel model)
+    {
+        model.Role = Roles.Receptionist;
+        model.IsReceptionistForm = true;
+        return CreateAccountAsync(model);
+    }
+
+    private async Task<IActionResult> CreateAccountAsync(UserCreateViewModel model)
     {
         if (!Roles.All.Contains(model.Role)) ModelState.AddModelError(nameof(model.Role), "Invalid role.");
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View(nameof(Create), model);
 
         var user = new ApplicationUser
         {
@@ -75,7 +94,7 @@ public class UsersController : AppController
         if (!result.Succeeded)
         {
             foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
-            return View(model);
+            return View(nameof(Create), model);
         }
         await _users.AddToRoleAsync(user, model.Role);
         var profileWarning = await LinkProfileAsync(user, model.Role);
@@ -84,7 +103,9 @@ public class UsersController : AppController
         await _activity.LogAsync("User Created", $"{model.Role} account created for {user.Email}.");
         if (profileWarning is not null) Toast($"{model.Role} account created. {profileWarning}", "warning");
         else Toast($"{model.Role} account created for {user.Email}.");
-        return RedirectToAction(nameof(Index));
+        return model.IsReceptionistForm
+            ? RedirectToAction(nameof(Index), new { role = Roles.Receptionist })
+            : RedirectToAction(nameof(Index));
     }
 
     /// <summary>

@@ -1,11 +1,16 @@
 @model RescheduleViewModel
 @{
-    ViewData["Title"] = "Reschedule Appointment";
+    var request = Model.IsDoctorRequest;
+    ViewData["Title"] = request ? "Request a New Time" : "Reschedule Appointment";
 }
 <div class="page-header">
     <div>
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.AppointmentId">#@Model.AppointmentId</a></li><li class="breadcrumb-item active">Reschedule</li></ol></nav>
-        <h1 class="page-title">Reschedule appointment</h1>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Appointments</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.AppointmentId">#@Model.AppointmentId</a></li><li class="breadcrumb-item active">@(request ? "Request new time" : "Reschedule")</li></ol></nav>
+        <h1 class="page-title">@(request ? "Request a new time" : "Reschedule appointment")</h1>
+        @if (request)
+        {
+            <p class="page-subtitle">Pick a free slot and say why. The request goes to the patient, who accepts or declines the new time.</p>
+        }
     </div>
 </div>
 <form asp-action="Reschedule" asp-route-id="@Model.AppointmentId" method="post" novalidate data-loading>
@@ -26,8 +31,9 @@
                     <div class="d-flex justify-content-end mb-2"><span class="small text-muted" id="slotMessage"></span></div>
                     <div class="slot-grid mb-2" id="slotGrid" data-exclude-id="@Model.AppointmentId"></div>
                     <span asp-validation-for="NewTime" class="text-danger"></span>
-                    <div class="booking-step mt-4"><span class="num">3</span>Remarks</div>
+                    <div class="booking-step mt-4"><span class="num">3</span>@(request ? "Reason (required)" : "Remarks")</div>
                     <textarea asp-for="Remarks" class="form-control" rows="2" placeholder="Reason for rescheduling (visible to the patient)"></textarea>
+                    <span asp-validation-for="Remarks" class="text-danger"></span>
                 </div>
             </div>
         </div>
@@ -40,8 +46,8 @@
                     <div class="summary-row"><span class="k">Current</span><span class="v">@Model.CurrentDate.ToString("MMM d, yyyy") · @DateTime.Today.Add(Model.CurrentTime).ToString("h:mm tt")</span></div>
                     <div class="summary-row"><span class="k">New date</span><span class="v" id="sumDate">—</span></div>
                     <div class="summary-row"><span class="k">New time</span><span class="v" id="sumTime">—</span></div>
-                    <button type="submit" class="btn btn-primary w-100 mt-4"><i class="bi bi-arrow-repeat me-1"></i>Confirm reschedule</button>
-                    <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-light w-100 mt-2">Cancel</a>
+                    <button type="submit" class="btn btn-primary w-100 mt-4"><i class="bi bi-arrow-repeat me-1"></i>@(request ? "Send request to patient" : "Confirm reschedule")</button>
+                    <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-light w-100 mt-2">Back</a>
                 </div>
             </div>
         </div>

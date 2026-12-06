@@ -82,13 +82,14 @@
 
                     <!-- Role Tabs -->
                     <div class="d-flex bg-light rounded p-1 mb-4 border">
-                        <button type="button" class="btn btn-sm btn-light w-100 py-1 fw-semibold role-tab active" data-email="@(Env.IsDevelopment() ? "dr.santos@clinic.local" : "")">Clinical staff</button>
-                        <button type="button" class="btn btn-sm btn-light w-100 py-1 fw-semibold role-tab" data-email="@(Env.IsDevelopment() ? "admin@clinic.local" : "")">Admin</button>
-                        <button type="button" class="btn btn-sm btn-light w-100 py-1 fw-semibold role-tab" data-email="@(Env.IsDevelopment() ? "patient@clinic.local" : "")">Patients</button>
+                        <button type="button" class="btn btn-sm btn-light w-100 py-1 fw-semibold role-tab @(Model.SelectedRole == "Clinical" ? "active" : "")" data-role="Clinical" data-email="@(Env.IsDevelopment() ? "dr.santos@clinic.local" : "")">Clinical staff</button>
+                        <button type="button" class="btn btn-sm btn-light w-100 py-1 fw-semibold role-tab @(Model.SelectedRole == "Admin" ? "active" : "")" data-role="Admin" data-email="@(Env.IsDevelopment() ? "admin@clinic.local" : "")">Admin</button>
+                        <button type="button" class="btn btn-sm btn-light w-100 py-1 fw-semibold role-tab @(Model.SelectedRole == "Patient" ? "active" : "")" data-role="Patient" data-email="@(Env.IsDevelopment() ? "patient@clinic.local" : "")">Patients</button>
                     </div>
 
                     <form asp-action="Login" method="post" novalidate data-loading>
                         <input type="hidden" asp-for="ReturnUrl" />
+                        <input type="hidden" asp-for="SelectedRole" />
                         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 
                         <div class="mb-3">
@@ -169,6 +170,8 @@
                 this.classList.add('active', 'bg-white', 'shadow-sm');
                 var email = document.getElementById('Email');
                 if (email) email.value = this.dataset.email || '';
+                var selectedRole = document.getElementById('SelectedRole');
+                if (selectedRole) selectedRole.value = this.dataset.role || '';
             });
         });
     </script>

@@ -22,34 +22,50 @@
     <div><span class="text-muted d-block">Reason for visit</span><strong>@Model.ReasonForVisit</strong></div>
 </div>
 
+@if (Model.IsLocked)
+{
+    <div class="alert alert-info d-flex gap-2 small mb-3">
+        <i class="bi bi-lock-fill"></i>
+        <div><strong>This record is finalized.</strong> The clinical notes are locked and can no longer be changed. You can still write or release the patient-facing summary.</div>
+    </div>
+}
+
 <div class="row g-3">
     <div class="col-md-4">
         <label asp-for="ConsultationDate" class="form-label required"></label>
-        <input asp-for="ConsultationDate" type="date" class="form-control" max="@Clock.Today().ToString("yyyy-MM-dd")" />
+        <input asp-for="ConsultationDate" type="date" class="form-control" readonly="@Model.IsLocked" max="@Clock.Today().ToString("yyyy-MM-dd")" />
         <span asp-validation-for="ConsultationDate" class="text-danger"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="FollowUpDate" class="form-label"></label>
-        <input asp-for="FollowUpDate" type="date" class="form-control" />
+        <input asp-for="FollowUpDate" type="date" class="form-control" readonly="@Model.IsLocked" />
         <span asp-validation-for="FollowUpDate" class="text-danger"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="Status" class="form-label"></label>
-        <select asp-for="Status" asp-items="Html.GetEnumSelectList<ConsultationStatus>()" class="form-select"></select>
+        @if (Model.IsLocked)
+        {
+            <input type="hidden" asp-for="Status" />
+            <input type="text" class="form-control" value="@Model.Status" readonly aria-label="Status" />
+        }
+        else
+        {
+            <select asp-for="Status" asp-items="Html.GetEnumSelectList<ConsultationStatus>()" class="form-select"></select>
+        }
     </div>
     <div class="col-12">
         <label asp-for="Diagnosis" class="form-label required"></label>
-        <textarea asp-for="Diagnosis" class="form-control" rows="2"></textarea>
+        <textarea asp-for="Diagnosis" class="form-control" rows="2" readonly="@Model.IsLocked"></textarea>
         <span asp-validation-for="Diagnosis" class="text-danger"></span>
     </div>
     <div class="col-md-6">
         <label asp-for="TreatmentNotes" class="form-label"></label>
-        <textarea asp-for="TreatmentNotes" class="form-control" rows="5"></textarea>
+        <textarea asp-for="TreatmentNotes" class="form-control" rows="5" readonly="@Model.IsLocked"></textarea>
         <span asp-validation-for="TreatmentNotes" class="text-danger"></span>
     </div>
     <div class="col-md-6">
         <label asp-for="PrescriptionNotes" class="form-label"></label>
-        <textarea asp-for="PrescriptionNotes" class="form-control" rows="5"></textarea>
+        <textarea asp-for="PrescriptionNotes" class="form-control" rows="5" readonly="@Model.IsLocked"></textarea>
         <span asp-validation-for="PrescriptionNotes" class="text-danger"></span>
     </div>
 </div>

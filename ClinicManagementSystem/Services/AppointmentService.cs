@@ -26,7 +26,11 @@ public interface IAppointmentService
     /// explicitly chose "Start consultation early".</param>
     Task<ServiceResult> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string action, string? remarks, string actor, bool allowEarly = false);
 
-    Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor);
+    /// <param name="asRequest">
+    /// True when a doctor proposes the new time: the appointment moves to the new slot as Pending,
+    /// so the PATIENT accepts or declines it (AwaitingPatientConfirmation). False (staff) confirms it as Rescheduled.
+    /// </param>
+    Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor, bool asRequest = false);
 }
 
 /// <summary>
@@ -118,10 +122,13 @@ public class AppointmentService : IAppointmentService
         if (patient.AccountStatus != RecordStatus.Active)
             return ServiceResult.Fail("This patient record is inactive.");
 
-        var doctor = await _db.Doctors.AsNoTracking().FirstOrDefaultAsync(d => d.DoctorId == doctorId);
+        var doctor = await _db.Doctors.AsNoTracking().Include(d => d.Specialization).FirstOrDefaultAsync(d => d.DoctorId == doctorId);
         if (doctor is null || doctor.IsArchived) return ServiceResult.Fail("Doctor not found.");
         if (doctor.AvailabilityStatus != AvailabilityStatus.Available)
             return ServiceResult.Fail($"{doctor.FullName} is not currently accepting appointments.");
+        // Turning a specialization off hides its doctors from patients; staff bookings must respect it too.
+        if (doctor.Specialization is { Status: not RecordStatus.Active })
+            return ServiceResult.Fail($"{doctor.Specialization.Name} is not currently offered, so {doctor.FullName} cannot be booked.");
 
         var slots = await GetSlotsAsync(doctorId, day, excludeAppointmentId);
         var slot = slots.FirstOrDefault(s => s.Time == time);
@@ -164,7 +171,8 @@ public class AppointmentService : IAppointmentService
         if (initialStatus == AppointmentStatus.Pending)
         {
             var openRequests = await _db.Appointments.CountAsync(a =>
-                a.PatientId == patientId && a.Status == AppointmentStatus.Pending && a.AppointmentDate >= Now.Date);
+                a.PatientId == patientId && a.Status == AppointmentStatus.Pending && a.AppointmentDate >= Now.Date
+                && !a.AwaitingPatientConfirmation); // a time the doctor proposed is not the patient's own request
             if (openRequests >= MaxPendingRequestsPerPatient)
                 return ServiceResult<Appointment>.Fail(
                     $"You already have {openRequests} appointment requests waiting for approval. " +
@@ -216,6 +224,7 @@ public class AppointmentService : IAppointmentService
 
         var from = appointment.Status;
         appointment.Status = newStatus;
+        appointment.AwaitingPatientConfirmation = false; // any status change settles a pending doctor proposal
         appointment.UpdatedDate = Now;
         if (!string.IsNullOrWhiteSpace(remarks)) appointment.Remarks = remarks.Trim();
 
@@ -235,19 +244,27 @@ public class AppointmentService : IAppointmentService
         return ServiceResult.Ok();
     }
 
-    public Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor) =>
+    public Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor, bool asRequest = false) =>
         WithConflictRetryAsync(
-            () => RescheduleInTransactionAsync(appointmentId, newDate, newTime, remarks, actor),
+            () => RescheduleInTransactionAsync(appointmentId, newDate, newTime, remarks, actor, asRequest),
             ServiceResult.Fail(SlotJustTakenMessage));
 
-    private async Task<ServiceResult> RescheduleInTransactionAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor)
+    private async Task<ServiceResult> RescheduleInTransactionAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor, bool asRequest)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
         var appointment = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
         if (appointment is null) return ServiceResult.Fail("Appointment not found.");
-        if (!AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled))
+        if (asRequest)
+        {
+            // A doctor's reschedule request only applies to a confirmed visit; it becomes a new Pending
+            // request at the proposed time (the one deliberate step back from confirmed to Pending).
+            if (appointment.Status is not (AppointmentStatus.Approved or AppointmentStatus.Rescheduled))
+                return ServiceResult.Fail($"A {appointment.Status} appointment cannot be sent back for rescheduling.");
+        }
+        else if (!AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled))
             return ServiceResult.Fail($"A {appointment.Status} appointment cannot be rescheduled.");
+        var newStatus = asRequest ? AppointmentStatus.Pending : AppointmentStatus.Rescheduled;
         if (appointment.AppointmentDate == newDate.Date && appointment.AppointmentTime == newTime)
             return ServiceResult.Fail("Please choose a different date or time.");
 
@@ -259,18 +276,20 @@ public class AppointmentService : IAppointmentService
         var from = appointment.Status;
         appointment.AppointmentDate = newDate.Date;
         appointment.AppointmentTime = newTime;
-        appointment.Status = AppointmentStatus.Rescheduled;
+        appointment.Status = newStatus;
+        appointment.AwaitingPatientConfirmation = asRequest; // doctor proposal: the patient must accept it
         appointment.UpdatedDate = Now;
         if (!string.IsNullOrWhiteSpace(remarks)) appointment.Remarks = remarks.Trim();
 
-        var note = $"Moved from {oldText} to {newDate:MMM d, yyyy} {DateTime.Today.Add(newTime):h:mm tt}."
+        var note = (asRequest ? "Doctor requested a new time: " : "")
+                   + $"Moved from {oldText} to {newDate:MMM d, yyyy} {DateTime.Today.Add(newTime):h:mm tt}."
                    + (string.IsNullOrWhiteSpace(remarks) ? "" : " " + remarks.Trim());
         _db.AppointmentHistories.Add(new AppointmentHistory
         {
             AppointmentId = appointmentId,
             FromStatus = from,
-            ToStatus = AppointmentStatus.Rescheduled,
-            Action = "Rescheduled",
+            ToStatus = newStatus,
+            Action = asRequest ? "Reschedule requested" : "Rescheduled",
             Notes = note.Length > 500 ? note[..500] : note,
             ChangedBy = actor,
             ChangedAt = Now
@@ -278,7 +297,7 @@ public class AppointmentService : IAppointmentService
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        await _activity.LogAsync("Appointment Rescheduled", $"Appointment #{appointmentId} moved to {newDate:MMM d}",
+        await _activity.LogAsync(asRequest ? "Reschedule Requested" : "Appointment Rescheduled", $"Appointment #{appointmentId} moved to {newDate:MMM d}",
             "Appointment", appointmentId, actor);
         return ServiceResult.Ok();
     }

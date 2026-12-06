@@ -71,4 +71,32 @@ public class AppointmentStatusRulesTests
         Assert.False(AppointmentStatusRules.PatientCanCancel(past, now));
         Assert.False(AppointmentStatusRules.PatientCanCancel(completed, now));
     }
+
+    [Fact(DisplayName = "TC-RUL-03 A pending request becomes overdue once its time passes")]
+    public void OverdueDetection()
+    {
+        var now = new DateTime(2030, 1, 7, 10, 0, 0);
+        var pendingPast = new Appointment { AppointmentDate = now.Date, AppointmentTime = new(9, 0, 0), Status = AppointmentStatus.Pending };
+        var pendingFuture = new Appointment { AppointmentDate = now.Date, AppointmentTime = new(11, 0, 0), Status = AppointmentStatus.Pending };
+        var approvedPast = new Appointment { AppointmentDate = now.Date, AppointmentTime = new(9, 0, 0), Status = AppointmentStatus.Approved };
+
+        Assert.True(AppointmentStatusRules.IsOverdue(pendingPast, now));
+        Assert.False(AppointmentStatusRules.IsOverdue(pendingFuture, now));
+        Assert.False(AppointmentStatusRules.IsOverdue(approvedPast, now));
+    }
+
+    [Fact(DisplayName = "TC-RUL-04 A confirmed visit becomes an overdue consultation once its time passes")]
+    public void ConsultationOverdueDetection()
+    {
+        var now = new DateTime(2030, 1, 7, 10, 0, 0);
+        var approvedPast = new Appointment { AppointmentDate = now.Date.AddDays(-1), AppointmentTime = new(9, 0, 0), Status = AppointmentStatus.Approved };
+        var rescheduledPast = new Appointment { AppointmentDate = now.Date, AppointmentTime = new(9, 0, 0), Status = AppointmentStatus.Rescheduled };
+        var approvedFuture = new Appointment { AppointmentDate = now.Date, AppointmentTime = new(11, 0, 0), Status = AppointmentStatus.Approved };
+        var completedPast = new Appointment { AppointmentDate = now.Date.AddDays(-1), AppointmentTime = new(9, 0, 0), Status = AppointmentStatus.Completed };
+
+        Assert.True(AppointmentStatusRules.IsConsultationOverdue(approvedPast, now));
+        Assert.True(AppointmentStatusRules.IsConsultationOverdue(rescheduledPast, now));
+        Assert.False(AppointmentStatusRules.IsConsultationOverdue(approvedFuture, now));
+        Assert.False(AppointmentStatusRules.IsConsultationOverdue(completedPast, now));
+    }
 }
