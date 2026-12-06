@@ -55,10 +55,28 @@ public class AccountController : AppController
             return View(model);
         }
 
+        // The role tabs are only a UI choice; enforce the selected role here on the server.
+        // "Clinical" includes doctors and receptionists, while Admin and Patient are separate.
+        var matchesSelectedRole = false;
+        if (user is not null)
+        {
+            matchesSelectedRole = model.SelectedRole switch
+            {
+                "Clinical" => await _users.IsInRoleAsync(user, Roles.Doctor)
+                              || await _users.IsInRoleAsync(user, Roles.Receptionist),
+                "Admin" => await _users.IsInRoleAsync(user, Roles.Administrator),
+                "Patient" => await _users.IsInRoleAsync(user, Roles.Patient),
+                _ => false
+            };
+        }
+        if (!matchesSelectedRole)
+        {
+            ModelState.AddModelError(string.Empty, "Invalid email, password, or selected role.");
+            return View(model);
+        }
+
         // lockoutOnFailure: 5 wrong passwords lock the account for 10 minutes (see Program.cs).
-        var result = user is null
-            ? Microsoft.AspNetCore.Identity.SignInResult.Failed
-            : await _signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+        var result = await _signIn.PasswordSignInAsync(user!, model.Password, model.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {

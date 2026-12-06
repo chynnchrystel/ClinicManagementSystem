@@ -8,6 +8,9 @@ public class LoginViewModel
     [Required, EmailAddress]
     public string Email { get; set; } = string.Empty;
 
+    [Required, RegularExpression("^(Clinical|Admin|Patient)$", ErrorMessage = "Choose a valid sign-in role.")]
+    public string SelectedRole { get; set; } = "Clinical";
+
     [Required, DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
