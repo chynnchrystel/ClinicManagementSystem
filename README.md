@@ -10,7 +10,7 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 | Database | **MySQL 8** via Entity Framework Core 10 (Oracle `MySql.EntityFrameworkCore` 10.0.12) |
 | Auth | ASP.NET Core Identity (hashed passwords, roles, lockout) |
 | UI | Bootstrap 5, Bootstrap Icons, Chart.js, Fetch API (AJAX), jQuery Validation |
-| Tests | xUnit + `WebApplicationFactory` integration tests (**86 tests, all passing**) |
+| Tests | **Playwright for .NET + NUnit** end-to-end UI tests (39 test cases across 5 features) |
 
 ## Quick start
 
@@ -33,7 +33,7 @@ in `appsettings.Development.json`, default `Demo@12345`):
 | Doctor | `dr.santos@clinic.local` (also `dr.cruz`, `dr.lim`, `dr.garcia`) |
 | Patient | `patient@clinic.local`, `ana.reyes@clinic.local` |
 
-Run the tests (no MySQL needed – they use an in-memory SQLite database):
+Run the UI tests (no MySQL needed – each test starts the app with an in-memory SQLite database and drives it in Microsoft Edge; see `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests/README.md`):
 
 ```powershell
 dotnet test ClinicManagementSystem.sln
@@ -58,7 +58,7 @@ Clinic Appointment System/
 │  ├─ Views/                         Razor views + partials (one folder per controller, Shared/)
 │  ├─ wwwroot/                       css/site.css, js/*.js, images/, lib/ (Bootstrap, jQuery)
 │  ├─ Migrations/                    EF Core migrations
-│  ├─ Tests/ClinicManagementSystem.Tests/   xUnit unit + integration tests
+│  ├─ Tests/ClinicManagementSystem.Tests/   Playwright + NUnit UI tests (page objects, 39 test cases)
 │  ├─ Program.cs, appsettings.json, ClinicManagementSystem.csproj
 ├─ Database/                         MySQL scripts (create DB/user, schema, sample data)
 └─ Docs/                             SRS, ERD, installation guide, test cases, presentation

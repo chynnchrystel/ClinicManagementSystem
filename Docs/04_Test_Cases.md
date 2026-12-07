@@ -1,90 +1,118 @@
 # Test Case Document
 
 **System:** CareWell – Clinic Appointment and Patient Management System
-**Execution date:** November 30, 2026  **Environment:** Windows 11, .NET SDK 10.0.300, MySQL 8.0.21
+**Automated run:** December 7, 2026  **Environment:** Windows 11, .NET SDK 10.0.401, Microsoft Edge 158 (headless), Playwright for .NET 1.65, NUnit 4.4
 
 Two kinds of testing were performed and **only executed tests are marked Pass**:
 
-1. **Automated tests** – xUnit project `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests`
-   (86 test runs: unit tests of the services + integration tests that boot the full MVC app with
-   `WebApplicationFactory` on an in-memory SQLite database). Command: `dotnet test ClinicManagementSystem.sln`.
-   Result of the final run: **Passed 86 / Failed 0 / Skipped 0** (raw output: `Docs/test-run-output.txt`).
-2. **Manual / scripted system tests against MySQL** – the application was run on MySQL
-   (`carewell_clinic_db`) and exercised through the browser and HTTP scripts (section C).
+1. **Automated end-to-end UI tests**: Playwright for .NET + NUnit project
+   `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests` (structure and usage: its `README.md`).
+   Each test starts the real application on a local port with a private in-memory SQLite database seeded
+   with the demo data, then drives it in a real browser through page objects. The server clock and the browser
+   clock are frozen at **Tuesday, January 8, 2030, 07:00**, so date rules give the same result on every run.
+   Command: `dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests`.
+   Result of the final run: **Passed 39 / Failed 0 / Skipped 0** in 4.0 minutes (raw output: `Docs/test-run-output.txt`).
+2. **Manual / scripted system tests against MySQL** (section B, executed November 30, 2026).
 
-Defects found during testing (and fixed before the final run) are listed in section D.
-
-Login password for all seeded test accounts in automated tests: `Test@12345`; in the MySQL run: `Demo@12345`.
+Login password for all seeded accounts in the automated tests: `Test@12345` (`appsettings.test.json`); in the MySQL run: `Demo@12345`.
 
 ---
 
-## A. Automated unit tests (services and business rules)
+## Selected features
 
-| Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
-|---|---|---|---|---|---|---|
-| TC-APP-01 | Create appointment in a free slot | Doctor with Monday 09:00–12:00 schedule; clock = Mon 08:00 | `CreateAsync` for next Monday 09:00 | Succeeds; status Pending; 1 history row | Saved as Pending with 1 history row | Pass |
-| TC-APP-02 | Double booking prevention | Appointment at Mon 09:00 exists | Book another patient, same doctor/time | Rejected "already booked"; 1 appointment in DB | Rejected with "already booked"; count = 1 | Pass |
-| TC-APP-03 | Patient time clash | Patient booked Mon 09:00 with doctor A | Book same patient, doctor B, same time | Rejected "patient already has…" | Rejected as expected | Pass |
-| TC-APP-04 | Past-date booking | Clock = Mon 2030-01-07 | Book 2029-12-31 | Rejected "…past" | Rejected | Pass |
-| TC-APP-05 | Outside availability | Schedule Mon 09–12 only | Book Tue 09:00, Mon 14:00, Mon 09:10 | All rejected ("outside…") | All three rejected | Pass |
-| TC-APP-06 | Doctor on leave | Doctor status = On Leave | Book free slot | Rejected | Rejected | Pass |
-| TC-APP-07 | Slot generation | One booking at 09:00; then clock 10:15 | `GetSlotsAsync` future Monday and today | 6 slots, 5 free; today only 3 free | 6/5 and 3 as expected | Pass |
-| TC-APP-08 | Approve → cancel, final state locked | Pending appointment | Approve, cancel, try approve again | First two succeed; third rejected; 3 history rows; slot free | As expected | Pass |
-| TC-APP-09 | Complete before date | Approved appointment next week | Change status to Completed | Rejected | Rejected | Pass |
-| TC-APP-10 | Reschedule | Approved Mon 09:00 | Reschedule to 10:00 | Status Rescheduled, time 10:00, 09:00 free | As expected | Pass |
-| TC-APP-11 | Reschedule into taken slot | 10:00 taken by other patient | Reschedule 09:00 → 10:00 | Rejected | Rejected | Pass |
-| TC-APP-12 | Inactive patient | Patient Inactive | Book free slot | Rejected | Rejected | Pass |
-| TC-SCH-01 | Overlapping schedule | Mon 09–12 exists | Validate Mon 11–14 | Rejected "overlaps" | Rejected | Pass |
-| TC-SCH-02 | Adjacent / other day | Mon 09–12 exists | Validate Mon 12–15 and Tue 09–12 | Both allowed | Both allowed | Pass |
-| TC-SCH-03 | End before start | – | Validate Fri 15–13 | Rejected | Rejected | Pass |
-| TC-SCH-04 | Edit without self-clash | Existing block | Extend end to 12:30 and validate | Allowed | Allowed | Pass |
-| TC-RUL-01 | Status transition matrix (7 cases) | – | Pending→Approved ✓, Pending→Completed ✗, Approved→Completed ✓, Approved→Rescheduled ✓, Rescheduled→Approved ✓, Completed→Cancelled ✗, Cancelled→Approved ✗ | Matches the state machine | All 7 matched | Pass |
-| TC-RUL-02 | Patient cancel eligibility | Now = 10:00 | Future approved, past approved, completed | true / false / false | true / false / false | Pass |
-| TC-APP-16 | Early completion | Approved and Pending appointments next week | Complete each with `allowEarly` | Approved → Completed and its slot is free; Pending rejected | As expected | Pass |
+Five functional features were selected. Each performs meaningful operations on the database and is reachable
+from the sidebar. Individual buttons and fields are not treated as features.
 
-## B. Automated integration tests (full MVC pipeline, Identity, anti-forgery)
+| # | Feature | Actors | Functional requirements | Main business rules |
+|---|---|---|---|---|
+| 1 | User authentication and role-based access | All roles | FR-AUTH-01, 02, 03, 04, 08, 09, 10; FR-USR-01 | Selected role tab must match the account's role; one generic error for bad credentials; password ≥ 8 chars with upper, lower, digit, symbol; lockout after 5 failures for 10 minutes; deactivated accounts cannot sign in; wrong role → Access Denied |
+| 2 | Appointment booking | Patient, Receptionist, Admin | FR-APP-01, 02, 03, 12 | Patient request → Pending, staff booking → Approved; no past date/time; at most 6 months ahead; only inside the doctor's active schedule; no double booking; no booking of a doctor whose specialization is inactive |
+| 3 | Appointment status workflow | Receptionist, Admin, Doctor, Patient | FR-APP-04 … 09 | Allowed transitions only (Completed and Cancelled are final); rejection records a reason; reschedule frees the old slot; patients act only on their own appointments; no completion before the scheduled date; unapproved past requests become Overdue; a doctor's proposed new time needs the patient's answer |
+| 4 | Doctor schedule management | Admin, Doctor | FR-SCH-01 … 06 | End after start; block fits at least one slot; no overlapping active blocks per doctor and day; slot length validated; inactive blocks generate no slots; doctors manage only their own schedule |
+| 5 | Consultation records | Doctor, Admin, Patient | FR-CON-01 … 06; FR-APP-07a | Only the assigned doctor records; receptionists have no access; one record per appointment; early start only for confirmed future visits; Finalized records lock clinical notes; release needs a patient summary; patients see only released summaries |
 
-| Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
-|---|---|---|---|---|---|---|
-| TC-AUTH-01 | Valid login | Seeded admin | GET login, POST credentials + token, GET dashboard | 302 to dashboard; dashboard 200 with "Clinic Overview" | As expected | Pass |
-| TC-AUTH-02 | Invalid login | Seeded receptionist | POST wrong password | Form redisplayed "Invalid email or password"; dashboard redirects to login | As expected | Pass |
-| TC-AUTH-03 | Unknown e-mail | – | POST unknown e-mail | Same generic message | As expected | Pass |
-| TC-AUTH-04 | Logout | Signed in | POST /Account/Logout, GET dashboard | Redirect to login | As expected | Pass |
-| TC-AUTH-05 | Protected routes | Anonymous | GET /Dashboard, /Patients, /Appointments, /Consultations, /Users | All redirect to login | All redirected | Pass |
-| TC-AUTH-06 | Role-based dashboards | Doctor & patient accounts | Login each, GET / | Doctor sees "Today's Appointments"; patient sees "Next Appointment" | As expected | Pass |
-| TC-AUTH-07 | Patient registration | – | POST register form | Redirect to dashboard; Patient row linked to new user | As expected | Pass |
-| TC-AUTH-08 | Anti-forgery | Signed in | POST without token | 400 Bad Request | 400 | Pass |
-| TC-AUTHZ-01 | Forbidden pages (9 cases) | Patient, receptionist, doctor | Patient → /Patients, /Users, /Consultations, /Doctors/Create; Receptionist → /Users, /Consultations, /Specializations/Create; Doctor → /Patients, /Appointments/Create | Redirect to Access Denied | All 9 redirected | Pass |
-| TC-AUTHZ-02 | Allowed pages (8 cases) | Each role | Admin /Users, /Consultations; Receptionist /Patients, /Appointments/Create; Doctor /Consultations, /DoctorSchedules; Patient /Appointments/Create, /Consultations/MySummaries | 200 OK | All 200 | Pass |
-| TC-AUTHZ-03 | URL/ID tampering – appointments | Two patients' appointments | Patient opens own and another's Details/{id} | Own 200; other → Access Denied | As expected | Pass |
-| TC-AUTHZ-04 | Doctor vs unassigned consultation | Consultation of another doctor's patient | Dr. Santos opens Details and Edit | Access Denied | Access Denied | Pass |
-| TC-AUTHZ-05 | Released summaries only | Own unreleased record, other patient's released record | Patient opens Summary/{id} and Details/{id} | 404, 404, Access Denied | As expected | Pass |
-| TC-AUTHZ-06 | Patient cannot approve via AJAX | Own Pending appointment | POST /Appointments/UpdateStatus approve | 403; status unchanged | 403; still Pending | Pass |
-| TC-AUTHZ-07 | Doctor cannot edit other doctor's schedule | Dr. Lim's schedule | Dr. Santos GET Edit | Access Denied | Access Denied | Pass |
-| TC-PAT-01 | Patient CRUD + live search | Receptionist | Create → Details → AJAX search → Edit → Deactivate | Each step redirects correctly; partial HTML only for AJAX; DB shows new name/phone and Inactive | As expected | Pass |
-| TC-PAT-02 | Patient validation | Receptionist | Submit empty first name; submit future birth date | Form redisplayed with both errors; no row added | As expected | Pass |
-| TC-SPEC-01 | Specialization CRUD | Admin | Create "Neurology", duplicate, edit to Inactive, delete | Created; duplicate rejected; updated; deleted | As expected | Pass |
-| TC-SPEC-02 | In-use specialization | Cardiology has doctors | Delete Cardiology | Deactivated, not deleted | Deactivated | Pass |
-| TC-DOC-01 | Doctor CRUD with login | Admin | Create (with account), log in as new doctor, edit to On Leave, delete | All succeed; doctor can log in; record removed | As expected | Pass |
-| TC-DOC-02 | Duplicate license | Existing PRC-0102345 | Create doctor with same license | "already registered" | As expected | Pass |
-| TC-DOC-03 | Malicious upload | Admin | Upload "photo.png" containing non-image bytes | Rejected "does not match a valid image"; no doctor saved | As expected | Pass |
-| TC-DOC-04 | Archive blocks the doctor's login | Doctor with login and a past completed visit, signed in | Admin deletes (→ archived); try new login; reuse old session; admin restores; log in | New login refused; old session shows none of the doctor's appointments; after restore login works | As expected | Pass |
-| TC-DOC-05 | Delete removes the login | Doctor with login, no appointments | Admin deletes; re-create with the same e-mail and a login | Account removed; re-create succeeds and is linked | As expected | Pass |
-| TC-DOC-06 | E-mail change follows to the login | Doctor with login | Edit e-mail to the receptionist's e-mail; then to a new e-mail; log in with new and old | First edit rejected ("Another user account already uses this email"); new e-mail logs in, old one fails | As expected | Pass |
-| TC-SCH-05 | Schedule create + overlap (web) | Dr. Santos, no Sunday block | Add Sun 09–11, then Sun 10:30–12 | First saved; second "overlaps"; 1 Sunday block | As expected | Pass |
-| TC-SCH-06 | Deactivate schedule | Dr. Lim Wednesday block | Toggle status, request Wednesday slots | No slots returned | `"slots":[]` | Pass |
-| TC-WF-01 | Full appointment lifecycle | Patient Ana, receptionist | Patient requests (with tampered PatientId=1) → receptionist approves via AJAX → reschedules → patient cancels | Booked for Ana (not #1); history Requested→Approved→Rescheduled→Cancelled; date = new date | As expected | Pass |
-| TC-WF-02 | Double booking via web | Receptionist | Book slot for patient A, then same slot for patient B | Second form shows "already booked"; 1 row | As expected | Pass |
-| TC-WF-03 | Past date via web | Patient | POST date 3 days ago | "cannot be in the past" | As expected | Pass |
-| TC-WF-04 | Reject request | Pending future appointment | AJAX reject with reason | Status Cancelled; remarks "Request declined: …" | As expected | Pass |
-| TC-WF-05 | Consultation creation | Approved appointment yesterday | Doctor opens Create, posts form (release + complete) | Record saved; appointment Completed; second Create redirects to Edit | As expected | Pass |
-| TC-WF-06 | Consultation for other doctor | Dr. Lim's appointment | Dr. Santos GET Consultations/Create | Access Denied | Access Denied | Pass |
-| TC-WF-07 | Calendar & AJAX filter | Receptionist | GET CalendarEvents (±30 days); AJAX /Appointments?status=Completed | Events returned; partial contains only Completed badges | As expected | Pass |
-| TC-WF-08 | AJAX doctor lookup | Patient | GET AvailableDoctors?specializationId=Cardiology | Only cardiologists; working days include Monday | As expected | Pass |
-| TC-WF-10 | Start consultation early | Dr. Santos, approved appointment in 10 days | Details shows the early button; normal Create refused; Create with `early=true`; POST with complete unticked | Form shows "Early consultation"; appointment Completed; history "Completed early" | As expected | Pass |
-| TC-WF-11 | Early start limits | Pending appointment; approved appointment of Dr. Santos | Santos opens pending with `early=true`; Dr. Lim opens Santos's appointment with `early=true` | No early button and refused for pending; Access Denied for Dr. Lim | As expected | Pass |
+**Scenario types used:** Valid (successful operation), Invalid (rejected input), Prohibited (forbidden operation),
+Boundary (limits), Accuracy (saved and displayed data is correct), Business rule (rule enforcement).
 
-## C. System tests on MySQL (manual / scripted)
+Each test case below is one NUnit test, named after its ID (e.g. `TC-BOOK-05` → `TC_BOOK_05_SameSlotCannotBeBookedTwice`).
+"Arrange" steps that would be slow through the UI (e.g. an appointment that is already overdue) are prepared in
+the test database; the behaviour under test is always performed in the browser.
+
+## A. Automated end-to-end tests (Playwright + NUnit)
+
+### Feature 1 – User authentication and role-based access (`Tests/Authentication/AuthenticationTests.cs`)
+
+| Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|---|---|
+| TC-AUTH-01 | Valid | Patient signs in | patient@clinic.local + correct password | Choose **Patients** tab, enter credentials, Sign in | Redirected to the patient dashboard ("Hello, Miguel") | Patient dashboard shown | Pass |
+| TC-AUTH-02 | Invalid | Wrong password | patient@clinic.local + `Wrong123!` | Patients tab, sign in | "Invalid email or password."; stays on login page | Message shown, still on login page | Pass |
+| TC-AUTH-03 | Business rule | Correct credentials, wrong role tab | patient@clinic.local on **Admin** tab | Sign in | "Invalid email, password, or selected role." | Message shown, not signed in | Pass |
+| TC-AUTH-04 | Boundary | Lockout after 5 failures | reception@clinic.local | Wrong password 5 times, then the correct password | Attempts 1–4: generic error; attempt 5: "…locked for 10 minutes."; correct password still refused | As expected | Pass |
+| TC-AUTH-05 | Invalid / Boundary | Password rules on registration | Juan Dela Cruz; passwords `Abc123!`, `Abcd1234`, `Abcd123!` | Register with each password | 7 chars → "minimum length of 8"; no symbol → "non alphanumeric" error and no account; `Abcd123!` → account created and signed in | As expected | Pass |
+| TC-AUTH-06 | Accuracy | Registration creates a linked patient record | Juan Dela Cruz, born 2000-01-15, juan.delacruz@mail.example | Register; check database; receptionist opens the patient's details | One login and exactly one linked Patient row with the same name, e-mail and birth date; receptionist sees the same details | As expected | Pass |
+| TC-AUTH-07 | Prohibited | Patient opens an admin page | Signed in as patient | Open `/Users` | Access Denied page | Access Denied shown | Pass |
+| TC-AUTH-08 | Business rule | Deactivated account | Admin deactivates ana.reyes@clinic.local | Admin: Users → Edit → untick Active → Save; Ana signs in | "This account has been deactivated. Please contact the clinic." | As expected | Pass |
+
+### Feature 2 – Appointment booking (`Tests/AppointmentBooking/AppointmentBookingTests.cs`)
+
+| Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|---|---|
+| TC-BOOK-01 | Valid | Patient requests an appointment | Miguel; Dr. Santos; Wed Jan 9, 2030 9:00 AM | Book Appointment → doctor → date → slot → reason → Send request; receptionist opens Pending tab | Status **Pending**, confirmation toast; request listed under Pending for the receptionist | As expected | Pass |
+| TC-BOOK-02 | Valid | Receptionist books for a patient | Miguel; Dr. Cruz; Wed 10:00 AM | Select patient → doctor → date → slot → reason → Book appointment | Status **Approved** immediately; toast "Appointment booked and approved." | As expected | Pass |
+| TC-BOOK-03 | Invalid | Past date and past time | Yesterday (Jan 7); today 6:30 AM (clock 7:00 AM) | Pick yesterday (no slots offered); send it anyway; send today 6:30 | "Please choose today or a future date."; "Appointment date cannot be in the past."; "Appointments cannot be booked in the past."; nothing saved | As expected | Pass |
+| TC-BOOK-04 | Boundary | 6-month booking limit | Jul 8, 2030 (= today + 6 months) and Jul 9, 2030 | Book Jul 8 9:00; send Jul 9 9:00 | Jul 8 accepted (Pending); Jul 9 rejected "…at most 6 months in advance." | As expected | Pass |
+| TC-BOOK-05 | Business rule | Double booking | Ana and Miguel, Dr. Santos, Wed 9:00 | Ana selects 9:00; Miguel books 9:00; Ana submits | Miguel's booking saved; Ana gets "The selected time slot is already booked…"; 9:00 then shown as taken | As expected | Pass |
+| TC-BOOK-06 | Business rule | Outside the doctor's schedule | Dr. Santos; Sunday Jan 13; Wed 9:00 PM | Pick Sunday; send Sunday 9:00 and Wed 21:00 | "The doctor has no schedule on Sundays…"; both requests rejected "…outside the doctor's available schedule." | As expected | Pass |
+| TC-BOOK-07 | Business rule | Inactive specialization | Receptionist booking Dr. Santos; admin sets General Medicine Inactive | Receptionist fills the form; admin deactivates the specialization; receptionist submits | "General Medicine is not currently offered, so … cannot be booked."; nothing saved | As expected | Pass |
+| TC-BOOK-08 | Accuracy | Saved data matches input | Miguel; Dr. Santos; Wed 10:30 AM; "Blood pressure monitoring" | Book, then read the details page and the database | Details show Wednesday, January 9, 2030, 10:30 AM, Dr. Santos, Miguel Torres and the reason; one history entry "Requested" by patient@clinic.local; database values equal the input | As expected | Pass |
+
+### Feature 3 – Appointment status workflow (`Tests/AppointmentWorkflow/AppointmentWorkflowTests.cs`)
+
+| Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|---|---|
+| TC-WF-01 | Valid | Approve from the list | Pending request, Wed 9:00 | Receptionist: Appointments → Pending tab → Approve → confirm | Badge changes to **Approved** without a page reload; toast "Appointment approved."; history "Approved" | As expected | Pass |
+| TC-WF-02 | Valid | Reject with reason | Pending request | Details → Decline → reason "Doctor unavailable" → confirm | Status **Cancelled**; history "Rejected" with the reason | As expected | Pass |
+| TC-WF-03 | Valid / Accuracy | Reschedule | Approved, Wed 9:00 | Details → Change date/time → Thu Jan 10, 10:00 → confirm | Status **Rescheduled**; history "Moved from … to Jan 10, 2030 10:00 AM"; Wed 9:00 bookable again | As expected | Pass |
+| TC-WF-04 | Prohibited | Change a Completed appointment | Completed appointment (yesterday) | Look for Approve/Change date/time; open Reschedule URL directly | No buttons; "A Completed appointment cannot be rescheduled."; status unchanged | As expected | Pass |
+| TC-WF-05 | Prohibited | Another patient's appointment | Ana's Approved appointment; signed in as Miguel | Open its details URL; post a cancel request | Access Denied for both; Ana's appointment stays Approved | As expected | Pass |
+| TC-WF-06 | Business rule | Complete before the scheduled date | Approved for next Monday; Dr. Santos | No completion button; send a complete request | "An appointment cannot be completed before its scheduled date."; status unchanged | As expected | Pass |
+| TC-WF-07 | Business rule | Overdue request | Pending request for yesterday 10:00 | Receptionist opens the details | Badge **Overdue**; "Overdue – this request was not approved in time"; no Approve, only Reschedule | As expected | Pass |
+| TC-WF-08 | Business rule | Doctor proposes a new time | Approved visit yesterday 10:00 (consultation overdue) | Dr. Santos: Request new time → Thu 10:00 + reason; receptionist opens it; patient accepts | Pending + awaiting patient; receptionist has no Approve button; after patient accepts: **Rescheduled** at Thu 10:00 | As expected | Pass |
+
+### Feature 4 – Doctor schedule management (`Tests/DoctorSchedules/DoctorScheduleTests.cs`)
+
+| Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|---|---|
+| TC-SCH-01 | Valid | Add a schedule block | Admin; Dr. Santos, Saturday 08:00–12:00, 30 min | Doctor Schedules → Add → fill → Save; preview Saturday Jan 12 | "Schedule added."; block on the Saturday column "30-min slots · Active"; 8 free slots 8:00 AM … 11:30 AM | As expected | Pass |
+| TC-SCH-02 | Invalid | End before start | Saturday 13:00–09:00 | Fill → Save | "End time must be later than start time."; nothing saved | As expected | Pass |
+| TC-SCH-03 | Boundary | Block shorter than one slot | Saturday 09:00–09:20, 30 min | Fill → Save | "The schedule must be long enough for at least one appointment slot."; nothing saved | As expected | Pass |
+| TC-SCH-04 | Business rule | Overlapping block | Existing Monday 9:00–12:00 and 13:00–17:00; new Monday 11:00–14:00 | Fill → Save | "This overlaps an existing Monday schedule…"; block count unchanged | As expected | Pass |
+| TC-SCH-05 | Boundary | Slot length limits | Slot lengths 9, 10, 120, 121 | Check dropdown options; send each value | Dropdown offers 15, 20, 30, 45, 60; 9 and 121 rejected "must be between 10 and 120"; 10 and 120 saved | As expected | Pass |
+| TC-SCH-06 | Business rule | Deactivated block | Dr. Santos Wednesday 9:00–12:00 (his only Wednesday block) | Deactivate → confirm; preview Wednesday; patient tries to book Wednesday | Block shows Inactive; "The doctor has no schedule on Wednesdays…"; patient gets no slots | As expected | Pass |
+| TC-SCH-07 | Prohibited | Edit another doctor's schedule | Signed in as Dr. Santos; Dr. Cruz's Monday block | Open its Edit URL | Access Denied | Access Denied shown | Pass |
+
+### Feature 5 – Consultation records (`Tests/Consultations/ConsultationTests.cs`)
+
+| Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|---|---|
+| TC-CON-01 | Valid | Record a consultation | Approved appointment today 9:00, Dr. Santos; "Acute bronchitis", treatment, prescription, follow-up Jan 15, summary, released | Details → Start consultation → fill → Save | "Consultation record saved."; record stored with the entered values; appointment **Completed** | As expected | Pass |
+| TC-CON-02 | Prohibited | Another doctor's appointment | Dr. Santos's appointment; signed in as Dr. Cruz | Open Create consultation URL | Access Denied; no record created | As expected | Pass |
+| TC-CON-03 | Prohibited | Receptionist opens records | Signed in as receptionist | Open `/Consultations` | Access Denied | Access Denied shown | Pass |
+| TC-CON-04 | Business rule | Start consultation early | Approved next Monday 9:00; Pending next Monday 10:00 | Approved: Start consultation early → confirm → Save; Pending: look for button, open URL with `early=true` | Approved → Completed, history "Completed early", Monday 9:00 free again; Pending → no button, "This request has not been approved yet." | As expected | Pass |
+| TC-CON-05 | Business rule | Finalized record is locked | Finalized record "Acute bronchitis" | Edit: diagnosis read-only; force "Pneumonia" and change the summary → Save | Lock notice shown; diagnosis stays "Acute bronchitis"; only the summary is updated | As expected | Pass |
+| TC-CON-06 | Invalid | Release without summary | Approved appointment today | Fill form, empty summary, Release on → Save | "Write a patient summary before releasing it."; no record; appointment still Approved | As expected | Pass |
+| TC-CON-07 | Accuracy | Patient view of records | Released record (summary, follow-up Jan 21) + unreleased draft | Patient opens the released summary, the draft's URL and My Summaries | Summary text and "January 21, 2030" shown; diagnosis and prescription hidden; draft → 404 and not listed | As expected | Pass |
+| TC-CON-08 | Prohibited | Duplicate consultation | Appointment with an existing record | Open Create consultation for it | Redirected to the existing record's Edit page; "A consultation record already exists…"; still 1 record | As expected | Pass |
+
+**Total: 39 test cases (8 + 8 + 8 + 7 + 8) – 39 passed, 0 failed.**
+
+### Observation
+
+FR-SCH-01 in the SRS states a slot length of **15–60 minutes**. The form offers 15–60, but the server accepts any value
+from **10 to 120** (`[Range(10, 120)]` in `Models/DoctorSchedule.cs` and `ViewModels/ScheduleViewModels.cs`).
+TC-SCH-05 records the implemented behaviour; either the SRS or the range should be changed so they match.
+
+## B. System tests on MySQL (manual / scripted)
 
 | Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|
@@ -100,7 +128,9 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | MT-10 | Schedule overlap on MySQL | Santos Mon 09–12 | Add Mon 10–11 | Rejected | "This overlaps an existing Monday schedule (9:00 AM – 12:00 PM)" | Pass |
 | MT-11 | Create specialization / patient / contact message | Admin, receptionist, anonymous | Submit forms | Rows saved | "ENT (Otolaryngology)", patient #13 Joy Santiago, contact message stored | Pass |
 
-## D. Defects found and fixed during testing
+## C. Defects found and fixed during testing (earlier test rounds)
+
+Test IDs in this table (e.g. TC-PAT-02, TC-DOC-04) refer to the earlier xUnit suite, which was replaced by the Playwright suite in December 2026. No application defects were found in the Playwright run.
 
 | ID | Found by | Defect | Fix | Re-test |
 |---|---|---|---|---|
@@ -111,7 +141,9 @@ Login password for all seeded test accounts in automated tests: `Test@12345`; in
 | D-07 | Code review | Doctor profile and login account out of sync: archived doctors could still sign in and read records; deleting a doctor left the login behind (blocking re-adding the e-mail); an e-mail edit did not change the login | Archive locks the account and archived doctors lose their doctor profile; delete removes the account; e-mail/name edits update the account in the same transaction | Pass (TC-DOC-04…06) |
 | D-06 | MT-03 | Stat cards stacked icon above number (Bootstrap `.card` column layout) | `flex-direction: row` on `.stat-card` | Pass (visual) |
 
-## E. Not covered by automated tests
+## D. Not covered by automated tests
 
 * Visual layout on every screen size (checked manually at desktop width only).
-* Account lockout after 5 failures (configured via Identity options; not executed).
+* The automated tests run against SQLite; MySQL-specific behaviour is covered by the manual system tests in section B.
+* Modules outside the five selected features (patients, doctors, specializations CRUD, contact form, dashboards
+  and charts) are not part of the automated suite.
