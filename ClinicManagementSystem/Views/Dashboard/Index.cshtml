@@ -44,68 +44,81 @@
             </div>
         </div>
 
-@* ---------- 1. What needs doing now ---------- *@
-<div class="card table-card mb-4 attention-card">
-    <div class="card-header">
-        <h2 class="card-title"><i class="bi bi-inbox me-2 text-warning"></i>Requests waiting for your approval <span class="badge rounded-pill badge-soft-warning ms-1">@Model.Pending</span></h2>
-        <a asp-controller="Appointments" asp-action="Index" asp-route-status="Pending" class="small">See all requests</a>
-    </div>
-    @if (!Model.PendingRequests.Any())
-    {
-        <div class="empty-state py-4"><div class="empty-icon bg-success-subtle text-success"><i class="bi bi-check2-all"></i></div><div>All caught up. No requests are waiting.</div></div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-app">
-                <thead><tr><th>Patient</th><th>Doctor</th><th>Requested time</th><th>Reason</th><th class="text-end">Decision</th></tr></thead>
-                <tbody>
-                    @foreach (var a in Model.PendingRequests)
-                    {
-                        <tr data-appointment-row="@a.AppointmentId">
-                            <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient!.FullName</a></td>
-                            <td>@a.Doctor!.FullName</td>
-                            <td class="text-nowrap">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</td>
-                            <td class="small">@a.ReasonForVisit</td>
-                            <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
-                                <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="hero-dots">
+            <button type="button" class="hero-dot" aria-label="Show photo 1"></button>
+            <button type="button" class="hero-dot" aria-label="Show photo 2"></button>
+            <button type="button" class="hero-dot" aria-label="Show photo 3"></button>
         </div>
-    }
-</div>
+    </section>
 
-@* ---------- 2. Key numbers (all from the database) ---------- *@
-<div class="row g-3 mb-4">
-    <div class="col-6 col-xl-3">
-        <a asp-controller="Patients" asp-action="Index" class="card stat-card text-body">
-            <div class="stat-icon icon-violet"><i class="bi bi-people"></i></div>
-            <div><div class="stat-value">@Model.TotalPatients</div><div class="stat-label">Total Patients</div></div>
-        </a>
-    </div>
-    <div class="col-6 col-xl-3">
-        <a asp-controller="Doctors" asp-action="Index" class="card stat-card text-body">
-            <div class="stat-icon icon-teal"><i class="bi bi-person-badge"></i></div>
-            <div><div class="stat-value">@Model.TotalDoctors</div><div class="stat-label">Total Doctors</div></div>
-        </a>
-    </div>
-    <div class="col-6 col-xl-3">
-        <a asp-controller="Appointments" asp-action="Index" class="card stat-card text-body">
-            <div class="stat-icon icon-blue"><i class="bi bi-calendar2-week"></i></div>
-            <div><div class="stat-value">@Model.TotalAppointments</div><div class="stat-label">Total Appointments</div></div>
-        </a>
-    </div>
-    <div class="col-6 col-xl-3">
-        <div class="card stat-card">
-            <div class="stat-icon icon-slate"><i class="bi bi-person-plus"></i></div>
-            <div><div class="stat-value">@Model.NewPatientsThisMonth</div><div class="stat-label">New Patients This Month</div></div>
+    @* ---------- KEY NUMBERS (all from the database) ---------- *@
+    <div class="row g-3 mb-4 home-stats">
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Patients" asp-action="Index" class="card stat-card text-body">
+                <div class="stat-icon"><i class="bi bi-people"></i></div>
+                <div><div class="stat-value">@Model.TotalPatients</div><div class="stat-label">Total Patients</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Doctors" asp-action="Index" class="card stat-card text-body">
+                <div class="stat-icon"><i class="bi bi-person-badge"></i></div>
+                <div><div class="stat-value">@Model.TotalDoctors</div><div class="stat-label">Total Doctors</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Appointments" asp-action="Index" class="card stat-card text-body">
+                <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+                <div><div class="stat-value">@Model.TotalAppointments</div><div class="stat-label">Total Appointments</div></div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-person-plus"></i></div>
+                <div><div class="stat-value">@Model.NewPatientsThisMonth</div><div class="stat-label">New Patients This Month</div></div>
+            </div>
         </div>
     </div>
-</div>
+
+    @* ---------- REQUESTS WAITING FOR APPROVAL (teal band) ---------- *@
+    <div class="approvals-band">
+        <div class="card table-card attention-card">
+            <div class="card-header">
+                <h2 class="card-title d-flex align-items-center">
+                    <span class="approvals-icon"><i class="bi bi-inbox"></i></span>
+                    Requests waiting for your approval
+                    <span class="badge rounded-pill badge-soft-warning ms-2">@Model.Pending</span>
+                </h2>
+                <a asp-controller="Appointments" asp-action="Index" asp-route-status="Pending" class="small">See all requests</a>
+            </div>
+            @if (!Model.PendingRequests.Any())
+            {
+                <div class="empty-state py-4"><div class="empty-icon bg-success-subtle text-success"><i class="bi bi-check2-all"></i></div><div>All caught up. No requests are waiting.</div></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-app">
+                        <thead><tr><th>Patient</th><th>Doctor</th><th>Requested time</th><th>Reason</th><th class="text-end">Decision</th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.PendingRequests)
+                            {
+                                <tr data-appointment-row="@a.AppointmentId">
+                                    <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient!.FullName</a></td>
+                                    <td>@a.Doctor!.FullName</td>
+                                    <td class="text-nowrap">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</td>
+                                    <td class="small">@a.ReasonForVisit</td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                                        <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
 
     @* ---------- CHARTS ---------- *@
     <div class="row g-3 mb-4 home-charts">
@@ -157,10 +170,7 @@
                             <partial name="_StatusBadge" model="a.Status" />
                         </a>
                     }
-                    @if (!Model.UpcomingAppointments.Any())
-                    {
-                        <div class="text-muted text-center py-4 small">No upcoming appointments.</div>
-                    }
+                    @if (!Model.UpcomingAppointments.Any()) { <div class="text-muted text-center py-4 small">No upcoming appointments.</div> }
                 </div>
             </div>
         </div>
@@ -216,28 +226,46 @@
     <script src="~/js/dashboard.js" asp-append-version="true"></script>
     <script src="~/js/appointments.js" asp-append-version="true"></script>
     <script>
-        // Hero slideshow: random start, 6s rotation, pause on hover, respects "reduce motion"
+        // Hero slideshow: random start, 6s rotation, loops forever, pauses on hover
         (function () {
             var hero = document.getElementById('homeHero');
             if (!hero) return;
             var slides = hero.querySelectorAll('.hero-slide');
             var dots = hero.querySelectorAll('.hero-dot');
             if (!slides.length) return;
+
+            var INTERVAL = 6000;
+            var RESPECT_REDUCED_MOTION = true; // set to false to always auto-rotate
             var current = Math.floor(Math.random() * slides.length);
             var timer = null;
-            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var hovering = false;
+            var reduce = RESPECT_REDUCED_MOTION && window.matchMedia &&
+                         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             function show(n) {
-                current = (n + slides.length) % slides.length;
+                if (n >= slides.length) n = 0;
+                if (n < 0) n = slides.length - 1;
+                current = n;
                 slides.forEach(function (s, k) { s.classList.toggle('is-active', k === current); });
                 dots.forEach(function (d, k) { d.classList.toggle('is-active', k === current); });
             }
-            function start() { if (reduce || timer) return; timer = setInterval(function () { show(current + 1); }, 6000); }
-            function stop() { clearInterval(timer); timer = null; }
 
-            dots.forEach(function (d, k) { d.addEventListener('click', function () { show(k); }); });
-            hero.addEventListener('mouseenter', stop);
-            hero.addEventListener('mouseleave', start);
+            function stop() { clearInterval(timer); timer = null; }
+            function start() {
+                stop();
+                if (reduce || hovering) return;
+                timer = setInterval(function () { show(current + 1); }, INTERVAL);
+            }
+
+            dots.forEach(function (d, k) {
+                d.addEventListener('click', function () { show(k); start(); });
+            });
+            hero.addEventListener('mouseenter', function () { hovering = true; stop(); });
+            hero.addEventListener('mouseleave', function () { hovering = false; start(); });
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) stop(); else start();
+            });
+
             show(current);
             start();
         })();

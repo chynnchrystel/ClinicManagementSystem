@@ -581,3 +581,9 @@
     background: #FFF4DD;
     color: #B7791F;
 }
+
+.card-header .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+}
