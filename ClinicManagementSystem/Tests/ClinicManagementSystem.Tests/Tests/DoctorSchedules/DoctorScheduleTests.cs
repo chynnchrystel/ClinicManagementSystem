@@ -6,8 +6,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.DoctorSchedules;
 
-/// <summary>Feature 4 – Doctor schedule management (FR-SCH-01…06).</summary>
-[TestFixture, Category("DoctorSchedules")]
+/// <summary>F-04 – Doctor schedule management (FR-SCH-01…06).</summary>
+[TestFixture, Category("F-04"), Category("DoctorSchedules")]
 public class DoctorScheduleTests : BaseTest
 {
     private ScheduleFormPage Form => new(Page, BaseUrl);
@@ -24,7 +24,7 @@ public class DoctorScheduleTests : BaseTest
         return santos;
     }
 
-    [Test, Description("TC-SCH-01 · Valid: a new block is saved, shown on the weekly grid and generates the right slots.")]
+    [Test, Description("F-04 · TC-SCH-01 · Valid: a new block is saved, shown on the weekly grid and generates the right slots.")]
     public async Task TC_SCH_01_AdminAddsScheduleBlock()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
@@ -40,7 +40,7 @@ public class DoctorScheduleTests : BaseTest
         await Expect(Schedules.PreviewSlots.Last).ToHaveTextAsync("11:30 AM");
     }
 
-    [Test, Description("TC-SCH-02 · Invalid: an end time before the start time is rejected.")]
+    [Test, Description("F-04 · TC-SCH-02 · Invalid: an end time before the start time is rejected.")]
     public async Task TC_SCH_02_EndTimeMustBeAfterStartTime()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
@@ -52,7 +52,7 @@ public class DoctorScheduleTests : BaseTest
         Assert.That(await Db.SchedulesAsync(santos, DayOfWeek.Saturday), Is.Empty);
     }
 
-    [Test, Description("TC-SCH-03 · Boundary: a block shorter than one slot is rejected.")]
+    [Test, Description("F-04 · TC-SCH-03 · Boundary: a block shorter than one slot is rejected.")]
     public async Task TC_SCH_03_BlockMustFitOneSlot()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
@@ -64,7 +64,7 @@ public class DoctorScheduleTests : BaseTest
         Assert.That(await Db.SchedulesAsync(santos, DayOfWeek.Saturday), Is.Empty);
     }
 
-    [Test, Description("TC-SCH-04 · Business rule: active blocks of the same doctor and day cannot overlap.")]
+    [Test, Description("F-04 · TC-SCH-04 · Business rule: active blocks of the same doctor and day cannot overlap.")]
     public async Task TC_SCH_04_OverlappingBlockIsRejected()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
@@ -77,7 +77,7 @@ public class DoctorScheduleTests : BaseTest
         Assert.That(await Db.SchedulesAsync(santos, DayOfWeek.Monday), Has.Count.EqualTo(mondayBlocksBefore));
     }
 
-    [Test, Description("TC-SCH-05 · Boundary: the page offers 15–60 minutes; the server accepts 10 and 120 and rejects 9 and 121.")]
+    [Test, Description("F-04 · TC-SCH-05 · Boundary: the page offers 15–60 minutes; the server accepts 10 and 120 and rejects 9 and 121.")]
     public async Task TC_SCH_05_SlotLengthLimits()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
@@ -106,7 +106,7 @@ public class DoctorScheduleTests : BaseTest
         Assert.That((await Db.SchedulesAsync(santos, DayOfWeek.Sunday)).Single().SlotDurationMinutes, Is.EqualTo(120));
     }
 
-    [Test, Description("TC-SCH-06 · Business rule: a deactivated block shows as Inactive and no longer offers slots for booking.")]
+    [Test, Description("F-04 · TC-SCH-06 · Business rule: a deactivated block shows as Inactive and no longer offers slots for booking.")]
     public async Task TC_SCH_06_DeactivatedBlockOffersNoSlots()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -131,7 +131,7 @@ public class DoctorScheduleTests : BaseTest
         await Expect(booking.SlotButtons).ToHaveCountAsync(0);
     }
 
-    [Test, Description("TC-SCH-07 · Prohibited: a doctor cannot edit another doctor's schedule.")]
+    [Test, Description("F-04 · TC-SCH-07 · Prohibited: a doctor cannot edit another doctor's schedule.")]
     public async Task TC_SCH_07_DoctorCannotEditAnotherDoctorsSchedule()
     {
         var cruz = await Db.DoctorIdAsync(Accounts.DrCruz.Email);

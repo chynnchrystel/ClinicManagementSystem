@@ -23,13 +23,13 @@ Login password for all seeded accounts in the automated tests: `Test@12345` (`ap
 Five functional features were selected. Each performs meaningful operations on the database and is reachable
 from the sidebar. Individual buttons and fields are not treated as features.
 
-| # | Feature | Actors | Functional requirements | Main business rules |
+| Feature ID | Feature | Actors | Functional requirements | Main business rules |
 |---|---|---|---|---|
-| 1 | User authentication and role-based access | All roles | FR-AUTH-01, 02, 03, 04, 08, 09, 10; FR-USR-01 | Selected role tab must match the account's role; one generic error for bad credentials; password ≥ 8 chars with upper, lower, digit, symbol; lockout after 5 failures for 10 minutes; deactivated accounts cannot sign in; wrong role → Access Denied |
-| 2 | Appointment booking | Patient, Receptionist, Admin | FR-APP-01, 02, 03, 12 | Patient request → Pending, staff booking → Approved; no past date/time; at most 6 months ahead; only inside the doctor's active schedule; no double booking; no booking of a doctor whose specialization is inactive |
-| 3 | Appointment status workflow | Receptionist, Admin, Doctor, Patient | FR-APP-04 … 09 | Allowed transitions only (Completed and Cancelled are final); rejection records a reason; reschedule frees the old slot; patients act only on their own appointments; no completion before the scheduled date; unapproved past requests become Overdue; a doctor's proposed new time needs the patient's answer |
-| 4 | Doctor schedule management | Admin, Doctor | FR-SCH-01 … 06 | End after start; block fits at least one slot; no overlapping active blocks per doctor and day; slot length validated; inactive blocks generate no slots; doctors manage only their own schedule |
-| 5 | Consultation records | Doctor, Admin, Patient | FR-CON-01 … 06; FR-APP-07a | Only the assigned doctor records; receptionists have no access; one record per appointment; early start only for confirmed future visits; Finalized records lock clinical notes; release needs a patient summary; patients see only released summaries |
+| F-01 | User authentication and role-based access | All roles | FR-AUTH-01, 02, 03, 04, 08, 09, 10; FR-USR-01 | Selected role tab must match the account's role; one generic error for bad credentials; password ≥ 8 chars with upper, lower, digit, symbol; lockout after 5 failures for 10 minutes; deactivated accounts cannot sign in; wrong role → Access Denied |
+| F-02 | Appointment booking | Patient, Receptionist, Admin | FR-APP-01, 02, 03, 12 | Patient request → Pending, staff booking → Approved; no past date/time; at most 6 months ahead; only inside the doctor's active schedule; no double booking; no booking of a doctor whose specialization is inactive |
+| F-03 | Appointment status workflow | Receptionist, Admin, Doctor, Patient | FR-APP-04 … 09 | Allowed transitions only (Completed and Cancelled are final); rejection records a reason; reschedule frees the old slot; patients act only on their own appointments; no completion before the scheduled date; unapproved past requests become Overdue; a doctor's proposed new time needs the patient's answer |
+| F-04 | Doctor schedule management | Admin, Doctor | FR-SCH-01 … 06 | End after start; block fits at least one slot; no overlapping active blocks per doctor and day; slot length validated; inactive blocks generate no slots; doctors manage only their own schedule |
+| F-05 | Consultation records | Doctor, Admin, Patient | FR-CON-01 … 06; FR-APP-07a | Only the assigned doctor records; receptionists have no access; one record per appointment; early start only for confirmed future visits; Finalized records lock clinical notes; release needs a patient summary; patients see only released summaries |
 
 **Scenario types used:** Valid (successful operation), Invalid (rejected input), Prohibited (forbidden operation),
 Boundary (limits), Accuracy (saved and displayed data is correct), Business rule (rule enforcement).
@@ -40,7 +40,7 @@ the test database; the behaviour under test is always performed in the browser.
 
 ## A. Automated end-to-end tests (Playwright + NUnit)
 
-### Feature 1 – User authentication and role-based access (`Tests/Authentication/AuthenticationTests.cs`)
+### F-01 – User authentication and role-based access (`Tests/Authentication/AuthenticationTests.cs`)
 
 | Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -53,7 +53,7 @@ the test database; the behaviour under test is always performed in the browser.
 | TC-AUTH-07 | Prohibited | Patient opens an admin page | Signed in as patient | Open `/Users` | Access Denied page | Access Denied shown | Pass |
 | TC-AUTH-08 | Business rule | Deactivated account | Admin deactivates ana.reyes@clinic.local | Admin: Users → Edit → untick Active → Save; Ana signs in | "This account has been deactivated. Please contact the clinic." | As expected | Pass |
 
-### Feature 2 – Appointment booking (`Tests/AppointmentBooking/AppointmentBookingTests.cs`)
+### F-02 – Appointment booking (`Tests/AppointmentBooking/AppointmentBookingTests.cs`)
 
 | Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -66,7 +66,7 @@ the test database; the behaviour under test is always performed in the browser.
 | TC-BOOK-07 | Business rule | Inactive specialization | Receptionist booking Dr. Santos; admin sets General Medicine Inactive | Receptionist fills the form; admin deactivates the specialization; receptionist submits | "General Medicine is not currently offered, so … cannot be booked."; nothing saved | As expected | Pass |
 | TC-BOOK-08 | Accuracy | Saved data matches input | Miguel; Dr. Santos; Wed 10:30 AM; "Blood pressure monitoring" | Book, then read the details page and the database | Details show Wednesday, January 9, 2030, 10:30 AM, Dr. Santos, Miguel Torres and the reason; one history entry "Requested" by patient@clinic.local; database values equal the input | As expected | Pass |
 
-### Feature 3 – Appointment status workflow (`Tests/AppointmentWorkflow/AppointmentWorkflowTests.cs`)
+### F-03 – Appointment status workflow (`Tests/AppointmentWorkflow/AppointmentWorkflowTests.cs`)
 
 | Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -79,7 +79,7 @@ the test database; the behaviour under test is always performed in the browser.
 | TC-WF-07 | Business rule | Overdue request | Pending request for yesterday 10:00 | Receptionist opens the details | Badge **Overdue**; "Overdue – this request was not approved in time"; no Approve, only Reschedule | As expected | Pass |
 | TC-WF-08 | Business rule | Doctor proposes a new time | Approved visit yesterday 10:00 (consultation overdue) | Dr. Santos: Request new time → Thu 10:00 + reason; receptionist opens it; patient accepts | Pending + awaiting patient; receptionist has no Approve button; after patient accepts: **Rescheduled** at Thu 10:00 | As expected | Pass |
 
-### Feature 4 – Doctor schedule management (`Tests/DoctorSchedules/DoctorScheduleTests.cs`)
+### F-04 – Doctor schedule management (`Tests/DoctorSchedules/DoctorScheduleTests.cs`)
 
 | Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|
@@ -91,7 +91,7 @@ the test database; the behaviour under test is always performed in the browser.
 | TC-SCH-06 | Business rule | Deactivated block | Dr. Santos Wednesday 9:00–12:00 (his only Wednesday block) | Deactivate → confirm; preview Wednesday; patient tries to book Wednesday | Block shows Inactive; "The doctor has no schedule on Wednesdays…"; patient gets no slots | As expected | Pass |
 | TC-SCH-07 | Prohibited | Edit another doctor's schedule | Signed in as Dr. Santos; Dr. Cruz's Monday block | Open its Edit URL | Access Denied | Access Denied shown | Pass |
 
-### Feature 5 – Consultation records (`Tests/Consultations/ConsultationTests.cs`)
+### F-05 – Consultation records (`Tests/Consultations/ConsultationTests.cs`)
 
 | Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|

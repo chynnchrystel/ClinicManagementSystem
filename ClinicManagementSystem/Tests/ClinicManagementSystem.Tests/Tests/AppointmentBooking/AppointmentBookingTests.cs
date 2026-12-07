@@ -6,8 +6,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.AppointmentBooking;
 
-/// <summary>Feature 2 – Appointment booking (FR-APP-01, 02, 03, 12).</summary>
-[TestFixture, Category("AppointmentBooking")]
+/// <summary>F-02 – Appointment booking (FR-APP-01, 02, 03, 12).</summary>
+[TestFixture, Category("F-02"), Category("AppointmentBooking")]
 public class AppointmentBookingTests : BaseTest
 {
     private BookAppointmentPage Booking => new(Page, BaseUrl);
@@ -16,7 +16,7 @@ public class AppointmentBookingTests : BaseTest
     /// <summary>Wednesday 9 January 2030 – Dr. Santos works 9:00–12:00.</summary>
     private static DateTime Wednesday => ClinicDates.Next(DayOfWeek.Wednesday);
 
-    [Test, Description("TC-BOOK-01 · Valid: a patient's request is saved as Pending and reaches the front desk.")]
+    [Test, Description("F-02 · TC-BOOK-01 · Valid: a patient's request is saved as Pending and reaches the front desk.")]
     public async Task TC_BOOK_01_PatientRequestIsSavedAsPending()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -39,7 +39,7 @@ public class AppointmentBookingTests : BaseTest
         await Expect(list.RowBadge(saved.AppointmentId)).ToHaveTextAsync("Pending");
     }
 
-    [Test, Description("TC-BOOK-02 · Valid: a booking made by the receptionist is Approved immediately.")]
+    [Test, Description("F-02 · TC-BOOK-02 · Valid: a booking made by the receptionist is Approved immediately.")]
     public async Task TC_BOOK_02_StaffBookingIsApprovedImmediately()
     {
         var cruz = await Db.DoctorIdAsync(Accounts.DrCruz.Email);
@@ -54,7 +54,7 @@ public class AppointmentBookingTests : BaseTest
         Assert.That((await Db.LatestAppointmentAsync(miguel))!.Status, Is.EqualTo(AppointmentStatus.Approved));
     }
 
-    [Test, Description("TC-BOOK-03 · Invalid: past dates and past times are rejected and nothing is saved.")]
+    [Test, Description("F-02 · TC-BOOK-03 · Invalid: past dates and past times are rejected and nothing is saved.")]
     public async Task TC_BOOK_03_PastDateOrTimeIsRejected()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -80,7 +80,7 @@ public class AppointmentBookingTests : BaseTest
         Assert.That(await Db.AppointmentCountAsync(miguel), Is.EqualTo(before), "Nothing may be saved.");
     }
 
-    [Test, Description("TC-BOOK-04 · Boundary: exactly 6 months ahead is accepted, 6 months + 1 day is rejected.")]
+    [Test, Description("F-02 · TC-BOOK-04 · Boundary: exactly 6 months ahead is accepted, 6 months + 1 day is rejected.")]
     public async Task TC_BOOK_04_SixMonthBookingLimit()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -96,7 +96,7 @@ public class AppointmentBookingTests : BaseTest
         await Expect(Booking.ValidationSummary).ToContainTextAsync("Appointments can be booked at most 6 months in advance.");
     }
 
-    [Test, Description("TC-BOOK-05 · Business rule: two patients cannot book the same doctor, date and slot.")]
+    [Test, Description("F-02 · TC-BOOK-05 · Business rule: two patients cannot book the same doctor, date and slot.")]
     public async Task TC_BOOK_05_SameSlotCannotBeBookedTwice()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -126,7 +126,7 @@ public class AppointmentBookingTests : BaseTest
         await Expect(anaBooking.Slot("09:00")).ToBeDisabledAsync();
     }
 
-    [Test, Description("TC-BOOK-06 · Business rule: times outside the doctor's schedule (Sunday, 9 PM) are rejected.")]
+    [Test, Description("F-02 · TC-BOOK-06 · Business rule: times outside the doctor's schedule (Sunday, 9 PM) are rejected.")]
     public async Task TC_BOOK_06_TimeOutsideScheduleIsRejected()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -146,7 +146,7 @@ public class AppointmentBookingTests : BaseTest
         await Expect(Booking.ValidationSummary).ToContainTextAsync("The selected time is outside the doctor's available schedule.");
     }
 
-    [Test, Description("TC-BOOK-07 · Business rule: staff cannot book a doctor whose specialization was deactivated.")]
+    [Test, Description("F-02 · TC-BOOK-07 · Business rule: staff cannot book a doctor whose specialization was deactivated.")]
     public async Task TC_BOOK_07_DoctorInInactiveSpecializationCannotBeBooked()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
@@ -174,7 +174,7 @@ public class AppointmentBookingTests : BaseTest
         Assert.That(await Db.AppointmentCountAsync(miguel), Is.EqualTo(before), "Nothing may be saved.");
     }
 
-    [Test, Description("TC-BOOK-08 · Accuracy: the saved appointment shows exactly what was entered, with a 'Requested' history entry.")]
+    [Test, Description("F-02 · TC-BOOK-08 · Accuracy: the saved appointment shows exactly what was entered, with a 'Requested' history entry.")]
     public async Task TC_BOOK_08_SavedAppointmentMatchesWhatWasEntered()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
