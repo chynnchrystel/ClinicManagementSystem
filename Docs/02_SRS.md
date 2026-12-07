@@ -83,7 +83,7 @@ Windows/Linux/macOS server with .NET 10 runtime and MySQL 8; any modern browser 
 
 ### 5.4 Constraints
 
-ASP.NET Core MVC, C#, MySQL, EF Core, Bootstrap 5, ASP.NET Core Identity and xUnit are mandated.
+ASP.NET Core MVC, C#, MySQL, EF Core, Bootstrap 5, ASP.NET Core Identity, Playwright and NUnit are mandated.
 
 ### 5.5 Assumptions and dependencies
 
@@ -217,7 +217,7 @@ approved immediately, no e-mail service).
 | NFR-04 | Security | See section 17. |
 | NFR-05 | Reliability | Business rules enforced on the server; transactions around booking and registration. |
 | NFR-06 | Maintainability | MVC separation, services for business logic, view models, partial views, comments for complex logic. |
-| NFR-07 | Testability | Automated xUnit unit and integration tests runnable without MySQL. |
+| NFR-07 | Testability | Automated Playwright + NUnit end-to-end tests runnable without MySQL. |
 | NFR-08 | Portability | Runs on any OS supported by .NET 10 and MySQL 8. |
 | NFR-09 | Privacy | Only fictional data in seeds; medical notes never shown to unauthorized roles. |
 
@@ -240,7 +240,7 @@ approved immediately, no e-mail service).
 | Database | MySQL Server 8.0 |
 | ORM | EF Core 10.0.12 + MySql.EntityFrameworkCore 10.0.12 |
 | Front-end | Bootstrap 5.3, Bootstrap Icons 1.11, Chart.js 4.4, jQuery 3.7 + jQuery Validation |
-| Testing | xUnit 2.9, Microsoft.AspNetCore.Mvc.Testing 10.0.12, SQLite provider |
+| Testing | Playwright for .NET 1.65 + NUnit 4.4, Microsoft.AspNetCore.Mvc.Testing 10.0.12, SQLite provider |
 
 ## 11. User Interface Requirements
 

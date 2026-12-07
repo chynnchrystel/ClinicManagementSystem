@@ -127,9 +127,10 @@ Demo script (accounts in README; password `Demo@12345`):
 
 ## Slide 11 – Testing Results (0:50)
 
-* **xUnit**: 75 automated tests – **75 passed, 0 failed**
-  * Unit tests: booking rules, double booking, past dates, schedule overlap, status transitions, AI safety
-  * Integration tests (real MVC pipeline): login/logout, invalid login, role authorization, CRUD for patients/doctors/specializations/schedules, approval, cancellation, rescheduling, consultation creation, unauthorized record access, anti-forgery
+* **Playwright + NUnit**: 39 end-to-end test cases in a real browser – **39 passed, 0 failed**
+  * 5 features × valid, invalid, prohibited, boundary, accuracy and business-rule scenarios
+  * Authentication (role tab, lockout, password rules), booking (past dates, 6-month limit, double booking), status workflow (approve, reject, reschedule, overdue), doctor schedules (overlap, slot length), consultation records (access, early start, finalized lock, released summaries)
+  * Page Object Model; each test starts its own copy of the app with a frozen clock, so results are repeatable
 * **System tests on MySQL**: 76 pages crawled for all roles with 0 errors; booking, approval, rescheduling, consultation verified in the database
 * 6 defects found and fixed during testing (e.g. MySQL query translation, booking page race condition)
 

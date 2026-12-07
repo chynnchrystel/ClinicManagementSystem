@@ -16,7 +16,7 @@ NuGet packages (restored automatically):
 | `MySql.EntityFrameworkCore` | 10.0.12 | Oracle's official EF Core provider for MySQL |
 | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.12 | Identity tables & stores |
 | `Microsoft.EntityFrameworkCore.Design` | 10.0.12 | migrations tooling |
-| Test project: `xunit` 2.9.3, `Microsoft.AspNetCore.Mvc.Testing` 10.0.12, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.12 | | |
+| Test project: `Microsoft.Playwright.NUnit` 1.65.2, `NUnit` 4.4.0, `Microsoft.AspNetCore.Mvc.Testing` 10.0.12, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.12 | | |
 
 > **Why Oracle's provider?** Pomelo's provider has no stable release for EF Core 10 yet; Oracle's
 > `MySql.EntityFrameworkCore` 10.0.12 matches EF Core 10.0.12 exactly.
@@ -102,7 +102,7 @@ In Visual Studio open `ClinicManagementSystem.sln` and press **F5**.
 dotnet test ClinicManagementSystem.sln
 ```
 
-Tests use SQLite in-memory databases, so MySQL is not required. See `Docs/04_Test_Cases.md`.
+The tests are Playwright + NUnit UI tests: each one starts the app with an in-memory SQLite database and drives it in Microsoft Edge, so MySQL is not required. See `Docs/04_Test_Cases.md` and `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests/README.md`.
 
 ## 8. Troubleshooting
 
