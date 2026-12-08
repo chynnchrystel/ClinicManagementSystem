@@ -22,28 +22,49 @@ public class LoginViewModel
 
 public class RegisterViewModel
 {
-    [Required, StringLength(60), Display(Name = "First Name")]
+    // Letters (including accented ones such as ñ), spaces, apostrophes, periods and hyphens only.
+    // Written with explicit ranges instead of \p{L} so the browser-side check works too.
+    private const string NamePattern = @"^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'\-]*$";
+
+    [Required(ErrorMessage = "First name is required.")]
+    [StringLength(60, ErrorMessage = "First name can be at most {1} characters.")]
+    [RegularExpression(NamePattern, ErrorMessage = "First name can only contain letters, spaces, hyphens and apostrophes.")]
+    [Display(Name = "First Name")]
     public string FirstName { get; set; } = string.Empty;
 
-    [Required, StringLength(60), Display(Name = "Last Name")]
+    [Required(ErrorMessage = "Last name is required.")]
+    [StringLength(60, ErrorMessage = "Last name can be at most {1} characters.")]
+    [RegularExpression(NamePattern, ErrorMessage = "Last name can only contain letters, spaces, hyphens and apostrophes.")]
+    [Display(Name = "Last Name")]
     public string LastName { get; set; } = string.Empty;
 
-    [Required, EmailAddress, StringLength(120)]
+    [Required(ErrorMessage = "Email address is required.")]
+    [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [StringLength(120, ErrorMessage = "Email can be at most {1} characters.")]
     public string Email { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Date), Display(Name = "Date of Birth")]
+    [Required(ErrorMessage = "Date of birth is required.")]
+    [DataType(DataType.Date)]
+    [Display(Name = "Date of Birth")]
     public DateTime? DateOfBirth { get; set; }
 
-    [Required]
+    [Required(ErrorMessage = "Please select your gender.")]
     public Gender? Gender { get; set; }
 
-    [Required, Phone, StringLength(20), Display(Name = "Contact Number")]
+    [Required(ErrorMessage = "Contact number is required.")]
+    [Phone(ErrorMessage = "Enter a valid contact number.")]
+    [StringLength(20, ErrorMessage = "Contact number can be at most {1} characters.")]
+    [Display(Name = "Contact Number")]
     public string ContactNumber { get; set; } = string.Empty;
 
-    [Required, StringLength(100, MinimumLength = 8), DataType(DataType.Password)]
+    [Required(ErrorMessage = "Password is required.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must contain at least {2} characters.")]
+    [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password), Display(Name = "Confirm Password")]
+    [Required(ErrorMessage = "Please confirm your password.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Confirm Password")]
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }

@@ -3,59 +3,104 @@
 @{
     ViewData["Title"] = "Contact";
 }
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Contact us</h1>
-        <p class="page-subtitle">We're here to help with appointments, records and general enquiries.</p>
-    </div>
-</div>
-<div class="row g-3">
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-body p-4">
-                <h2 class="h5 fw-bold">@Config["Clinic:Name"]</h2>
-                <div class="contact-item"><div class="stat-icon icon-blue"><i class="bi bi-geo-alt"></i></div><div><div class="fw-semibold">Address</div><div class="text-muted small">@Config["Clinic:Address"]</div></div></div>
-                <div class="contact-item"><div class="stat-icon icon-teal"><i class="bi bi-telephone"></i></div><div><div class="fw-semibold">Contact number</div><div class="text-muted small">@Config["Clinic:Phone"]</div></div></div>
-                <div class="contact-item"><div class="stat-icon icon-violet"><i class="bi bi-envelope"></i></div><div><div class="fw-semibold">Email</div><div class="text-muted small">@Config["Clinic:Email"]</div></div></div>
-                <div class="contact-item"><div class="stat-icon icon-amber"><i class="bi bi-clock"></i></div><div><div class="fw-semibold">Operating hours</div><div class="text-muted small">@Config["Clinic:Hours"]</div></div></div>
-                <div class="alert alert-danger small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>For medical emergencies, call your local emergency number or go to the nearest emergency room.</div>
-                <p class="small text-muted mt-3 mb-0">Clinic details shown are placeholder information for demonstration.</p>
-            </div>
+@* about.css provides the shared hero, cards, navbar and footer styling *@
+<link rel="stylesheet" href="~/css/about.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/contact.css" asp-append-version="true" />
+
+<div class="ab-page">
+
+    @* ───────────── Hero ───────────── *@
+    <section class="ab-hero ct-hero" style="--ab-hero-image: url('@Url.Content("~/images/filipino-about-us.jpg")')">
+        <div class="ab-hero-inner">
+            <span class="ab-badge"><span class="ab-badge-dot" aria-hidden="true"></span>Contact</span>
+            <h1 class="ab-hero-title">Contact us</h1>
+            <p class="ab-hero-sub">We're here to help with appointments, records and general enquiries.</p>
         </div>
-    </div>
-    <div class="col-lg-7">
-        <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Send us a message</h2></div>
-            <div class="card-body p-4">
-                <form asp-action="Index" method="post" novalidate data-loading>
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="Name" class="form-label required"></label>
-                            <input asp-for="Name" class="form-control" />
-                            <span asp-validation-for="Name" class="text-danger"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Email" class="form-label required"></label>
-                            <input asp-for="Email" class="form-control" />
-                            <span asp-validation-for="Email" class="text-danger"></span>
-                        </div>
-                        <div class="col-12">
-                            <label asp-for="Subject" class="form-label required"></label>
-                            <input asp-for="Subject" class="form-control" />
-                            <span asp-validation-for="Subject" class="text-danger"></span>
-                        </div>
-                        <div class="col-12">
-                            <label asp-for="Message" class="form-label required"></label>
-                            <textarea asp-for="Message" class="form-control" rows="5"></textarea>
-                            <span asp-validation-for="Message" class="text-danger"></span>
-                            <div class="form-text">Please do not include sensitive medical details in this form.</div>
-                        </div>
+    </section>
+
+    <div class="ab-body">
+        <div class="row g-4 ab-overlap">
+
+            @* ───────────── Clinic details ───────────── *@
+            <div class="col-lg-5">
+                <div class="ab-card ct-info h-100">
+                    <div class="ab-card-header"><h2 class="ab-card-title">@Config["Clinic:Name"]</h2></div>
+
+                    <div class="ct-item">
+                        <div class="ct-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></div>
+                        <div><div class="ct-label">Address</div><div class="ct-value">@Config["Clinic:Address"]</div></div>
                     </div>
-                    <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-send me-1"></i>Send message</button>
-                </form>
+                    <div class="ct-item">
+                        <div class="ct-icon"><i class="bi bi-telephone" aria-hidden="true"></i></div>
+                        <div><div class="ct-label">Contact number</div><div class="ct-value">@Config["Clinic:Phone"]</div></div>
+                    </div>
+                    <div class="ct-item">
+                        <div class="ct-icon"><i class="bi bi-envelope" aria-hidden="true"></i></div>
+                        <div><div class="ct-label">Email</div><div class="ct-value">@Config["Clinic:Email"]</div></div>
+                    </div>
+                    <div class="ct-item">
+                        <div class="ct-icon"><i class="bi bi-clock" aria-hidden="true"></i></div>
+                        <div><div class="ct-label">Operating hours</div><div class="ct-value">@Config["Clinic:Hours"]</div></div>
+                    </div>
+
+                    <div class="ct-emergency" role="note">
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <span>For medical emergencies, call your local emergency number or go to the nearest emergency room.</span>
+                    </div>
+                    <p class="ct-note">Clinic details shown are placeholder information for demonstration.</p>
+                </div>
             </div>
+
+            @* ───────────── Message form ───────────── *@
+            <div class="col-lg-7">
+                <div class="ab-card ct-form h-100">
+                    <div class="ab-card-header"><h2 class="ab-card-title">Send us a message</h2></div>
+
+                    <form asp-action="Index" method="post" novalidate data-loading>
+                        <div asp-validation-summary="ModelOnly" class="ct-alert" role="alert"></div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="Name" class="form-label required"></label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label required"></label>
+                                <input asp-for="Email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Subject" class="form-label required"></label>
+                                <input asp-for="Subject" class="form-control" />
+                                <span asp-validation-for="Subject" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Message" class="form-label required"></label>
+                                <textarea asp-for="Message" class="form-control" rows="5"></textarea>
+                                <span asp-validation-for="Message" class="text-danger small"></span>
+                                <div class="form-text"><i class="bi bi-shield-lock me-1" aria-hidden="true"></i>Please do not include sensitive medical details in this form.</div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn ct-submit mt-4"><i class="bi bi-send me-2" aria-hidden="true"></i>Send message</button>
+                    </form>
+                </div>
+            </div>
+
         </div>
     </div>
+
+    @* ───────────── Teal footer ───────────── *@
+    <footer class="ab-footer">
+        <div class="ab-footer-inner">
+            <div>
+                <span class="ab-footer-brand">PAAYO Medical</span>
+                <span class="ab-footer-tag">· Clinic Appointment &amp; Patient Management System</span>
+            </div>
+            <span class="ab-footer-status"><span class="ab-status-dot" aria-hidden="true"></span>24/7 STATUS: ONLINE</span>
+        </div>
+    </footer>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
