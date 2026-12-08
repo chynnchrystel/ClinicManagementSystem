@@ -10,70 +10,104 @@
         : isPatient ? "Every appointment you have requested and its current status."
         : isDoctor ? "Appointments booked with you. When a patient is due, click Start consultation."
         : "Every appointment in the clinic. Use the tabs or search to narrow the list.";
+    var bannerTitle = requests ? "Appointment Request" : ViewData["Title"]?.ToString();
 }
-<div class="page-header">
-    <div>
-        <h1 class="page-title">@ViewData["Title"]</h1>
-        <p class="page-subtitle">@subtitle</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a asp-action="Calendar" class="btn btn-light"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
-        @if (isStaff || isPatient)
-        {
-            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-calendar-plus me-1"></i>Book an Appointment</a>
-        }
-    </div>
-</div>
 
-<details class="card help-card mb-3" @(isPatient && total == 0 ? "open" : "")>
-    <summary class="card-body py-3"><i class="bi bi-info-circle me-2 text-primary"></i><strong>How appointments work</strong> <span class="text-muted small">– who does what at each step</span></summary>
-    <div class="card-body pt-0"><partial name="_StatusFlow" model="(AppointmentStatus?)null" /></div>
-</details>
+<div class="appt-page">
 
-<div class="card table-card">
-    <form id="appointmentFilters" asp-action="Index" method="get" data-ajax-filter="#appointmentResults">
-        <input type="hidden" name="status" id="statusFilter" value="@Model.Filter.Status" />
-        <input type="hidden" name="when" id="whenFilter" value="@Model.Filter.When" />
-        @* Status tabs (filter without reloading the page) *@
-        <div class="status-tabs" role="tablist">
-            <button type="button" class="status-tab @(Model.Filter.Status is null ? "active" : "")" data-status="">All <span class="count">@total</span></button>
-            @foreach (var s in Enum.GetValues<AppointmentStatus>())
+    @* ---------- BANNER (title + buttons in the notch) ---------- *@
+    <section class="appt-banner" aria-label="@bannerTitle">
+        <div class="appt-banner-text">
+            <h1 class="appt-banner-title">@bannerTitle</h1>
+            <p class="appt-banner-sub">@subtitle</p>
+        </div>
+        <div class="appt-notch">
+            <a asp-action="Calendar" class="btn btn-light btn-sm"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
+            @if (isStaff || isPatient)
             {
-                <button type="button" class="status-tab @(Model.Filter.Status == s ? "active" : "")" data-status="@s">@s <span class="count">@(Model.StatusCounts.GetValueOrDefault(s))</span></button>
+                <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Book an Appointment</a>
             }
         </div>
-        <div class="filter-bar">
-            <div class="btn-group" role="group" aria-label="Show">
-                @foreach (var (value, label) in new[] { ("upcoming", "Upcoming"), ("past", "Past"), ("all", "All") })
+    </section>
+
+    @* ---------- HOW APPOINTMENTS WORK (collapsible stepper) ---------- *@
+    <details class="card help-card mb-3" @(isPatient && total == 0 ? "open" : "")>
+        <summary class="card-body py-3"><i class="bi bi-info-circle me-2 text-primary"></i><strong>How appointments work</strong> <span class="text-muted small">– who does what at each step</span></summary>
+        <div class="card-body pt-0">
+            <ol class="appt-steps">
+                <li class="appt-step">
+                    <span class="appt-step-num">1</span>
+                    <span class="appt-step-title">Requested</span>
+                    <span class="appt-step-desc"><span class="appt-pill appt-pill-pending">Pending</span>Front desk reviews it</span>
+                </li>
+                <li class="appt-step">
+                    <span class="appt-step-num">2</span>
+                    <span class="appt-step-title">Confirmed</span>
+                    <span class="appt-step-desc"><span class="appt-pill appt-pill-approved">Approved</span>Patient comes to the clinic</span>
+                </li>
+                <li class="appt-step">
+                    <span class="appt-step-num">3</span>
+                    <span class="appt-step-title">Visit done</span>
+                    <span class="appt-step-desc"><span class="appt-pill appt-pill-completed">Completed</span>Doctor finishes the visit</span>
+                </li>
+            </ol>
+        </div>
+    </details>
+
+    @* ---------- FILTER TOOLBAR (two rows) ---------- *@
+    <div class="appt-toolbar">
+        <form id="appointmentFilters" class="appt-bar" asp-action="Index" method="get" data-ajax-filter="#appointmentResults">
+            <input type="hidden" name="status" id="statusFilter" value="@Model.Filter.Status" />
+            <input type="hidden" name="when" id="whenFilter" value="@Model.Filter.When" />
+
+            @* Top row: search + status tabs (filter without reloading the page) *@
+            <div class="appt-row appt-row-top">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="search" value="@Model.Filter.Search" class="form-control" placeholder="Search by ID, patient, doctor…" autocomplete="off" aria-label="Search appointments" />
+                </div>
+                <div class="status-tabs" role="tablist">
+                    <button type="button" class="status-tab @(Model.Filter.Status is null ? "active" : "")" data-status="">All <span class="count">@total</span></button>
+                    @foreach (var s in Enum.GetValues<AppointmentStatus>())
+                    {
+                        <button type="button" class="status-tab @(Model.Filter.Status == s ? "active" : "")" data-status="@s">@s <span class="count">@(Model.StatusCounts.GetValueOrDefault(s))</span></button>
+                    }
+                </div>
+            </div>
+
+            @* Bottom row: Upcoming/Past/All, doctor, dates, Today, reset *@
+            <div class="appt-row appt-row-bottom filter-bar">
+                <div class="btn-group" role="group" aria-label="Show">
+                    @foreach (var (value, label) in new[] { ("upcoming", "Upcoming"), ("past", "Past"), ("all", "All") })
+                    {
+                        <button type="button" class="btn btn-sm @(Model.Filter.When == value ? "btn-primary" : "btn-light")"
+                                data-when="@value">
+                            @label
+                        </button>
+                    }
+                </div>
+                @if (isStaff && Model.Doctors.Any())
                 {
-                    <button type="button" class="btn btn-sm @(Model.Filter.When == value ? "btn-primary" : "btn-light")"
-                            data-when="@value">
-                        @label
-                    </button>
+                    <select name="doctorId" asp-items="Model.Doctors" class="form-select" aria-label="Doctor">
+                        <option value="">All doctors</option>
+                    </select>
                 }
+                @if (!isPatient)
+                {
+                    <input type="date" name="dateFrom" value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="From date" title="From" />
+                    <input type="date" name="dateTo" value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="To date" title="To" />
+                    <button type="button" class="btn btn-light" id="todayFilter" title="Today only"><i class="bi bi-calendar-day me-1"></i>Today</button>
+                }
+                <a asp-action="Index" class="btn btn-light" title="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></a>
             </div>
-            <div class="search-box">
-                <i class="bi bi-search"></i>
-                <input type="search" name="search" value="@Model.Filter.Search" class="form-control" placeholder="Search by ID, patient, doctor or reason…" autocomplete="off" aria-label="Search appointments" />
-            </div>
-            @if (isStaff && Model.Doctors.Any())
-            {
-                <select name="doctorId" asp-items="Model.Doctors" class="form-select" aria-label="Doctor">
-                    <option value="">All doctors</option>
-                </select>
-            }
-            @if (!isPatient)
-            {
-                <input type="date" name="dateFrom" value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="From date" title="From" />
-                <input type="date" name="dateTo" value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" class="form-control form-control-date" aria-label="To date" title="To" />
-                <button type="button" class="btn btn-light" id="todayFilter" title="Today only"><i class="bi bi-calendar-day me-1"></i>Today</button>
-            }
-            <a asp-action="Index" class="btn btn-light" title="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></a>
-        </div>
-    </form>
-    <div id="appointmentResults">
+        </form>
+    </div>
+
+    @* ---------- RESULTS (the partial is replaced by the filter script) ---------- *@
+    <div id="appointmentResults" class="appt-results">
         <partial name="_AppointmentTable" model="Model" />
     </div>
+
 </div>
 
 @section Scripts { <script src="~/js/appointments.js" asp-append-version="true"></script> }

@@ -336,6 +336,12 @@
             border-color: #0f5a55;
         }
 
+.hero-notch {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 1rem);
+}
+
 /* Slideshow dots */
 .hero-dots {
     position: absolute;
@@ -587,3 +593,877 @@
     font-weight: 700;
     margin: 0;
 }
+
+/* =====================================================
+   APPOINTMENTS PAGE
+   Views/Appointments/Index.cshtml + _AppointmentTable.cshtml
+   Everything is scoped to .appt-page
+   ===================================================== */
+.appt-page {
+    --ap-line: rgba(22, 110, 104, .12);
+    --ap-bar-bg: #f2fbfa;
+    --ap-bar-border: #99d5cf;
+    --ap-notch-bg: var(--cw-bg, #EDF4F3); /* must match the page background */
+}
+
+    /* ---------- Banner ---------- */
+    .appt-page .appt-banner {
+        position: relative;
+        min-height: 150px;
+        border-radius: 24px;
+        overflow: hidden;
+        padding: 1.4rem 1.75rem;
+        margin-bottom: 1rem;
+        color: #fff;
+        background: linear-gradient(160deg, var(--pa-deep) 0%, #14918a 55%, var(--pa-bright) 100%);
+        box-shadow: 0 10px 30px rgba(22, 110, 104, .18);
+    }
+
+    .appt-page .appt-banner-title {
+        font-family: var(--pa-font);
+        font-weight: 800;
+        font-size: 2rem;
+        line-height: 1.1;
+        margin: 0 0 .3rem;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+    }
+
+    .appt-page .appt-banner-sub {
+        margin: 0;
+        font-size: .95rem;
+        color: rgba(255, 255, 255, .92);
+    }
+
+    /* Notch at the bottom right with Calendar + Book an Appointment */
+    .appt-page .appt-notch {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: .5rem;
+        max-width: calc(100% - 1rem);
+        padding: .8rem .8rem .7rem 1rem;
+        background: var(--ap-notch-bg);
+        border-top-left-radius: 22px;
+    }
+
+        .appt-page .appt-notch::before,
+        .appt-page .appt-notch::after {
+            content: "";
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: radial-gradient(circle at 0 0, transparent 21px, var(--ap-notch-bg) 22px);
+        }
+
+        .appt-page .appt-notch::before {
+            bottom: 0;
+            left: -22px;
+        }
+
+        .appt-page .appt-notch::after {
+            bottom: 100%;
+            right: 0;
+        }
+
+        .appt-page .appt-notch .btn {
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: .82rem;
+            padding: .4rem .95rem;
+            white-space: nowrap;
+        }
+
+        .appt-page .appt-notch .btn-light {
+            background: #fff;
+            color: var(--pa-ink);
+            border: 1px solid var(--ap-line);
+            box-shadow: 0 2px 8px rgba(22, 110, 104, .12);
+        }
+
+        .appt-page .appt-notch .btn-primary {
+            background: var(--pa-deep);
+            border-color: var(--pa-deep);
+            color: #fff;
+        }
+
+            .appt-page .appt-notch .btn-primary:hover {
+                background: var(--pa-deep-2);
+                border-color: var(--pa-deep-2);
+            }
+
+    /* ---------- "How appointments work" card + stepper ---------- */
+    .appt-page .help-card {
+        border: 1px solid var(--ap-line);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(22, 110, 104, .06);
+        overflow: hidden;
+    }
+
+        .appt-page .help-card .text-primary {
+            color: var(--pa-deep) !important;
+        }
+
+        .appt-page .help-card summary {
+            position: relative;
+            cursor: pointer;
+            list-style: none;
+            padding-right: 3rem;
+        }
+
+            .appt-page .help-card summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .appt-page .help-card summary::after { /* chevron that shows it opens */
+                content: "\F282";
+                font-family: "bootstrap-icons";
+                position: absolute;
+                right: 1.25rem;
+                top: 50%;
+                transform: translateY(-50%);
+                transition: transform .2s ease;
+                color: var(--pa-deep);
+                font-size: .9rem;
+            }
+
+        .appt-page .help-card[open] > summary::after {
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+    .appt-page .appt-steps {
+        list-style: none;
+        margin: 0;
+        padding: .25rem 0 .5rem;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .appt-page .appt-step {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: .25rem;
+        padding: 0 .5rem;
+    }
+
+        .appt-page .appt-step:not(:last-child)::after { /* the line between circles */
+            content: "";
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            width: 100%;
+            height: 2px;
+            background: var(--ap-bar-border);
+            opacity: .8;
+            z-index: 0;
+        }
+
+    .appt-page .appt-step-num {
+        position: relative;
+        z-index: 1;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border: 2px solid var(--pa-deep);
+        color: var(--pa-deep);
+        font-weight: 800;
+        font-size: .9rem;
+    }
+
+    .appt-page .appt-step-title {
+        font-weight: 700;
+        color: var(--pa-ink);
+    }
+
+    .appt-page .appt-step-desc {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: .4rem;
+        font-size: .8rem;
+        color: #5B6B6A;
+    }
+
+    .appt-page .appt-pill {
+        display: inline-block;
+        padding: .1rem .6rem;
+        border-radius: 999px;
+        font-size: .72rem;
+        font-weight: 700;
+    }
+
+    .appt-page .appt-pill-pending {
+        background: #FFF1D6;
+        color: #9A6212;
+    }
+
+    .appt-page .appt-pill-approved {
+        background: var(--pa-mint);
+        color: var(--pa-deep);
+    }
+
+    .appt-page .appt-pill-completed {
+        background: rgba(127, 216, 207, .45);
+        color: var(--pa-deep-2);
+    }
+
+    /* ---------- Two-row filter toolbar ---------- */
+    .appt-page .appt-toolbar {
+        border: 1px solid var(--ap-bar-border);
+        background: var(--ap-bar-bg);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 1rem;
+    }
+
+    .appt-page .appt-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+    }
+
+    .appt-page .appt-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .appt-page .appt-row-top {
+        justify-content: space-between;
+    }
+
+    .appt-page .appt-row-bottom.filter-bar { /* cancel the old filter-bar box */
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    /* Search pill */
+    .appt-page .appt-toolbar .search-box {
+        flex: 1 1 260px;
+        max-width: 420px;
+    }
+
+        .appt-page .appt-toolbar .search-box .form-control {
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--ap-line);
+            height: 42px;
+        }
+
+    /* Status tab bar: white pill, active tab solid teal */
+    .appt-page .appt-toolbar .status-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 5px;
+        background: #fff;
+        border: 1px solid var(--ap-line);
+        border-radius: 999px;
+    }
+
+    .appt-page .appt-toolbar .status-tab {
+        border: 0;
+        background: transparent;
+        border-radius: 999px;
+        padding: .4rem .9rem;
+        font-weight: 600;
+        font-size: .85rem;
+        color: var(--pa-ink);
+        white-space: nowrap;
+    }
+
+        .appt-page .appt-toolbar .status-tab:hover {
+            background: var(--pa-mist);
+        }
+
+        .appt-page .appt-toolbar .status-tab .count {
+            margin-left: .25rem;
+            padding: 0 .45rem;
+            border-radius: 999px;
+            background: rgba(22, 110, 104, .12);
+            font-size: .72rem;
+        }
+
+        .appt-page .appt-toolbar .status-tab.active {
+            background: var(--pa-deep);
+            color: #fff;
+        }
+
+            .appt-page .appt-toolbar .status-tab.active .count {
+                background: rgba(255, 255, 255, .25);
+                color: #fff;
+            }
+
+    /* Upcoming | Past | All segmented toggle */
+    .appt-page .appt-toolbar .btn-group {
+        background: #fff;
+        border: 1px solid var(--ap-line);
+        border-radius: 999px;
+        padding: 4px;
+        gap: 2px;
+    }
+
+        .appt-page .appt-toolbar .btn-group .btn {
+            border: 0;
+            border-radius: 999px !important;
+            background: transparent;
+            color: var(--pa-ink);
+            font-weight: 600;
+            padding: .4rem .9rem;
+        }
+
+            .appt-page .appt-toolbar .btn-group .btn.btn-primary {
+                background: var(--pa-deep);
+                color: #fff;
+            }
+
+    /* Doctor dropdown, dates, Today, reset */
+    .appt-page .appt-toolbar .form-select,
+    .appt-page .appt-toolbar .form-control-date {
+        width: auto;
+        min-width: 150px;
+        height: 42px;
+        border-radius: 999px;
+        border: 1px solid var(--ap-line);
+        background-color: #fff;
+    }
+
+    .appt-page .appt-toolbar .appt-row-bottom > .btn-light {
+        height: 42px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        background: #fff;
+        border: 1px solid var(--ap-line);
+        font-weight: 600;
+    }
+
+    /* ---------- Appointment cards (_AppointmentTable.cshtml) ---------- */
+    .appt-page .appt-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .appt-page .appt-card {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr) auto;
+        gap: 20px;
+        align-items: start;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+        padding: 20px;
+    }
+
+    /* Left: square avatar tile */
+    .appt-page .appt-avatar {
+        width: 96px;
+        height: 96px;
+        border-radius: 16px;
+        background: #e2e8f0;
+        color: var(--pa-deep);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--pa-font);
+        font-weight: 800;
+        font-size: 1.7rem;
+        letter-spacing: .02em;
+        user-select: none;
+    }
+
+    /* Middle: header, details, reason */
+    .appt-page .appt-main {
+        min-width: 0;
+    }
+
+    .appt-page .appt-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .6rem;
+    }
+
+    .appt-page .appt-name {
+        font-family: var(--pa-font);
+        font-weight: 800;
+        font-size: 1.2rem;
+        line-height: 1.2;
+        color: var(--pa-ink);
+    }
+
+    .appt-page .appt-idpill {
+        padding: .15rem .65rem;
+        border-radius: 999px;
+        background: #FFF1D6;
+        color: #9A6212;
+        font-size: .74rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .appt-page .appt-sub {
+        margin-top: .15rem;
+        font-size: .85rem;
+        color: #5B6B6A;
+    }
+
+    .appt-page .appt-sub-teal {
+        color: var(--cw-teal, #0A8A81);
+        font-weight: 600;
+    }
+
+    .appt-page .appt-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 14px 24px;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--ap-line);
+    }
+
+    .appt-page .appt-label {
+        margin-bottom: .25rem;
+        font-size: .68rem;
+        font-weight: 700;
+        letter-spacing: .07em;
+        text-transform: uppercase;
+        color: #5B6B6A;
+    }
+
+    .appt-page .appt-value {
+        font-weight: 600;
+        color: var(--pa-ink);
+    }
+
+    .appt-page .appt-helper {
+        margin-top: .3rem;
+        font-size: .72rem;
+        color: #6b7b7a;
+    }
+
+    .appt-page .appt-reason {
+        margin-top: 14px;
+    }
+
+    .appt-page .appt-reason-box {
+        background: #f1f5f9;
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: .9rem;
+        color: var(--pa-ink);
+        overflow-wrap: anywhere;
+    }
+
+    /* Right: actions */
+    .appt-page .appt-actions {
+        align-self: stretch;
+        min-width: 190px;
+        padding-left: 20px;
+        border-left: 1px solid var(--ap-line);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: .6rem;
+        text-align: center;
+    }
+
+        .appt-page .appt-actions .appt-label {
+            margin: 0;
+        }
+
+    .appt-page .appt-actions-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: .5rem;
+    }
+
+    /* Empty state + pager */
+    .appt-page .appt-empty {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+        padding: 2rem 1rem;
+    }
+
+    .appt-page .appt-pager {
+        padding: 1rem 0 .5rem;
+    }
+
+/* ---------- Responsive (largest to smallest) ---------- */
+@media (max-width: 991.98px) {
+    .appt-page .appt-card {
+        grid-template-columns: 96px minmax(0, 1fr);
+    }
+
+    .appt-page .appt-actions {
+        grid-column: 1 / -1;
+        min-width: 0;
+        padding-left: 0;
+        border-left: 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--ap-line);
+        align-items: flex-start;
+        text-align: left;
+    }
+
+    .appt-page .appt-actions-buttons {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .appt-page .appt-banner {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .appt-page .appt-banner-title {
+        font-size: 1.6rem;
+    }
+
+    .appt-page .appt-notch {
+        position: static;
+        background: transparent;
+        border-radius: 0;
+        padding: 0;
+        max-width: 100%;
+        justify-content: flex-start;
+    }
+
+        .appt-page .appt-notch::before,
+        .appt-page .appt-notch::after {
+            display: none;
+        }
+
+    .appt-page .appt-row-top {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .appt-page .appt-toolbar .search-box {
+        max-width: none;
+    }
+
+    .appt-page .appt-toolbar .status-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .appt-page .appt-steps {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .appt-page .appt-step {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        text-align: left;
+        column-gap: .75rem;
+    }
+
+        .appt-page .appt-step:not(:last-child)::after {
+            display: none;
+        }
+
+    .appt-page .appt-step-desc {
+        justify-content: flex-start;
+    }
+
+    .appt-page .appt-card {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .appt-page .appt-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 12px;
+        font-size: 1.25rem;
+    }
+
+    .appt-page .appt-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =====================================================
+   FILTER TOOLBAR v2 (dark teal band + search notch)
+   Overrides the light toolbar above. Keep this block at the END of the file.
+   ===================================================== */
+.appt-page {
+    --ap-band: #1B7F79;
+}
+
+    .appt-page .appt-toolbar {
+        container-type: inline-size; /* lets the layout react to the toolbar's own width */
+        background: var(--ap-band);
+        border: 0;
+        border-radius: 20px;
+        padding: 14px;
+        box-shadow: 0 8px 22px rgba(22, 110, 104, .16);
+    }
+
+    .appt-page .appt-bar {
+        gap: 16px;
+    }
+
+    /* Top row: search notch on the left, status tabs on the right */
+    .appt-page .appt-row-top {
+        display: grid;
+        grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+    }
+
+    /* The search pill sits in a notch cut into the band's top-left corner */
+    .appt-page .appt-toolbar .search-box {
+        position: relative;
+        min-width: 0;
+        max-width: none;
+        margin: -14px 0 0 -14px;
+        padding: 14px 20px 14px 14px;
+        background: var(--ap-notch-bg);
+        border-bottom-right-radius: 22px;
+    }
+
+        .appt-page .appt-toolbar .search-box::before,
+        .appt-page .appt-toolbar .search-box::after {
+            content: "";
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: radial-gradient(circle at 100% 100%, transparent 21px, var(--ap-notch-bg) 22px);
+        }
+
+        .appt-page .appt-toolbar .search-box::before {
+            top: 0;
+            right: -22px;
+        }
+
+        .appt-page .appt-toolbar .search-box::after {
+            top: 100%;
+            left: 0;
+        }
+
+        .appt-page .appt-toolbar .search-box i {
+            position: absolute;
+            left: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--pa-deep);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .appt-page .appt-toolbar .search-box .form-control {
+            display: block;
+            width: 100%;
+            height: 42px;
+            padding-left: 2.6rem;
+            padding-right: 1rem;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid var(--ap-line);
+            box-shadow: 0 2px 8px rgba(22, 110, 104, .08);
+        }
+
+    /* Status tabs: white pill, never wraps (scrolls sideways if really narrow) */
+    .appt-page .appt-toolbar .status-tabs {
+        justify-self: end;
+        max-width: 100%;
+        margin: -2px 0 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        border: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    }
+
+        .appt-page .appt-toolbar .status-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+    /* White pill controls on the dark band */
+    .appt-page .appt-toolbar .btn-group {
+        border: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    }
+
+    .appt-page .appt-toolbar .form-select,
+    .appt-page .appt-toolbar .form-control-date {
+        border: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    }
+
+    .appt-page .appt-toolbar .appt-row-bottom > .btn-light {
+        border: 0;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    }
+
+/* Laptop widths: slightly smaller tabs so they stay beside the search */
+@container (max-width: 1100px) {
+    .appt-page .appt-toolbar .status-tab {
+        padding: .35rem .6rem;
+        font-size: .78rem;
+    }
+
+        .appt-page .appt-toolbar .status-tab .count {
+            padding: 0 .35rem;
+            margin-left: .2rem;
+        }
+}
+/* Narrow widths: no notch, search on top, tabs full width below */
+@container (max-width: 900px) {
+    .appt-page .appt-row-top {
+        grid-template-columns: 1fr;
+    }
+
+    .appt-page .appt-toolbar .search-box {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        border-radius: 0;
+    }
+
+        .appt-page .appt-toolbar .search-box::before,
+        .appt-page .appt-toolbar .search-box::after {
+            display: none;
+        }
+
+        .appt-page .appt-toolbar .search-box i {
+            left: 16px;
+        }
+
+    .appt-page .appt-toolbar .status-tabs {
+        justify-self: stretch;
+        margin-top: 0;
+    }
+}
+
+
+/* Calendar card (Views/Appointments/Calendar.cshtml) */
+.appt-page > .card {
+    border: 1px solid var(--ap-line);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(22, 110, 104, .06);
+    overflow: hidden;
+}
+
+/* =====================================================
+   PATIENTS PAGE (Views/Patients/Index.cshtml + _PatientTable.cshtml)
+   The banner and cards reuse the .appt-* styles above (wrapper: .appt-page)
+   ===================================================== */
+
+/* Filter band: search pill on the left, dropdowns on the right */
+.appt-page .pt-filters.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background: var(--ap-band, #1B7F79);
+    border: 0;
+    border-radius: 20px;
+    padding: 14px;
+    margin: 0 0 1rem;
+    box-shadow: 0 8px 22px rgba(22, 110, 104, .16);
+}
+
+.appt-page .pt-filters .search-box {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 460px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+    .appt-page .pt-filters .search-box i {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--pa-deep);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .appt-page .pt-filters .search-box .form-control {
+        display: block;
+        width: 100%;
+        height: 42px;
+        padding-left: 2.6rem;
+        padding-right: 1rem;
+        border: 0;
+        border-radius: 999px;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+    }
+
+.appt-page .pt-filters .form-select {
+    width: auto;
+    min-width: 160px;
+    height: 42px;
+    border: 0;
+    border-radius: 999px;
+    background-color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
+}
+
+.appt-page .pt-filters .search-box + .form-select {
+    margin-left: auto;
+}
+/* dropdowns go to the right */
+.appt-page .pt-filters .spinner-border {
+    color: #fff !important;
+}
+
+@media (max-width: 575.98px) {
+    .appt-page .pt-filters .search-box {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    .appt-page .pt-filters .form-select {
+        flex: 1 1 140px;
+        margin-left: 0 !important;
+    }
+}
+
+/* Patient name is a link */
+.appt-page a.appt-name {
+    text-decoration: none;
+}
+
+    .appt-page a.appt-name:hover {
+        color: var(--pa-deep);
+        text-decoration: underline;
+    }

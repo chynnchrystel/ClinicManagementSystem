@@ -1,44 +1,58 @@
 @model PatientListViewModel
-<div class="table-responsive">
-    <table class="table table-app">
-        <thead>
-            <tr><th>Patient</th><th>ID</th><th>Age / Gender</th><th>Contact</th><th>Registered</th><th>Status</th><th class="text-end">Actions</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var p in Model.Patients)
-            {
-                <tr>
-                    <td>
-                        <div class="person-cell">
-                            <span class="avatar avatar-sm">@($"{p.FirstName.FirstOrDefault()}{p.LastName.FirstOrDefault()}")</span>
-                            <div>
-                                <a asp-action="Details" asp-route-id="@p.PatientId" class="name">@p.FullName</a>
-                                <div class="meta">@(p.Email ?? "No email")</div>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="text-muted">#@p.PatientId</td>
-                    <td>@p.Age yrs · @p.Gender</td>
-                    <td>@p.ContactNumber</td>
-                    <td class="text-muted small">@p.RegistrationDate.ToString("MMM d, yyyy")</td>
-                    <td>
+<div class="appt-list">
+    @foreach (var p in Model.Patients)
+    {
+        <article class="appt-card">
+
+            @* ---------- Left: avatar tile ---------- *@
+            <div class="appt-avatar" aria-hidden="true">@($"{p.FirstName.FirstOrDefault()}{p.LastName.FirstOrDefault()}")</div>
+
+            @* ---------- Middle: details ---------- *@
+            <div class="appt-main">
+                <div class="appt-head">
+                    <a asp-action="Details" asp-route-id="@p.PatientId" class="appt-name">@p.FullName</a>
+                    <span class="appt-idpill">Patient #@p.PatientId</span>
+                </div>
+                <div class="appt-sub">@(p.Email ?? "No email")</div>
+
+                <div class="appt-grid">
+                    <div class="appt-field">
+                        <div class="appt-label">Age / Gender</div>
+                        <div class="appt-value">@p.Age yrs · @p.Gender</div>
+                    </div>
+                    <div class="appt-field">
+                        <div class="appt-label">Contact</div>
+                        <div class="appt-value">@p.ContactNumber</div>
+                    </div>
+                    <div class="appt-field">
+                        <div class="appt-label">Registered</div>
+                        <div class="appt-value">@p.RegistrationDate.ToString("MMM d, yyyy")</div>
+                    </div>
+                    <div class="appt-field">
+                        <div class="appt-label">Status</div>
                         <span class="badge rounded-pill badge-dot @(p.AccountStatus == RecordStatus.Active ? "badge-soft-success" : "badge-soft-secondary")">@p.AccountStatus</span>
-                    </td>
-                    <td class="text-end text-nowrap">
-                        <a asp-action="Details" asp-route-id="@p.PatientId" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a>
-                        <a asp-action="Edit" asp-route-id="@p.PatientId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
-                        <a asp-controller="Appointments" asp-action="Create" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-soft-primary" title="Book appointment"><i class="bi bi-calendar-plus"></i></a>
-                    </td>
-                </tr>
-            }
-            @if (!Model.Patients.Any())
-            {
-                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i class="bi bi-person-x"></i></div><div>No patients match your search.</div></div></td></tr>
-            }
-        </tbody>
-    </table>
+                    </div>
+                </div>
+            </div>
+
+            @* ---------- Right: actions ---------- *@
+            <div class="appt-actions">
+                <div class="appt-label">Actions</div>
+                <div class="appt-actions-buttons">
+                    <a asp-action="Details" asp-route-id="@p.PatientId" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye me-1"></i>View</a>
+                    <a asp-action="Edit" asp-route-id="@p.PatientId" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil me-1"></i>Edit</a>
+                    <a asp-controller="Appointments" asp-action="Create" asp-route-patientId="@p.PatientId" class="btn btn-sm btn-soft-primary" title="Book appointment"><i class="bi bi-calendar-plus me-1"></i>Book</a>
+                </div>
+            </div>
+
+        </article>
+    }
+    @if (!Model.Patients.Any())
+    {
+        <div class="appt-empty"><div class="empty-state"><div class="empty-icon"><i class="bi bi-person-x"></i></div><div>No patients match your search.</div></div></div>
+    }
 </div>
-<div class="px-3 pb-3">
+<div class="appt-pager">
     <partial name="_Pagination" model='new PagerModel(Model.Patients.PageIndex, Model.Patients.TotalPages, Model.Patients.TotalCount,
         Model.Patients.FirstItemIndex, Model.Patients.LastItemIndex, "Index",
         new Dictionary<string, string?> { ["search"] = Model.Search, ["status"] = Model.Status?.ToString(), ["gender"] = Model.Gender?.ToString() },
