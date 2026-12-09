@@ -1,62 +1,253 @@
 @model RegisterViewModel
 @{
     ViewData["Title"] = "Create account";
-    Layout = "_AuthLayout";
+    Layout = "_LoginLayout";
 }
-<h1 class="auth-title">Create your patient account</h1>
-<p class="text-muted mb-4">Register once to book appointments and follow your visits online.</p>
 
-<form asp-action="Register" method="post" novalidate data-loading>
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
-    <div class="row g-3">
-        <div class="col-sm-6">
-            <label asp-for="FirstName" class="form-label required"></label>
-            <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
-            <span asp-validation-for="FirstName" class="text-danger"></span>
-        </div>
-        <div class="col-sm-6">
-            <label asp-for="LastName" class="form-label required"></label>
-            <input asp-for="LastName" class="form-control" autocomplete="family-name" />
-            <span asp-validation-for="LastName" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <label asp-for="Email" class="form-label required"></label>
-            <input asp-for="Email" class="form-control" autocomplete="email" />
-            <span asp-validation-for="Email" class="text-danger"></span>
-        </div>
-        <div class="col-sm-6">
-            <label asp-for="DateOfBirth" class="form-label required"></label>
-            <input asp-for="DateOfBirth" type="date" class="form-control" max="@Clock.Today().ToString("yyyy-MM-dd")" />
-            <span asp-validation-for="DateOfBirth" class="text-danger"></span>
-        </div>
-        <div class="col-sm-6">
-            <label asp-for="Gender" class="form-label required"></label>
-            <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select">
-                <option value="">Select…</option>
-            </select>
-            <span asp-validation-for="Gender" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <label asp-for="ContactNumber" class="form-label required"></label>
-            <input asp-for="ContactNumber" class="form-control" placeholder="+63 9XX XXX XXXX" autocomplete="tel" />
-            <span asp-validation-for="ContactNumber" class="text-danger"></span>
-        </div>
-        <div class="col-sm-6">
-            <label asp-for="Password" class="form-label required"></label>
-            <input asp-for="Password" class="form-control" autocomplete="new-password" />
-            <span asp-validation-for="Password" class="text-danger"></span>
-        </div>
-        <div class="col-sm-6">
-            <label asp-for="ConfirmPassword" class="form-label required"></label>
-            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
-            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-        </div>
-        <div class="col-12">
-            <div class="form-text">At least 8 characters with upper- and lower-case letters, a number and a symbol.</div>
+@* Styles scoped to .reg-card so the Login page is not affected. You can move this block into site.css if you prefer. *@
+<style>
+    .reg-card .auth-title {
+        font-size: 1.4rem;
+    }
+
+    .reg-card .form-label {
+        font-size: .82rem;
+        margin-bottom: .3rem;
+    }
+
+    /* --- Input groups: full, even borders (site.css login fix removes the right border) --- */
+    .reg-card .input-group {
+        border-radius: 10px;
+    }
+
+    .reg-card .input-group-text {
+        background: #F8FAFC;
+        border: 1px solid var(--cw-border) !important;
+        border-right: 0 !important;
+        border-radius: 10px 0 0 10px !important;
+    }
+
+    .reg-card .input-group > .form-control,
+    .reg-card .input-group > .form-select {
+        padding: .5rem .8rem;
+        font-size: .9rem;
+        background-color: #fff;
+        border: 1px solid var(--cw-border) !important;
+        border-left: 0 !important;
+        border-radius: 0 10px 10px 0 !important;
+        box-shadow: none !important;
+    }
+
+        .reg-card .input-group > .form-control:not(:last-child) { /* password: toggle button follows */
+            border-right: 0 !important;
+            border-radius: 0 !important;
+        }
+
+    .reg-card .reg-toggle {
+        background: #F8FAFC;
+        border: 1px solid var(--cw-border);
+        border-left: 0;
+        border-radius: 0 10px 10px 0;
+        padding: .5rem .8rem;
+    }
+
+        .reg-card .reg-toggle:hover {
+            background: #EEF2F6;
+        }
+
+    .reg-card .input-group:focus-within {
+        box-shadow: 0 0 0 .22rem rgba(13, 148, 136, .15) !important;
+    }
+
+    /* --- Validation: whole field turns red, message sits tight under it --- */
+    .reg-card .input-group:has(.input-validation-error) > .input-group-text,
+    .reg-card .input-group:has(.input-validation-error) > .form-control,
+    .reg-card .input-group:has(.input-validation-error) > .form-select,
+    .reg-card .input-group:has(.input-validation-error) > .reg-toggle {
+        border-color: var(--cw-danger) !important;
+    }
+
+    .reg-card .input-group:has(.input-validation-error):focus-within {
+        box-shadow: 0 0 0 .22rem rgba(220, 38, 38, .12) !important;
+    }
+
+    .reg-card .field-validation-error {
+        display: block;
+        margin-top: .3rem;
+        font-size: .78rem;
+        line-height: 1.35;
+        color: var(--cw-danger);
+    }
+
+    .reg-card .reg-hint {
+        display: flex;
+        gap: .5rem;
+        align-items: center;
+        padding: .5rem .75rem;
+        border-radius: 10px;
+        background: #F8FAFC;
+        border: 1px solid var(--cw-border);
+        font-size: .78rem;
+        color: var(--cw-muted);
+    }
+</style>
+
+<div class="container-fluid p-0 bg-white">
+    <div class="row g-0 min-vh-100">
+
+        <!-- LEFT SIDE: Hero Panel (same as Login) -->
+        <partial name="_AuthHero" />
+
+        <!-- RIGHT SIDE: Register Form -->
+        <div class="col-lg-6 d-flex flex-column align-items-center justify-content-center p-4 py-4">
+
+            <!-- Form Card -->
+            <div class="card border shadow-sm w-100 auth-card-login reg-card" style="max-width: 500px; border-radius: 16px;">
+                <div class="card-body p-4">
+
+                    <!-- Logo -->
+                    <div class="mb-3">
+                        <img src="~/images/paayo-logo.png" alt="PAAYO" height="34" />
+                    </div>
+
+                    <h2 class="auth-title">Create your patient account</h2>
+                    <p class="text-muted mb-3 small">Register once to book appointments and follow your visits online.</p>
+
+                    <form asp-action="Register" method="post" novalidate data-loading>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <div class="row g-3">
+                            <!-- First / Last name -->
+                            <div class="col-sm-6">
+                                <label asp-for="FirstName" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input asp-for="FirstName" class="form-control" autocomplete="given-name" autofocus />
+                                </div>
+                                <span asp-validation-for="FirstName" class="text-danger"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="LastName" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                                </div>
+                                <span asp-validation-for="LastName" class="text-danger"></span>
+                            </div>
+
+                            <!-- Email -->
+                            <div class="col-12">
+                                <label asp-for="Email" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input asp-for="Email" class="form-control" autocomplete="email" />
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+
+                            <!-- Date of birth / Gender -->
+                            <div class="col-sm-6">
+                                <label asp-for="DateOfBirth" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                                    <input asp-for="DateOfBirth" type="date" class="form-control" max="@Clock.Today().ToString("yyyy-MM-dd")" />
+                                </div>
+                                <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="Gender" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-gender-ambiguous"></i></span>
+                                    <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select">
+                                        <option value="">Select…</option>
+                                    </select>
+                                </div>
+                                <span asp-validation-for="Gender" class="text-danger"></span>
+                            </div>
+
+                            <!-- Contact number -->
+                            <div class="col-12">
+                                <label asp-for="ContactNumber" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                    <input asp-for="ContactNumber" class="form-control" placeholder="+63 9XX XXX XXXX" autocomplete="tel" />
+                                </div>
+                                <span asp-validation-for="ContactNumber" class="text-danger"></span>
+                            </div>
+
+                            <!-- Password / Confirm (hidden = slashed eye, visible = plain eye) -->
+                            <div class="col-sm-6">
+                                <label asp-for="Password" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                                    <button type="button" class="btn btn-light reg-toggle" data-target="#Password" aria-label="Show password" aria-pressed="false">
+                                        <i class="bi bi-eye-slash text-muted"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="ConfirmPassword" class="form-label fw-semibold required"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                                    <button type="button" class="btn btn-light reg-toggle" data-target="#ConfirmPassword" aria-label="Show password" aria-pressed="false">
+                                        <i class="bi bi-eye-slash text-muted"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="reg-hint">
+                                    <i class="bi bi-shield-check" style="color: var(--cw-teal);"></i>
+                                    <span>Password must contain at least 8 characters.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Create Account Button -->
+                        <button type="submit" class="btn btn-teal w-100 py-2 fw-bold mt-3" style="border-radius: 8px;">
+                            Create account
+                        </button>
+                    </form>
+
+                    <!-- Card Footer -->
+                    <div class="d-flex justify-content-center align-items-center mt-3 pt-3 border-top">
+                        <small class="text-muted">
+                            Already registered?
+                            <a asp-action="Login" class="text-decoration-none fw-semibold ms-1" style="color: var(--cw-teal);">Sign in</a>
+                        </small>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Outer Footer Links (About / Contact) -->
+            <div class="mt-3 text-muted small">
+                <a asp-controller="About" asp-action="Index" class="text-muted text-decoration-none mx-2">About</a>
+                <a asp-controller="Contact" asp-action="Index" class="text-muted text-decoration-none mx-2">Contact</a>
+            </div>
         </div>
     </div>
-    <button type="submit" class="btn btn-primary w-100 py-2 mt-4">Create account</button>
-</form>
-<p class="text-center small text-muted mt-4 mb-0">Already registered? <a asp-action="Login" class="fw-semibold">Sign in</a></p>
+</div>
 
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Hidden password = slashed eye. Visible password = plain eye.
+        document.querySelectorAll('.reg-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = document.querySelector(btn.dataset.target);
+                if (!input) return;
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.querySelector('i').className = 'bi ' + (show ? 'bi-eye' : 'bi-eye-slash') + ' text-muted';
+                btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            });
+        });
+    </script>
+}

@@ -1,90 +1,120 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Config
 @{
     ViewData["Title"] = "About";
+    var clinicName = Config["Clinic:Name"] ?? "Paayo Clinic";
 }
-<div class="hero-about mb-4">
-    <div class="position-relative" style="z-index:1;max-width:720px">
-        <span class="badge rounded-pill bg-white text-primary mb-3">Academic ASP.NET Core MVC Project</span>
-        <h1 class="fw-bold mb-2">Clinic Appointment &amp; Patient Management System</h1>
-        <p class="opacity-75 mb-0 fs-6">A web-based platform that replaces manual record-keeping at @Config["Clinic:Name"] with an organized, secure system for patients, doctors, schedules, appointments and consultation records.</p>
-    </div>
-</div>
+<link rel="stylesheet" href="~/css/about.css" asp-append-version="true" />
 
-<div class="row g-3 mb-4">
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Project description</h2></div>
-            <div class="card-body">
-                <p>Small and medium clinics often rely on paper logbooks and phone calls to schedule visits, which leads to double bookings, lost records and long waiting times.</p>
-                <p class="mb-0">This system gives every stakeholder a dedicated portal: <strong>administrators</strong> oversee clinic operations and statistics, <strong>receptionists</strong> register patients and manage bookings, <strong>doctors</strong> manage availability and write consultation records, and <strong>patients</strong> book appointments and follow their visits online.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Project objectives</h2></div>
-            <div class="card-body">
-                <ul class="mb-0 ps-3">
-                    <li class="mb-2">Digitize patient, doctor and appointment records in a relational MySQL database.</li>
-                    <li class="mb-2">Prevent double-booking and out-of-schedule appointments through server-side validation.</li>
-                    <li class="mb-2">Enforce role-based access so confidential medical records are only visible to authorized users.</li>
-                    <li class="mb-2">Provide real-time clinic statistics for better decision making.</li>
-                    <li>Demonstrate clean MVC architecture, CRUD operations, AJAX and automated testing.</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
+<div class="ab-page">
 
-<h2 class="h5 fw-bold mb-3">Main features</h2>
-<div class="row g-3 mb-4">
-    @foreach (var (icon, color, title, text) in new[]
-    {
-        ("bi-shield-lock", "icon-blue", "Secure authentication", "ASP.NET Core Identity with hashed passwords, lockout and four roles."),
-        ("bi-grid-1x2", "icon-teal", "Live dashboards", "Role-specific dashboards with Chart.js statistics from the database."),
-        ("bi-people", "icon-violet", "Patient management", "Registration, live AJAX search, filters, pagination and deactivation."),
-        ("bi-person-badge", "icon-green", "Doctors & specializations", "Doctor profile cards with photos, specializations and availability."),
-        ("bi-clock-history", "icon-amber", "Doctor schedules", "Weekly availability with overlap prevention and generated time slots."),
-        ("bi-calendar-check", "icon-blue", "Appointments", "Booking, approval, rescheduling, cancellation, history and calendar view."),
-        ("bi-journal-medical", "icon-red", "Consultation records", "Confidential clinical notes with patient-released summaries.")
-    })
-    {
-        <div class="col-sm-6 col-xl-3">
-            <div class="card feature-tile">
-                <div class="stat-icon @color"><i class="bi @icon"></i></div>
-                <div class="fw-semibold mb-1">@title</div>
-                <div class="small text-muted">@text</div>
-            </div>
+    @* ───────────── Hero (full-width photo with teal overlay) ───────────── *@
+    <section class="ab-hero" style="--ab-hero-image: url('@Url.Content("~/images/filipino-about-us.jpg")')">
+        <div class="ab-hero-inner">
+            <span class="ab-badge"><span class="ab-badge-dot" aria-hidden="true"></span>Academic ASP.NET Core MVC Project</span>
+            <h1 class="ab-hero-title">Clinic Appointment &amp; Patient Management System</h1>
+            <p class="ab-hero-sub">A web-based platform that replaces manual record-keeping at @clinicName with an organized, secure system for patients, doctors, schedules, appointments and consultation records.</p>
         </div>
-    }
-</div>
+    </section>
 
-<div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Technologies used</h2></div>
-            <div class="card-body">
-                @foreach (var t in new[] { "ASP.NET Core MVC (.NET 10)", "C#", "Entity Framework Core 10", "MySQL 8", "ASP.NET Core Identity", "Bootstrap 5", "Bootstrap Icons", "JavaScript (Fetch API)", "jQuery Validation", "Chart.js", "xUnit", "Anthropic Claude API (optional)" })
-                {
-                    <span class="tech-pill"><i class="bi bi-check2 text-teal"></i>@t</span>
-                }
+    <div class="ab-body">
+
+        @* ───────────── Description & Objectives (overlaps the hero) ───────────── *@
+        <div class="row g-4 ab-overlap">
+            <div class="col-lg-6">
+                <div class="ab-card h-100">
+                    <div class="ab-card-header"><h2 class="ab-card-title">Project description</h2></div>
+                    <p>Small and medium clinics often rely on paper logbooks and phone calls to schedule visits, which leads to double bookings, lost records and long waiting times.</p>
+                    <p class="mb-0">This system gives every stakeholder a dedicated portal: <strong>administrators</strong> oversee clinic operations and statistics, <strong>receptionists</strong> register patients and manage bookings, <strong>doctors</strong> manage availability and write consultation records, and <strong>patients</strong> book appointments and follow their visits online.</p>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="ab-card h-100">
+                    <div class="ab-card-header"><h2 class="ab-card-title">Project objectives</h2></div>
+                    <ul class="ab-list mb-0">
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Digitize patient, doctor and appointment records in a relational MySQL database.</span></li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Prevent double-booking and out-of-schedule appointments through server-side validation.</span></li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Enforce role-based access so confidential medical records are only visible to authorized users.</span></li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Provide real-time clinic statistics for better decision making.</span></li>
+                        <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span>Demonstrate clean MVC architecture, CRUD operations, AJAX and automated testing.</span></li>
+                    </ul>
+                </div>
             </div>
         </div>
-    </div>
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Project developers</h2></div>
-            <div class="card-body">
-                @* Replace the placeholders below with the names of the project team. *@
-                @foreach (var (name, role) in new[] { ("Developer Name 1", "Project Lead · Back-end"), ("Developer Name 2", "Database Design · Testing"), ("Developer Name 3", "UI/UX · Front-end") })
-                {
-                    <div class="person-cell mb-3">
-                        <span class="avatar avatar-md"><i class="bi bi-person"></i></span>
-                        <div><div class="name">@name</div><div class="meta">@role</div></div>
+
+        @* ───────────── Main features ───────────── *@
+        <h2 class="ab-section-title">Main features</h2>
+        <div class="row g-3 g-lg-4 mb-5">
+            @foreach (var (icon, title, text) in new[]
+            {
+                ("bi-shield-check", "Secure authentication", "ASP.NET Core Identity with hashed passwords, lockout and four roles."),
+                ("bi-grid-1x2", "Live dashboards", "Role-specific dashboards with Chart.js statistics from the database."),
+                ("bi-people", "Patient management", "Registration, live AJAX search, filters, pagination and deactivation."),
+                ("bi-person-badge", "Doctors & specializations", "Doctor profile cards with photos, specializations and availability."),
+                ("bi-clock", "Doctor schedules", "Weekly availability with overlap prevention and generated time slots."),
+                ("bi-calendar-check", "Appointments", "Booking, approval, rescheduling, cancellation, history and calendar view."),
+                ("bi-journal-medical", "Consultation records", "Confidential clinical notes with patient-released summaries.")
+            })
+            {
+                <div class="col-sm-6 col-xl-3">
+                    <div class="ab-card ab-feature h-100">
+                        <div class="ab-icon"><i class="bi @icon" aria-hidden="true"></i></div>
+                        <div class="ab-feature-title">@title</div>
+                        <div class="ab-feature-text">@text</div>
                     </div>
-                }
-                <div class="small text-muted">3rd Year · Web Systems and Technologies · @Clock.Now().Year</div>
+                </div>
+            }
+        </div>
+
+        @* ───────────── Technologies & Developers ───────────── *@
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-7">
+                <div class="ab-card">
+                    <div class="ab-card-header"><h2 class="ab-card-title">Technologies used</h2></div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var t in new[] { "ASP.NET Core MVC (.NET 10)", "C#", "Entity Framework Core 10", "MySQL 8", "ASP.NET Core Identity", "Bootstrap 5", "Bootstrap Icons", "JavaScript (Fetch API)", "jQuery Validation", "Chart.js", "xUnit", "Anthropic Claude API (optional)" })
+                        {
+                            <span class="ab-pill"><i class="bi bi-check2" aria-hidden="true"></i>@t</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="ab-card">
+                    <div class="ab-card-header"><h2 class="ab-card-title">Project developers</h2></div>
+                    @{
+                        var devs = new[]
+                        {
+                            ("Comendador, Chrystel Chynn", "Project Manager/Back-end Developer"),
+                            ("Banquil, Venice Lara", "Back-End Developer/ Database Engineer"),
+                            ("Baquial, Charles Benedict", "Front-End Developer/QA"),
+                            ("Rosos, Julie Ann Pearl", "Front-End Developer/ Technical Writer")
+                        };
+                    }
+                    @for (var i = 0; i < devs.Length; i++)
+                    {
+                        <div class="ab-person">
+                            <span class="ab-avatar">D@(i + 1)</span>
+                            <div>
+                                <div class="ab-person-name">@devs[i].Item1</div>
+                                <div class="ab-person-role">@devs[i].Item2</div>
+                            </div>
+                        </div>
+                    }
+                    <div class="ab-card-foot">3rd Year · Web Systems and Technologies · @Clock.Now().Year</div>
+                </div>
             </div>
         </div>
+
     </div>
+
+    @* ───────────── Teal footer (replaces the layout's plain footer on this page) ───────────── *@
+    <footer class="ab-footer">
+        <div class="ab-footer-inner">
+            <div>
+                <span class="ab-footer-brand">PAAYO Medical</span>
+                <span class="ab-footer-tag">· Clinic Appointment &amp; Patient Management System</span>
+            </div>
+            <span class="ab-footer-status"><span class="ab-status-dot" aria-hidden="true"></span>24/7 STATUS: ONLINE</span>
+        </div>
+    </footer>
 </div>
