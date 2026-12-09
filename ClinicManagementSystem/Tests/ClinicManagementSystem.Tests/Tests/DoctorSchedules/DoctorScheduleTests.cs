@@ -77,33 +77,33 @@ public class DoctorScheduleTests : BaseTest
         Assert.That(await Db.SchedulesAsync(santos, DayOfWeek.Monday), Has.Count.EqualTo(mondayBlocksBefore));
     }
 
-    [Test, Description("F-04 · TC-SCH-05 · Boundary: the page offers 15–60 minutes; the server accepts 10 and 120 and rejects 9 and 121.")]
+    [Test, Description("F-04 · TC-SCH-05 · Boundary: the page offers 15–60 minutes; the server accepts 15 and 60 and rejects 14 and 61.")]
     public async Task TC_SCH_05_SlotLengthLimits()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
         await Expect(Form.SlotLengthOptions).ToHaveTextAsync(new[] { "15 minutes", "20 minutes", "30 minutes", "45 minutes", "60 minutes" });
 
-        foreach (var invalid in new[] { 9, 121 })
+        foreach (var invalid in new[] { 14, 61 })
         {
             await Form.OpenCreateAsync(santos);
             await Form.FillAsync(DayOfWeek.Saturday, "08:00", "12:00", invalid, santos);
             await Form.ForceSaveAsync();
-            await Expect(Form.FieldError("SlotDurationMinutes")).ToContainTextAsync("must be between 10 and 120");
+            await Expect(Form.FieldError("SlotDurationMinutes")).ToContainTextAsync("Slot length must be between 15 and 60 minutes.");
         }
         Assert.That(await Db.SchedulesAsync(santos, DayOfWeek.Saturday), Is.Empty);
 
         await Form.OpenCreateAsync(santos);
-        await Form.FillAsync(DayOfWeek.Saturday, "08:00", "12:00", 10, santos);
+        await Form.FillAsync(DayOfWeek.Saturday, "08:00", "12:00", 15, santos);
         await Form.ForceSaveAsync();
         await Expect(Schedules.Toast).ToContainTextAsync("Schedule added.");
 
         await Form.OpenCreateAsync(santos);
-        await Form.FillAsync(DayOfWeek.Sunday, "08:00", "12:00", 120, santos);
+        await Form.FillAsync(DayOfWeek.Sunday, "08:00", "12:00", 60, santos);
         await Form.ForceSaveAsync();
         await Expect(Schedules.Toast).ToContainTextAsync("Schedule added.");
 
-        Assert.That((await Db.SchedulesAsync(santos, DayOfWeek.Saturday)).Single().SlotDurationMinutes, Is.EqualTo(10));
-        Assert.That((await Db.SchedulesAsync(santos, DayOfWeek.Sunday)).Single().SlotDurationMinutes, Is.EqualTo(120));
+        Assert.That((await Db.SchedulesAsync(santos, DayOfWeek.Saturday)).Single().SlotDurationMinutes, Is.EqualTo(15));
+        Assert.That((await Db.SchedulesAsync(santos, DayOfWeek.Sunday)).Single().SlotDurationMinutes, Is.EqualTo(60));
     }
 
     [Test, Description("F-04 · TC-SCH-06 · Business rule: a deactivated block shows as Inactive and no longer offers slots for booking.")]

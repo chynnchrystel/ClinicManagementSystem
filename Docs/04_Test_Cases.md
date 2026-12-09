@@ -87,7 +87,7 @@ the test database; the behaviour under test is always performed in the browser.
 | TC-SCH-02 | Invalid | End before start | Saturday 13:00–09:00 | Fill → Save | "End time must be later than start time."; nothing saved | As expected | Pass |
 | TC-SCH-03 | Boundary | Block shorter than one slot | Saturday 09:00–09:20, 30 min | Fill → Save | "The schedule must be long enough for at least one appointment slot."; nothing saved | As expected | Pass |
 | TC-SCH-04 | Business rule | Overlapping block | Existing Monday 9:00–12:00 and 13:00–17:00; new Monday 11:00–14:00 | Fill → Save | "This overlaps an existing Monday schedule…"; block count unchanged | As expected | Pass |
-| TC-SCH-05 | Boundary | Slot length limits | Slot lengths 9, 10, 120, 121 | Check dropdown options; send each value | Dropdown offers 15, 20, 30, 45, 60; 9 and 121 rejected "must be between 10 and 120"; 10 and 120 saved | As expected | Pass |
+| TC-SCH-05 | Boundary | Slot length limits | Slot lengths 14, 15, 60, 61 | Check dropdown options; send each value | Dropdown offers 15, 20, 30, 45, 60; 14 and 61 rejected "Slot length must be between 15 and 60 minutes."; 15 and 60 saved | As expected | Pass |
 | TC-SCH-06 | Business rule | Deactivated block | Dr. Santos Wednesday 9:00–12:00 (his only Wednesday block) | Deactivate → confirm; preview Wednesday; patient tries to book Wednesday | Block shows Inactive; "The doctor has no schedule on Wednesdays…"; patient gets no slots | As expected | Pass |
 | TC-SCH-07 | Prohibited | Edit another doctor's schedule | Signed in as Dr. Santos; Dr. Cruz's Monday block | Open its Edit URL | Access Denied | Access Denied shown | Pass |
 

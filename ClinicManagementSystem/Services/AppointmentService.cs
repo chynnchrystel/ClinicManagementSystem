@@ -137,15 +137,36 @@ public class AppointmentService : IAppointmentService
         if (!slot.IsAvailable)
             return ServiceResult.Fail("The selected time slot is already booked. Please choose another slot.");
 
-        // A patient cannot be in two places at once.
-        var patientClash = await _db.Appointments.AnyAsync(a =>
-            a.PatientId == patientId && a.AppointmentDate == day && a.AppointmentTime == time
-            && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status)
-            && (excludeAppointmentId == null || a.AppointmentId != excludeAppointmentId));
-        if (patientClash)
+        // A patient cannot be in two places at once. Compare time RANGES, not just start times:
+        // a 9:00–9:30 visit with one doctor must also block 9:15 with another doctor.
+        if (await PatientHasOverlapAsync(patientId, doctorId, day, time, excludeAppointmentId))
             return ServiceResult.Fail("The patient already has another appointment at this date and time.");
 
         return ServiceResult.Ok();
+    }
+
+    private async Task<bool> PatientHasOverlapAsync(int patientId, int doctorId, DateTime day, TimeSpan time, int? excludeAppointmentId)
+    {
+        var others = await _db.Appointments.AsNoTracking()
+            .Where(a => a.PatientId == patientId && a.AppointmentDate == day
+                        && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status)
+                        && (excludeAppointmentId == null || a.AppointmentId != excludeAppointmentId))
+            .Select(a => new { a.DoctorId, a.AppointmentTime })
+            .ToListAsync();
+        if (others.Count == 0) return false;
+
+        // Appointments store no duration: it comes from the schedule block of the doctor seen.
+        var doctorIds = others.Select(o => o.DoctorId).Append(doctorId).Distinct().ToList();
+        var schedules = await _db.DoctorSchedules.AsNoTracking()
+            .Where(s => doctorIds.Contains(s.DoctorId) && s.AvailableDay == day.DayOfWeek && s.Status == RecordStatus.Active)
+            .ToListAsync();
+
+        var newLength = BookedDuration(time, schedules.Where(s => s.DoctorId == doctorId), TimeSpan.FromMinutes(30));
+        return others.Any(o =>
+        {
+            var length = BookedDuration(o.AppointmentTime, schedules.Where(s => s.DoctorId == o.DoctorId), newLength);
+            return Overlaps(time, time + newLength, o.AppointmentTime, o.AppointmentTime + length);
+        });
     }
 
     public async Task<ServiceResult<Appointment>> CreateAsync(int patientId, int doctorId, DateTime date, TimeSpan time,
@@ -213,14 +234,47 @@ public class AppointmentService : IAppointmentService
 
     public async Task<ServiceResult> ChangeStatusAsync(int appointmentId, AppointmentStatus newStatus, string action, string? remarks, string actor, bool allowEarly = false)
     {
+        (ServiceResult Result, AppointmentStatus From) outcome;
+        if (_db.Database.CurrentTransaction is not null)
+        {
+            // The caller already runs a transaction (e.g. saving a consultation and completing the
+            // appointment together), so the change simply joins it.
+            outcome = await ChangeStatusCoreAsync(appointmentId, newStatus, action, remarks, actor, allowEarly);
+        }
+        else
+        {
+            // Serializable: the status is read and written atomically. If two people change the same
+            // appointment at the same moment (e.g. one approves while another cancels), only one wins;
+            // the other is retried, sees the new status and gets the normal "cannot be changed" message.
+            outcome = await WithConflictRetryAsync(async () =>
+            {
+                await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var r = await ChangeStatusCoreAsync(appointmentId, newStatus, action, remarks, actor, allowEarly);
+                if (r.Result.Succeeded) await tx.CommitAsync();
+                return r;
+            }, (ServiceResult.Fail(ChangedByOtherUserMessage), default(AppointmentStatus)));
+        }
+
+        if (outcome.Result.Succeeded)
+            await _activity.LogAsync($"Appointment {action}", $"Appointment #{appointmentId}: {outcome.From} → {newStatus}",
+                "Appointment", appointmentId, actor);
+        return outcome.Result;
+    }
+
+    private const string ChangedByOtherUserMessage =
+        "This appointment was just changed by someone else. Please refresh the page and try again.";
+
+    private async Task<(ServiceResult Result, AppointmentStatus From)> ChangeStatusCoreAsync(int appointmentId,
+        AppointmentStatus newStatus, string action, string? remarks, string actor, bool allowEarly)
+    {
         var appointment = await _db.Appointments.FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
-        if (appointment is null) return ServiceResult.Fail("Appointment not found.");
+        if (appointment is null) return (ServiceResult.Fail("Appointment not found."), default);
 
         if (!AppointmentStatusRules.CanTransition(appointment.Status, newStatus))
-            return ServiceResult.Fail($"An appointment that is {appointment.Status} cannot be changed to {newStatus}.");
+            return (ServiceResult.Fail($"An appointment that is {appointment.Status} cannot be changed to {newStatus}."), appointment.Status);
 
         if (newStatus == AppointmentStatus.Completed && appointment.AppointmentDate.Date > Now.Date && !allowEarly)
-            return ServiceResult.Fail("An appointment cannot be completed before its scheduled date.");
+            return (ServiceResult.Fail("An appointment cannot be completed before its scheduled date."), appointment.Status);
 
         var from = appointment.Status;
         appointment.Status = newStatus;
@@ -239,9 +293,7 @@ public class AppointmentService : IAppointmentService
             ChangedAt = Now
         });
         await _db.SaveChangesAsync();
-        await _activity.LogAsync($"Appointment {action}", $"Appointment #{appointmentId}: {from} → {newStatus}",
-            "Appointment", appointmentId, actor);
-        return ServiceResult.Ok();
+        return (ServiceResult.Ok(), from);
     }
 
     public Task<ServiceResult> RescheduleAsync(int appointmentId, DateTime newDate, TimeSpan newTime, string? remarks, string actor, bool asRequest = false) =>
