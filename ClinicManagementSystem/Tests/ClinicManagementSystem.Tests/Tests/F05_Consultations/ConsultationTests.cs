@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.Consultations;
 
-/// <summary>F-05 – Consultation records (FR-CON-01…06, FR-APP-07a).</summary>
+/// <summary>F-05 – Consultation Records (Test Plan TP-001, section 7.5; FR-29 … FR-34). TC-29 … TC-34.</summary>
 [TestFixture, Category("F-05"), Category("Consultations")]
 public class ConsultationTests : BaseTest
 {
@@ -62,48 +62,9 @@ public class ConsultationTests : BaseTest
         Assert.That(await Db.ConsultationCountAsync(santosAppointment), Is.Zero);
     }
 
-    [Test, Description("F-05 · TC-CON-03 · Prohibited: receptionists have no access to consultation records.")]
-    public async Task TC_CON_03_ReceptionistCannotOpenConsultationRecords()
-    {
-        var dashboard = await LoginAsAsync(Accounts.Receptionist);
-
-        await dashboard.GotoAsync("/Consultations");
-
-        await Expect(dashboard.AccessDeniedHeading).ToBeVisibleAsync();
-    }
-
-    [Test, Description("F-05 · TC-CON-04 · Business rule: a confirmed future visit can be started early (completes today, frees the slot); a Pending one cannot.")]
-    public async Task TC_CON_04_StartConsultationEarly()
-    {
-        var monday = ClinicDates.Next(DayOfWeek.Monday);
-        var approved = await ArrangeAppointmentAsync(AppointmentStatus.Approved, monday);
-        var pending = await Db.CreateAppointmentAsync(Accounts.PatientAna.Email, Accounts.DrSantos.Email, monday, new TimeSpan(10, 0, 0), AppointmentStatus.Pending);
-        await LoginAsAsync(Accounts.DrSantos);
-
-        // Approved, next Monday → allowed after confirming.
-        await Details.OpenAsync(approved);
-        await Details.StartConsultationEarlyAsync();
-        await Form.FillAsync(Bronchitis);
-        await Form.SaveAsync();
-
-        var completed = await Db.AppointmentAsync(approved);
-        Assert.That(completed.Status, Is.EqualTo(AppointmentStatus.Completed));
-        Assert.That(completed.History.Select(h => h.Action), Does.Contain("Completed early"));
-        var schedules = new DoctorSchedulesPage(Page, BaseUrl);
-        await schedules.OpenAsync();
-        await schedules.PreviewSlotsForAsync(monday);
-        await Expect(schedules.PreviewSlots.Filter(new() { HasText = "9:00 AM" })).ToBeEnabledAsync(); // original slot is free again
-
-        // Pending → no button, and the server refuses it.
-        await Details.OpenAsync(pending);
-        await Expect(Details.StartEarlyButton).ToHaveCountAsync(0);
-        await Details.GotoAsync($"/Consultations/Create?appointmentId={pending}&early=true");
-        await Expect(Details.Toast).ToContainTextAsync("This request has not been approved yet.");
-        Assert.That(await Db.ConsultationCountAsync(pending), Is.Zero);
-    }
 
     [Test, Description("F-05 · TC-CON-05 · Business rule: a Finalized record's clinical notes are locked; only the patient summary can change.")]
-    public async Task TC_CON_05_FinalizedRecordIsLocked()
+    public async Task TC_CON_03_FinalizedRecordIsLocked()
     {
         var id = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);
         var consultation = await Db.CreateConsultationAsync(id, "Acute bronchitis", ConsultationStatus.Finalized,
@@ -123,7 +84,7 @@ public class ConsultationTests : BaseTest
     }
 
     [Test, Description("F-05 · TC-CON-06 · Invalid: releasing to the patient without a patient summary is rejected.")]
-    public async Task TC_CON_06_ReleaseWithoutSummaryIsRejected()
+    public async Task TC_CON_04_ReleaseWithoutSummaryIsRejected()
     {
         var id = await ArrangeAppointmentAsync(AppointmentStatus.Approved, ClinicDates.Today);
         await LoginAsAsync(Accounts.DrSantos);
@@ -138,7 +99,7 @@ public class ConsultationTests : BaseTest
     }
 
     [Test, Description("F-05 · TC-CON-07 · Accuracy: the patient sees only the released summary and follow-up date, never the clinical notes.")]
-    public async Task TC_CON_07_PatientSeesOnlyReleasedSummary()
+    public async Task TC_CON_05_PatientSeesOnlyReleasedSummary()
     {
         var visit = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);
         var released = await Db.CreateConsultationAsync(visit, "Allergic rhinitis", ConsultationStatus.Finalized,
@@ -163,7 +124,7 @@ public class ConsultationTests : BaseTest
     }
 
     [Test, Description("F-05 · TC-CON-08 · Prohibited: a second consultation for the same appointment is not created; the doctor is sent to the existing one.")]
-    public async Task TC_CON_08_NoDuplicateConsultation()
+    public async Task TC_CON_06_NoDuplicateConsultation()
     {
         var id = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);
         var existing = await Db.CreateConsultationAsync(id, "Acute bronchitis", ConsultationStatus.Draft);

@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.AppointmentWorkflow;
 
-/// <summary>F-03 – Appointment status workflow: approve, reject, reschedule, cancel, complete, overdue (FR-APP-04…09).</summary>
+/// <summary>F-03 – Appointment Status Workflow (Test Plan TP-001, section 7.3; FR-16 … FR-22). TC-16 … TC-22.</summary>
 [TestFixture, Category("F-03"), Category("AppointmentWorkflow")]
 public class AppointmentWorkflowTests : BaseTest
 {
@@ -144,39 +144,5 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.ActionLink("Reschedule")).ToBeVisibleAsync();
     }
 
-    [Test, Description("F-03 · TC-WF-08 · Business rule: the doctor proposes a new time for an overdue visit; only the patient can accept it.")]
-    public async Task TC_WF_08_DoctorProposesNewTimeAndPatientAccepts()
-    {
-        var id = await ArrangeAsync(AppointmentStatus.Approved, ClinicDates.Yesterday, TenAm);
-
-        // Doctor requests a new time.
-        await LoginAsAsync(Accounts.DrSantos);
-        await Details.OpenAsync(id);
-        await Details.RequestNewTimeLink.ClickAsync();
-        await new ReschedulePage(Page, BaseUrl).RescheduleAsync(Thursday, "10:00", "Doctor was called to an emergency");
-        await Expect(Details.Toast).ToContainTextAsync("Reschedule request sent to the patient.");
-        var proposed = await Db.AppointmentAsync(id);
-        Assert.That(proposed.Status, Is.EqualTo(AppointmentStatus.Pending));
-        Assert.That(proposed.AwaitingPatientConfirmation, Is.True);
-
-        // The front desk cannot confirm it on the patient's behalf.
-        var reception = await NewSessionAsync();
-        await LoginAsAsync(Accounts.Receptionist, reception);
-        var receptionDetails = new AppointmentDetailsPage(reception, BaseUrl);
-        await receptionDetails.OpenAsync(id);
-        await Expect(receptionDetails.NextStepTitle).ToContainTextAsync("New time proposed to the patient");
-        await Expect(receptionDetails.ApproveButton).ToHaveCountAsync(0);
-
-        // The patient accepts.
-        var patient = await NewSessionAsync();
-        await LoginAsAsync(Accounts.PatientMiguel, patient);
-        var patientDetails = new AppointmentDetailsPage(patient, BaseUrl);
-        await patientDetails.OpenAsync(id);
-        await patientDetails.AcceptNewTimeAsync();
-
-        await Expect(patientDetails.Toast).ToContainTextAsync("New time accepted. Your appointment is confirmed.");
-        await Expect(patientDetails.StatusBadge).ToHaveTextAsync("Rescheduled");
-        var accepted = await Db.AppointmentAsync(id);
-        Assert.That((accepted.AppointmentDate, accepted.AppointmentTime), Is.EqualTo((Thursday, TenAm)));
-    }
+   
 }

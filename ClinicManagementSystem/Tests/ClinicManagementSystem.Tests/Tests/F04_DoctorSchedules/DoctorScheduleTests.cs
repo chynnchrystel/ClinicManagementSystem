@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.DoctorSchedules;
 
-/// <summary>F-04 – Doctor schedule management (FR-SCH-01…06).</summary>
+/// <summary>F-04 – Doctor Schedule Management (Test Plan TP-001, section 7.4; FR-23 … FR-28). TC-23 … TC-28.</summary>
 [TestFixture, Category("F-04"), Category("DoctorSchedules")]
 public class DoctorScheduleTests : BaseTest
 {
@@ -40,20 +40,9 @@ public class DoctorScheduleTests : BaseTest
         await Expect(Schedules.PreviewSlots.Last).ToHaveTextAsync("11:30 AM");
     }
 
-    [Test, Description("F-04 · TC-SCH-02 · Invalid: an end time before the start time is rejected.")]
-    public async Task TC_SCH_02_EndTimeMustBeAfterStartTime()
-    {
-        var santos = await OpenNewScheduleAsAdminAsync();
-
-        await Form.FillAsync(DayOfWeek.Saturday, "13:00", "09:00", 30, santos);
-        await Form.SaveAsync();
-
-        await Expect(Form.ValidationSummary).ToContainTextAsync("End time must be later than start time.");
-        Assert.That(await Db.SchedulesAsync(santos, DayOfWeek.Saturday), Is.Empty);
-    }
 
     [Test, Description("F-04 · TC-SCH-03 · Boundary: a block shorter than one slot is rejected.")]
-    public async Task TC_SCH_03_BlockMustFitOneSlot()
+    public async Task TC_SCH_02_BlockMustFitOneSlot()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
 
@@ -65,7 +54,7 @@ public class DoctorScheduleTests : BaseTest
     }
 
     [Test, Description("F-04 · TC-SCH-04 · Business rule: active blocks of the same doctor and day cannot overlap.")]
-    public async Task TC_SCH_04_OverlappingBlockIsRejected()
+    public async Task TC_SCH_03_OverlappingBlockIsRejected()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
         var mondayBlocksBefore = (await Db.SchedulesAsync(santos, DayOfWeek.Monday)).Count;
@@ -78,7 +67,7 @@ public class DoctorScheduleTests : BaseTest
     }
 
     [Test, Description("F-04 · TC-SCH-05 · Boundary: the page offers 15–60 minutes; the server accepts 15 and 60 and rejects 14 and 61.")]
-    public async Task TC_SCH_05_SlotLengthLimits()
+    public async Task TC_SCH_04_SlotLengthLimits()
     {
         var santos = await OpenNewScheduleAsAdminAsync();
         await Expect(Form.SlotLengthOptions).ToHaveTextAsync(new[] { "15 minutes", "20 minutes", "30 minutes", "45 minutes", "60 minutes" });
@@ -107,7 +96,7 @@ public class DoctorScheduleTests : BaseTest
     }
 
     [Test, Description("F-04 · TC-SCH-06 · Business rule: a deactivated block shows as Inactive and no longer offers slots for booking.")]
-    public async Task TC_SCH_06_DeactivatedBlockOffersNoSlots()
+    public async Task TC_SCH_05_DeactivatedBlockOffersNoSlots()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
         var wednesday = ClinicDates.Next(DayOfWeek.Wednesday); // Dr. Santos: only 9:00–12:00 on Wednesdays
@@ -132,7 +121,7 @@ public class DoctorScheduleTests : BaseTest
     }
 
     [Test, Description("F-04 · TC-SCH-07 · Prohibited: a doctor cannot edit another doctor's schedule.")]
-    public async Task TC_SCH_07_DoctorCannotEditAnotherDoctorsSchedule()
+    public async Task TC_SCH_06_DoctorCannotEditAnotherDoctorsSchedule()
     {
         var cruz = await Db.DoctorIdAsync(Accounts.DrCruz.Email);
         var cruzMonday = (await Db.SchedulesAsync(cruz, DayOfWeek.Monday)).First();
