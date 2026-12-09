@@ -2,17 +2,18 @@
 @{
     ViewData["Title"] = "User Accounts";
 }
-<div class="page-header">
-    <div>
-        <h1 class="page-title">User accounts</h1>
-        <p class="page-subtitle">Manage logins, roles and account status.</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>New account</a>
-    </div>
-</div>
-<div class="card table-card">
-    <form asp-action="Index" method="get" class="filter-bar">
+<div class="appt-page pt-page">
+    <section class="appt-banner" aria-label="User Accounts">
+        <div class="appt-banner-text">
+            <h1 class="appt-banner-title">User Accounts</h1>
+            <p class="appt-banner-sub">Manage logins, roles and account status.</p>
+        </div>
+        <div class="appt-notch">
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>New account</a>
+        </div>
+    </section>
+
+    <form asp-action="Index" method="get" class="filter-bar pt-filters">
         <div class="search-box">
             <i class="bi bi-search"></i>
             <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name or email…" aria-label="Search users" />
@@ -26,32 +27,64 @@
         </select>
         <button class="btn btn-light"><i class="bi bi-funnel me-1"></i>Filter</button>
     </form>
-    <div class="table-responsive">
-        <table class="table table-app">
-            <thead><tr><th>User</th><th>Role</th><th>Linked profile</th><th>Created</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
-            <tbody>
-                @foreach (var u in Model.Users)
-                {
-                    <tr>
-                        <td><div class="person-cell"><span class="avatar avatar-sm">@(u.FullName.Length > 0 ? u.FullName[0] : '?')</span><div><div class="name">@u.FullName</div><div class="meta">@u.Email</div></div></div></td>
-                        <td><span class="badge rounded-pill badge-soft-primary">@u.Role</span></td>
-                        <td class="small text-muted">@(u.LinkedProfile ?? "—")</td>
-                        <td class="small text-muted">@u.CreatedAt.ToString("MMM d, yyyy")</td>
-                        <td>
-                            @if (!u.IsActive) { <span class="badge rounded-pill badge-soft-secondary">Inactive</span> }
-                            else if (u.IsLockedOut) { <span class="badge rounded-pill badge-soft-warning">Locked</span> }
-                            else { <span class="badge rounded-pill badge-soft-success">Active</span> }
-                        </td>
-                        <td class="text-end text-nowrap">
+
+    @if (Model.Users.Any())
+    {
+        <div class="appt-list">
+            @foreach (var u in Model.Users)
+            {
+                <article class="appt-card">
+                    <div class="appt-avatar" aria-hidden="true">@(u.FullName.Length > 0 ? u.FullName[0] : '?')</div>
+                    <div class="appt-main">
+                        <div class="appt-head">
+                            <span class="appt-name">@u.FullName</span>
+                            <span class="badge rounded-pill badge-soft-primary">@u.Role</span>
+                        </div>
+                        <div class="appt-sub appt-sub-teal">@u.Email</div>
+                        <div class="appt-grid">
+                            <div>
+                                <div class="appt-label">Linked profile</div>
+                                <div class="appt-value">@(u.LinkedProfile ?? "—")</div>
+                            </div>
+                            <div>
+                                <div class="appt-label">Created</div>
+                                <div class="appt-value">@u.CreatedAt.ToString("MMM d, yyyy")</div>
+                            </div>
+                            <div>
+                                <div class="appt-label">Status</div>
+                                @if (!u.IsActive)
+                                {
+                                    <span class="badge rounded-pill badge-soft-secondary">Inactive</span>
+                                }
+                                else if (u.IsLockedOut)
+                                {
+                                    <span class="badge rounded-pill badge-soft-warning">Locked</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill badge-soft-success">Active</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="appt-actions">
+                        <div class="appt-label">Actions</div>
+                        <div class="appt-actions-buttons">
                             @if (u.IsActive && u.IsLockedOut)
                             {
-                                <form asp-action="Unlock" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-soft-success" title="Unlock"><i class="bi bi-unlock"></i></button></form>
+                                <form asp-action="Unlock" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-soft-success" title="Unlock"><i class="bi bi-unlock me-1"></i>Unlock</button></form>
                             }
-                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-primary" title="Edit"><i class="bi bi-pencil me-1"></i>Edit</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="appt-empty">
+            <div class="empty-state"><div class="empty-icon"><i class="bi bi-people"></i></div><div>No user accounts found.</div></div>
+        </div>
+    }
 </div>
