@@ -40,6 +40,29 @@ the test database; the behaviour under test is always performed in the browser.
 
 ## A. Automated end-to-end tests (Playwright + NUnit)
 
+### F-01 – Patient Management, Test Plan TP-001 (`Tests/PatientManagement/PatientManagementTests.cs`)
+
+Requirements FR-01 … FR-08 (SRS section 7.1). Executed December 9, 2026, headless Microsoft Edge, same frozen
+clock (T = 2030-01-08). Command:
+`dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "TestCategory=PatientManagement"`.
+Result: **Passed 8 / Failed 0 / Skipped 0**. Every test starts with the user already signed in.
+Where the page itself blocks a value (the date picker's maximum, the 60-character input limit), the value is
+posted directly so the server-side rule is verified (Test Plan section 4.5).
+
+| Test Case ID | Req. ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|---|---|---|
+| TC-01 | FR-01 | Positive | Register a patient with valid information | Receptionist; Joy Santiago, 2000-05-10, Female, 09171234567, joy.santiago@mail.example, 12 Mabini St., Cebu City | Patients → Register patient → fill the form → Register patient | Record created with status Active; displayed details match the submitted data | Toast "Patient Joy Santiago registered successfully."; profile shows Active, Female, May 10, 2000, the contact number, e-mail and address; database row matches the input | Pass |
+| TC-02 | FR-02 | Negative | Register a patient without a last name (BVA: length 0) | Receptionist; same data, last name empty | Fill the form, submit | Rejected with the required-field message; no record created | "The Last Name field is required."; patient count unchanged | Pass |
+| TC-03 | FR-03 | Positive / Negative | Date of birth on and just outside both limits | Receptionist; T = 2030-01-08: 2030-01-08, 1910-01-08, 2030-01-09, 1910-01-07 | Register one patient per date (2030-01-09 posted directly) | T and T − 120 years saved; T + 1 day and T − 120 years − 1 day rejected | 2030-01-08 and 1910-01-08 saved; 2030-01-09 → "Date of birth cannot be in the future."; 1910-01-07 → "Please enter a valid date of birth."; nothing saved for the rejected dates | Pass |
+| TC-04 | FR-04 | Positive / Negative | First name with exactly 60 and 61 characters | Receptionist; "A" × 60 and "B" × 60 + 1 | Register with 60 characters; check the input's limit; post 61 characters directly | 60 saved and fully displayed; 61 rejected with the maximum-length (60) message | 60-character name saved and shown in full; the input stops at 60 (`maxlength="60"`); 61 posted directly → "The field First Name must be a string with a maximum length of 60."; nothing saved | Pass |
+| TC-05 | FR-05 | Negative | Register a patient with an e-mail already in use | Receptionist; e-mail patient@clinic.local (Miguel Torres) | Fill the form, submit | Rejected with the duplicate e-mail message; no record created | "Another patient already uses this email address."; patient count unchanged | Pass |
+| TC-06 | FR-06 | Negative | Book an appointment for an inactive patient | Receptionist; Clara Ocampo (seeded Inactive); Dr. Santos, Wed Jan 9, 2030, 9:00 | Open Book Appointment; check the patient list; post the booking with Clara's ID directly | Inactive patient cannot be selected; forced booking rejected; no appointment created | Clara is not in the patient drop-down (Miguel is); forced booking → "This patient record is inactive."; Clara has 0 appointments | Pass |
+| TC-07 | FR-07 | Positive / Negative | Search by partial last name and by a term that matches nothing | Receptionist; terms "Torr" and "zzzz" | Patients → type each term in the search box | "Torr" lists only Miguel Torres; "zzzz" lists nothing and shows the empty message | "Torr" → Miguel Torres only; "zzzz" → no rows, "No patients match your search." | Pass |
+| TC-08 | FR-08 | Positive | Patient updates own contact number | Miguel Torres signed in; new number 09998887777 | My Profile → change Contact Number → Save changes | New number saved; name, date of birth and gender cannot be edited | No inputs for name, date of birth, gender or e-mail (shown read-only: Miguel Torres, Mar 14, 1994, Male); toast "Your profile has been updated."; database has 09998887777, other fields unchanged | Pass |
+
+The feature sections below were written with the earlier feature numbering (F-01 = authentication … F-05 =
+consultations) and have not yet been renumbered to Test Plan TP-001.
+
 ### F-01 – User authentication and role-based access (`Tests/Authentication/AuthenticationTests.cs`)
 
 | Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
@@ -108,9 +131,10 @@ the test database; the behaviour under test is always performed in the browser.
 
 ### Observation
 
-FR-SCH-01 in the SRS states a slot length of **15–60 minutes**. The form offers 15–60, but the server accepts any value
-from **10 to 120** (`[Range(10, 120)]` in `Models/DoctorSchedule.cs` and `ViewModels/ScheduleViewModels.cs`).
-TC-SCH-05 records the implemented behaviour; either the SRS or the range should be changed so they match.
+The SRS (FR-19) states a slot length of **15–60 minutes**. Earlier the form offered 15–60 but the server accepted
+any value from 10 to 120. The server range was corrected to 15–60 (`[Range(15, 60)]` in `Models/DoctorSchedule.cs`
+and `ViewModels/ScheduleViewModels.cs`, message "Slot length must be between 15 and 60 minutes."); TC-SCH-05 now
+verifies 14 and 61 rejected, 15 and 60 saved.
 
 ## B. System tests on MySQL (manual / scripted)
 
@@ -145,5 +169,5 @@ Test IDs in this table (e.g. TC-PAT-02, TC-DOC-04) refer to the earlier xUnit su
 
 * Visual layout on every screen size (checked manually at desktop width only).
 * The automated tests run against SQLite; MySQL-specific behaviour is covered by the manual system tests in section B.
-* Modules outside the five selected features (patients, doctors, specializations CRUD, contact form, dashboards
-  and charts) are not part of the automated suite.
+* Modules outside the selected features (doctors, specializations CRUD, contact form, dashboards and charts) are
+  not part of the automated suite. Patient management is covered by the F-01 section above (TC-01 … TC-08).
