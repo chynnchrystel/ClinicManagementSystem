@@ -14,7 +14,7 @@
     var role = isAdmin ? "Administrator" : isReception ? "Receptionist" : isDoctor ? "Doctor" : isPatient ? "Patient" : "";
     var initials = user is null ? "?" : $"{user.FirstName.FirstOrDefault()}{user.LastName.FirstOrDefault()}";
     var clinicName = Config["Clinic:Name"] ?? "Paayo Clinic";
-    // The appointment list page doubles as "Appointment Requests" when filtered to Pending.
+    
     var isApptList = string.Equals(controller, "Appointments", StringComparison.OrdinalIgnoreCase)
                      && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
     var isRequests = isApptList && string.Equals(Context.Request.Query["status"], "Pending", StringComparison.OrdinalIgnoreCase);
@@ -37,6 +37,14 @@
     <link rel="stylesheet" href="~/css/patient-theme.css" asp-append-version="true" />
     @* Restore the collapsed sidebar before first paint so the page doesn't jump. *@
     <script>try { if (localStorage.getItem('paayo.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) { }</script>
+    
+    @* <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
+    Paayo branding + sidebar. Must load AFTER site.css so it can override it. 
+    <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
+    @* Restore the collapsed sidebar before first paint so the page doesn't jump. 
+    <script>try { if (localStorage.getItem('paayo.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) { }</script>
+    *@
+    
     @await RenderSectionAsync("Styles", required: false)
 </head>
 @* NEW: theme-paayo class is added for patients only *@
@@ -59,6 +67,7 @@
         <nav class="sidebar-nav">
             @* Patients see "Care home" *@
             <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">@(isPatient ? "Care home" : "Home")</span></a>
+            @*<a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>*@
 
             @if (isPatient)
             {

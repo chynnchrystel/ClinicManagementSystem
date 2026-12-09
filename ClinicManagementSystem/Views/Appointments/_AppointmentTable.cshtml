@@ -3,38 +3,59 @@
     var isStaff = Model.Role is Roles.Administrator or Roles.Receptionist;
     var isDoctor = Model.Role == Roles.Doctor;
     var isPatient = Model.Role == Roles.Patient;
+
+    // Initials for the square avatar tile (skips a leading "Dr.")
+    string Initials(string? name)
+    {
+        var parts = (name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                .Where(p => !p.Trim('.').Equals("Dr", StringComparison.OrdinalIgnoreCase))
+                                .ToArray();
+        if (parts.Length == 0) return "?";
+        return parts.Length == 1 ? parts[0][..1].ToUpper() : (parts[0][..1] + parts[^1][..1]).ToUpper();
+    }
 }
-<div class="table-responsive">
-    <table class="table table-app">
-        <thead>
-            <tr>
-                <th>#</th>
-                @if (!isPatient) { <th>Patient</th> }
-                @if (!isDoctor) { <th>Doctor</th> }
-                <th>Date &amp; Time</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var a in Model.Appointments)
-            {
-                var upcoming = a.ScheduledAt > Model.Now;
-                var overdue = AppointmentStatusRules.IsOverdue(a, Model.Now);
-                var consultOverdue = AppointmentStatusRules.IsConsultationOverdue(a, Model.Now);
-                <tr data-appointment-row="@a.AppointmentId">
-                    <td class="text-muted">#@a.AppointmentId</td>
-                    @if (!isPatient)
+<div class="appt-list">
+    @foreach (var a in Model.Appointments)
+    {
+        var upcoming = a.ScheduledAt > Model.Now;
+        var overdue = AppointmentStatusRules.IsOverdue(a, Model.Now);
+        var consultOverdue = AppointmentStatusRules.IsConsultationOverdue(a, Model.Now);
+        <article class="appt-card" data-appointment-row="@a.AppointmentId">
+
+            @* ---------- Left: avatar tile ---------- *@
+            <div class="appt-avatar" aria-hidden="true">@(isPatient ? Initials(a.Doctor!.FullName) : $"{a.Patient!.FirstName.FirstOrDefault()}{a.Patient.LastName.FirstOrDefault()}")</div>
+
+            @* ---------- Middle: details ---------- *@
+            <div class="appt-main">
+                @if (!isPatient)
+                {
+                    <div class="appt-head"><span class="appt-name">@a.Patient!.FullName</span><span class="appt-idpill">Appt #@a.AppointmentId</span></div>
+                    <div class="appt-sub">@a.Patient.ContactNumber</div>
+                }
+                else
+                {
+                    <div class="appt-head"><span class="appt-name">@a.Doctor!.FullName</span><span class="appt-idpill">Appt #@a.AppointmentId</span></div>
+                    <div class="appt-sub appt-sub-teal">@a.Doctor.Specialization?.Name</div>
+                }
+
+                <div class="appt-grid">
+                    @if (!isDoctor && !isPatient)
                     {
-                        <td><div class="person-cell"><span class="avatar avatar-sm">@($"{a.Patient!.FirstName.FirstOrDefault()}{a.Patient.LastName.FirstOrDefault()}")</span><div><div class="name">@a.Patient.FullName</div><div class="meta">@a.Patient.ContactNumber</div></div></div></td>
+                        <div class="appt-field">
+                            <div class="appt-label">Doctor</div>
+                            <div class="appt-value">@a.Doctor!.FullName</div>
+                            <div class="appt-sub appt-sub-teal">@a.Doctor.Specialization?.Name</div>
+                        </div>
                     }
-                    @if (!isDoctor)
-                    {
-                        <td><div class="fw-medium">@a.Doctor!.FullName</div><div class="small text-teal">@a.Doctor.Specialization?.Name</div></td>
-                    }
-                    <td class="text-nowrap"><div class="fw-medium">@a.AppointmentDate.ToString("ddd, MMM d, yyyy")</div><div class="small text-muted">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></td>
-                    <td class="small" style="max-width:240px">@a.ReasonForVisit</td>
-                    <td>
+                    <div class="appt-field">
+                        <div class="appt-label">Date &amp; Time</div>
+                        <div class="appt-value">@a.AppointmentDate.ToString("ddd, MMM d, yyyy")</div>
+                        <div class="appt-sub">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div>
+                    </div>
+                    <div class="appt-field">
+                        <div class="appt-label">Status</div>
                         <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue || consultOverdue }' />
-                        <div class="text-muted" style="font-size:.72rem">@(a.Status switch
+                        <div class="appt-helper">@(a.Status switch
                         {
                             AppointmentStatus.Pending when a.AwaitingPatientConfirmation && !overdue => isPatient ? "New time proposed · please answer" : "Waiting for patient to accept",
                             AppointmentStatus.Pending when overdue => "Not approved in time · needs a new time",
@@ -45,59 +66,70 @@
                             AppointmentStatus.Completed => "Visit done",
                             _ => ""
                         })</div>
-                    </td>
-                    <td class="text-end text-nowrap" data-actions>
-                        @* Only the ONE action that person needs next is shown, with a text label.
-                           Approve/Decline/Complete/Cancel update the status via AJAX (appointments.js);
-                           the server re-checks every permission. *@
-                        @if (isStaff && a.Status == AppointmentStatus.Pending && upcoming && !a.AwaitingPatientConfirmation)
-                        {
-                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
-                            <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
-                        }
-                        @if (isStaff && overdue)
-                        {
-                            @* Overdue requests can no longer be approved – only moved to a new time. *@
-                            <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
-                        }
-                        @if ((isStaff || isDoctor) && consultOverdue)
-                        {
-                            <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="noshow" data-id="@a.AppointmentId"><i class="bi bi-person-x me-1"></i>No-show</button>
-                        }
-                        @if (isDoctor && a.ConsultationRecord is null && a.Status != AppointmentStatus.Pending
-                             && (a.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(a, Model.Now)))
-                        {
-                            <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-sm btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
-                        }
-                        @if (isDoctor && a.ConsultationRecord is null && AppointmentStatusRules.CanStartEarly(a, Model.Now))
-                        {
-                            <partial name="_StartEarlyButton" model="a" view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
-                        }
-                        @if (Model.Role == Roles.Administrator && AppointmentStatusRules.CanComplete(a, Model.Now) && a.Status != AppointmentStatus.Pending)
-                        {
-                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="complete" data-id="@a.AppointmentId"><i class="bi bi-check2-all me-1"></i>Complete</button>
-                        }
-                        @if (isPatient && a.AwaitingPatientConfirmation && a.Status == AppointmentStatus.Pending && upcoming)
-                        {
-                            <button type="button" class="btn btn-sm btn-soft-success" data-status-action="accept-time" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Accept new time</button>
-                            <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="decline-time" data-id="@a.AppointmentId">Decline</button>
-                        }
-                        else if (isPatient && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
-                        {
-                            <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="cancel" data-id="@a.AppointmentId">Cancel</button>
-                        }
-                        <a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-light">Open</a>
-                    </td>
-                </tr>
-            }
-            @if (!Model.Appointments.Any())
-            {
-                <tr><td colspan="7"><div class="empty-state"><div class="empty-icon"><i class="bi bi-calendar-x"></i></div><div>No appointments match your filters.</div></div></td></tr>
-            }
-        </tbody>
-    </table>
+                    </div>
+                </div>
+
+                <div class="appt-reason">
+                    <div class="appt-label">Reason</div>
+                    <div class="appt-reason-box">@(string.IsNullOrWhiteSpace(a.ReasonForVisit) ? "—" : a.ReasonForVisit)</div>
+                </div>
+            </div>
+
+            @* ---------- Right: actions ---------- *@
+            <div class="appt-actions">
+                <div class="appt-label">Actions</div>
+                <div class="appt-actions-buttons" data-actions>
+                    @* Only the ONE action that person needs next is shown, with a text label.
+                       Approve/Decline/Complete/Cancel update the status via AJAX (appointments.js);
+                       the server re-checks every permission. *@
+                    @if (isStaff && a.Status == AppointmentStatus.Pending && upcoming && !a.AwaitingPatientConfirmation)
+                    {
+                        <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                        <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                    }
+                    @if (isStaff && overdue)
+                    {
+                        @* Overdue requests can no longer be approved – only moved to a new time. *@
+                        <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
+                    }
+                    @if ((isStaff || isDoctor) && consultOverdue)
+                    {
+                        <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="noshow" data-id="@a.AppointmentId"><i class="bi bi-person-x me-1"></i>No-show</button>
+                    }
+                    @if (isDoctor && a.ConsultationRecord is null && a.Status != AppointmentStatus.Pending
+                         && (a.Status == AppointmentStatus.Completed || AppointmentStatusRules.CanComplete(a, Model.Now)))
+                    {
+                        <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-sm btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
+                    }
+                    @if (isDoctor && a.ConsultationRecord is null && AppointmentStatusRules.CanStartEarly(a, Model.Now))
+                    {
+                        <partial name="_StartEarlyButton" model="a" view-data='new ViewDataDictionary(ViewData) { ["Small"] = true }' />
+                    }
+                    @if (Model.Role == Roles.Administrator && AppointmentStatusRules.CanComplete(a, Model.Now) && a.Status != AppointmentStatus.Pending)
+                    {
+                        <button type="button" class="btn btn-sm btn-soft-success" data-status-action="complete" data-id="@a.AppointmentId"><i class="bi bi-check2-all me-1"></i>Complete</button>
+                    }
+                    @if (isPatient && a.AwaitingPatientConfirmation && a.Status == AppointmentStatus.Pending && upcoming)
+                    {
+                        <button type="button" class="btn btn-sm btn-soft-success" data-status-action="accept-time" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Accept new time</button>
+                        <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="decline-time" data-id="@a.AppointmentId">Decline</button>
+                    }
+                    else if (isPatient && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
+                    {
+                        <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="cancel" data-id="@a.AppointmentId">Cancel</button>
+                    }
+                    <a asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-light">Open</a>
+                </div>
+            </div>
+
+        </article>
+    }
+    @if (!Model.Appointments.Any())
+    {
+        <div class="appt-empty"><div class="empty-state"><div class="empty-icon"><i class="bi bi-calendar-x"></i></div><div>No appointments match your filters.</div></div></div>
+    }
 </div>
-<div class="px-3 pb-3">
+<div class="appt-pager">
     <partial name="_Pagination" model='new PagerModel(Model.Appointments.PageIndex, Model.Appointments.TotalPages, Model.Appointments.TotalCount,
         Model.Appointments.FirstItemIndex, Model.Appointments.LastItemIndex, "Index",
           new Dictionary<string, string?> {

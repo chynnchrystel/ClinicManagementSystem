@@ -31,6 +31,8 @@
             @if (Model.IsAdmin)
             {
                 <a asp-controller="Doctors" asp-action="Create" class="btn btn-light btn-sm"><i class="bi bi-person-badge me-1"></i>Add doctor</a>
+                <a asp-controller="Users" asp-action="RegisterReceptionist" class="btn btn-light btn-sm"><i class="bi bi-person-workspace me-1"></i>Register receptionist</a>
+
             }
             <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Book an Appointment</a>
         </div>
