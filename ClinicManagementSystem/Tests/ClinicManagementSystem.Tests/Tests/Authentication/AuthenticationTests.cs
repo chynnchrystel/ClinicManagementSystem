@@ -6,13 +6,13 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.Authentication;
 
-/// <summary>Feature 1 – User authentication and role-based access (FR-AUTH-01…10, FR-USR-01).</summary>
-[TestFixture, Category("Authentication")]
+/// <summary>F-01 – User authentication and role-based access (FR-AUTH-01…10, FR-USR-01).</summary>
+[TestFixture, Category("F-01"), Category("Authentication")]
 public class AuthenticationTests : BaseTest
 {
     private LoginPage Login => new(Page, BaseUrl);
 
-    [Test, Description("TC-AUTH-01 · Valid: a patient signs in on the Patient tab and lands on the patient dashboard.")]
+    [Test, Description("F-01 · TC-AUTH-01 · Valid: a patient signs in on the Patient tab and lands on the patient dashboard.")]
     public async Task TC_AUTH_01_PatientLogsInWithValidCredentials()
     {
         var dashboard = await LoginAsAsync(Accounts.PatientMiguel);
@@ -20,7 +20,7 @@ public class AuthenticationTests : BaseTest
         await Expect(dashboard.Heading).ToHaveTextAsync("Hello, Miguel");
     }
 
-    [Test, Description("TC-AUTH-02 · Invalid: a wrong password is refused with one generic message.")]
+    [Test, Description("F-01 · TC-AUTH-02 · Invalid: a wrong password is refused with one generic message.")]
     public async Task TC_AUTH_02_WrongPasswordIsRejected()
     {
         await Login.OpenAsync();
@@ -30,7 +30,7 @@ public class AuthenticationTests : BaseTest
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/Account/Login"));
     }
 
-    [Test, Description("TC-AUTH-03 · Business rule: correct credentials on the wrong role tab are refused.")]
+    [Test, Description("F-01 · TC-AUTH-03 · Business rule: correct credentials on the wrong role tab are refused.")]
     public async Task TC_AUTH_03_WrongRoleTabIsRejected()
     {
         await Login.OpenAsync();
@@ -40,7 +40,7 @@ public class AuthenticationTests : BaseTest
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/Account/Login"));
     }
 
-    [Test, Description("TC-AUTH-04 · Boundary: the 5th wrong password locks the account; even the right password is then refused.")]
+    [Test, Description("F-01 · TC-AUTH-04 · Boundary: the 5th wrong password locks the account; even the right password is then refused.")]
     public async Task TC_AUTH_04_FiveFailedAttemptsLockTheAccount()
     {
         var account = Accounts.Receptionist;
@@ -60,7 +60,7 @@ public class AuthenticationTests : BaseTest
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/Account/Login"));
     }
 
-    [Test, Description("TC-AUTH-05 · Invalid/boundary: 7 characters and 'no symbol' passwords are refused; 8 characters meeting every rule is accepted.")]
+    [Test, Description("F-01 · TC-AUTH-05 · Invalid/boundary: 7 characters and 'no symbol' passwords are refused; 8 characters meeting every rule is accepted.")]
     public async Task TC_AUTH_05_PasswordRulesAreEnforcedOnRegistration()
     {
         var register = new RegisterPage(Page, BaseUrl);
@@ -79,7 +79,7 @@ public class AuthenticationTests : BaseTest
         await Expect(register.Heading).ToHaveTextAsync("Hello, Juan");
     }
 
-    [Test, Description("TC-AUTH-06 · Accuracy: registration creates one login AND one linked patient record with the same details.")]
+    [Test, Description("F-01 · TC-AUTH-06 · Accuracy: registration creates one login AND one linked patient record with the same details.")]
     public async Task TC_AUTH_06_RegistrationCreatesLinkedPatientRecord()
     {
         var register = new RegisterPage(Page, BaseUrl);
@@ -113,7 +113,7 @@ public class AuthenticationTests : BaseTest
         await Expect(reception.Locator("main")).ToContainTextAsync(data.Email);
     }
 
-    [Test, Description("TC-AUTH-07 · Prohibited: a patient opening the admin-only User Accounts page gets Access Denied.")]
+    [Test, Description("F-01 · TC-AUTH-07 · Prohibited: a patient opening the admin-only User Accounts page gets Access Denied.")]
     public async Task TC_AUTH_07_PatientCannotOpenAdminPages()
     {
         var dashboard = await LoginAsAsync(Accounts.PatientMiguel);
@@ -123,7 +123,7 @@ public class AuthenticationTests : BaseTest
         await Expect(dashboard.AccessDeniedHeading).ToBeVisibleAsync();
     }
 
-    [Test, Description("TC-AUTH-08 · Business rule: an account the admin deactivated can no longer sign in.")]
+    [Test, Description("F-01 · TC-AUTH-08 · Business rule: an account the admin deactivated can no longer sign in.")]
     public async Task TC_AUTH_08_DeactivatedAccountCannotSignIn()
     {
         await LoginAsAsync(Accounts.Admin);

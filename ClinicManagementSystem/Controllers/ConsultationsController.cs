@@ -37,9 +37,16 @@ public class ConsultationsController : AppController
     private bool IsAdmin => User.IsInRole(Roles.Administrator);
     private DateTime Today => _clock.GetLocalNow().Date;
 
-    /// <summary>True when the doctor has (had) at least one appointment with the patient.</summary>
+    /// <summary>
+    /// True when the doctor has (had) a CONFIRMED appointment with the patient. A request that was only
+    /// Pending, or was rejected/cancelled, does not make the patient "theirs" – otherwise any request
+    /// would open the patient's whole medical history to that doctor.
+    /// </summary>
     private Task<bool> IsAssignedPatient(int doctorId, int patientId) =>
-        _db.Appointments.AnyAsync(a => a.DoctorId == doctorId && a.PatientId == patientId);
+        _db.Appointments.AnyAsync(a => a.DoctorId == doctorId && a.PatientId == patientId
+                                       && (a.Status == AppointmentStatus.Approved
+                                           || a.Status == AppointmentStatus.Rescheduled
+                                           || a.Status == AppointmentStatus.Completed));
 
     [Authorize(Roles = Roles.AdminOrDoctor)]
     public async Task<IActionResult> Index(string? search, ConsultationStatus? status, int page = 1)

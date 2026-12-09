@@ -6,8 +6,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.AppointmentWorkflow;
 
-/// <summary>Feature 3 – Appointment status workflow: approve, reject, reschedule, cancel, complete, overdue (FR-APP-04…09).</summary>
-[TestFixture, Category("AppointmentWorkflow")]
+/// <summary>F-03 – Appointment status workflow: approve, reject, reschedule, cancel, complete, overdue (FR-APP-04…09).</summary>
+[TestFixture, Category("F-03"), Category("AppointmentWorkflow")]
 public class AppointmentWorkflowTests : BaseTest
 {
     private AppointmentDetailsPage Details => new(Page, BaseUrl);
@@ -20,7 +20,7 @@ public class AppointmentWorkflowTests : BaseTest
     private Task<int> ArrangeAsync(AppointmentStatus status, DateTime date, TimeSpan time, Account? patient = null, bool awaiting = false) =>
         Db.CreateAppointmentAsync((patient ?? Accounts.PatientMiguel).Email, Accounts.DrSantos.Email, date, time, status, awaitingPatient: awaiting);
 
-    [Test, Description("TC-WF-01 · Valid: the receptionist approves a pending request from the list without a page reload.")]
+    [Test, Description("F-03 · TC-WF-01 · Valid: the receptionist approves a pending request from the list without a page reload.")]
     public async Task TC_WF_01_ReceptionistApprovesPendingRequest()
     {
         var id = await ArrangeAsync(AppointmentStatus.Pending, Wednesday, NineAm);
@@ -43,7 +43,7 @@ public class AppointmentWorkflowTests : BaseTest
         Assert.That(saved.History.Select(h => h.Action), Does.Contain("Approved"));
     }
 
-    [Test, Description("TC-WF-02 · Valid: rejecting a request cancels it and records 'Rejected' with the reason.")]
+    [Test, Description("F-03 · TC-WF-02 · Valid: rejecting a request cancels it and records 'Rejected' with the reason.")]
     public async Task TC_WF_02_RejectRequestWithReason()
     {
         var id = await ArrangeAsync(AppointmentStatus.Pending, Wednesday, NineAm);
@@ -58,7 +58,7 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.HistoryEntries.Last).ToContainTextAsync("Doctor unavailable");
     }
 
-    [Test, Description("TC-WF-03 · Valid/accuracy: rescheduling sets Rescheduled, records old and new time, and frees the old slot.")]
+    [Test, Description("F-03 · TC-WF-03 · Valid/accuracy: rescheduling sets Rescheduled, records old and new time, and frees the old slot.")]
     public async Task TC_WF_03_RescheduleApprovedAppointment()
     {
         var id = await ArrangeAsync(AppointmentStatus.Approved, Wednesday, NineAm);
@@ -83,7 +83,7 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(booking.Slot("09:00")).ToBeEnabledAsync();
     }
 
-    [Test, Description("TC-WF-04 · Prohibited: a Completed appointment cannot be approved or rescheduled.")]
+    [Test, Description("F-03 · TC-WF-04 · Prohibited: a Completed appointment cannot be approved or rescheduled.")]
     public async Task TC_WF_04_CompletedAppointmentCannotChange()
     {
         var id = await ArrangeAsync(AppointmentStatus.Completed, ClinicDates.Yesterday, NineAm);
@@ -99,7 +99,7 @@ public class AppointmentWorkflowTests : BaseTest
         Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Completed));
     }
 
-    [Test, Description("TC-WF-05 · Prohibited: a patient cannot open or cancel another patient's appointment.")]
+    [Test, Description("F-03 · TC-WF-05 · Prohibited: a patient cannot open or cancel another patient's appointment.")]
     public async Task TC_WF_05_PatientCannotTouchAnotherPatientsAppointment()
     {
         var anasAppointment = await ArrangeAsync(AppointmentStatus.Approved, Wednesday, NineAm, Accounts.PatientAna);
@@ -115,7 +115,7 @@ public class AppointmentWorkflowTests : BaseTest
         Assert.That((await Db.AppointmentAsync(anasAppointment)).Status, Is.EqualTo(AppointmentStatus.Approved));
     }
 
-    [Test, Description("TC-WF-06 · Business rule: a doctor cannot complete an appointment before its date.")]
+    [Test, Description("F-03 · TC-WF-06 · Business rule: a doctor cannot complete an appointment before its date.")]
     public async Task TC_WF_06_CannotCompleteBeforeScheduledDate()
     {
         var id = await ArrangeAsync(AppointmentStatus.Approved, ClinicDates.Next(DayOfWeek.Monday), NineAm);
@@ -130,7 +130,7 @@ public class AppointmentWorkflowTests : BaseTest
         Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Approved));
     }
 
-    [Test, Description("TC-WF-07 · Business rule: a Pending request whose time has passed is shown as Overdue and can no longer be approved.")]
+    [Test, Description("F-03 · TC-WF-07 · Business rule: a Pending request whose time has passed is shown as Overdue and can no longer be approved.")]
     public async Task TC_WF_07_UnapprovedRequestInThePastIsOverdue()
     {
         var id = await ArrangeAsync(AppointmentStatus.Pending, ClinicDates.Yesterday, TenAm);
@@ -144,7 +144,7 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.ActionLink("Reschedule")).ToBeVisibleAsync();
     }
 
-    [Test, Description("TC-WF-08 · Business rule: the doctor proposes a new time for an overdue visit; only the patient can accept it.")]
+    [Test, Description("F-03 · TC-WF-08 · Business rule: the doctor proposes a new time for an overdue visit; only the patient can accept it.")]
     public async Task TC_WF_08_DoctorProposesNewTimeAndPatientAccepts()
     {
         var id = await ArrangeAsync(AppointmentStatus.Approved, ClinicDates.Yesterday, TenAm);

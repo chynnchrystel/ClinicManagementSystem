@@ -1092,8 +1092,8 @@
     }
 
         .appt-page .appt-actions .appt-label {
-            margin: 0;
-        }
+    margin: 0;
+}
 
     .appt-page .appt-actions-buttons {
         display: flex;

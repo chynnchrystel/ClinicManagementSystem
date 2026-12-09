@@ -39,11 +39,11 @@ ClinicManagementSystem.Tests/
 │  ├─ Accounts.cs              Seeded demo accounts and their login tab
 │  └─ ClinicDates.cs           Dates derived from the frozen clock
 ├─ Tests/                      The test cases, one folder per feature
-│  ├─ Authentication/AuthenticationTests.cs            TC-AUTH-01 … 08
-│  ├─ AppointmentBooking/AppointmentBookingTests.cs    TC-BOOK-01 … 08
-│  ├─ AppointmentWorkflow/AppointmentWorkflowTests.cs  TC-WF-01 … 08
-│  ├─ DoctorSchedules/DoctorScheduleTests.cs           TC-SCH-01 … 07
-│  └─ Consultations/ConsultationTests.cs               TC-CON-01 … 08
+│  ├─ Authentication/AuthenticationTests.cs            F-01  TC-AUTH-01 … 08
+│  ├─ AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 08
+│  ├─ AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 08
+│  ├─ DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 07
+│  └─ Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 08
 ├─ Utils/
 │  ├─ DbHelper.cs              Arrange/check data in the test database
 │  └─ PageExtensions.cs        Wait for the next page after a form post
@@ -59,10 +59,10 @@ Requirements: .NET 10 SDK and Microsoft Edge (already on Windows). From the repo
 dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests
 ```
 
-Run one feature or one test:
+Run one feature (F-01 … F-05, or its name such as AppointmentBooking) or one test:
 
 ```powershell
-dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "TestCategory=AppointmentBooking"
+dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "TestCategory=F-02"
 ```
 
 ```powershell

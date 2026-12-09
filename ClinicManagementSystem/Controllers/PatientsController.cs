@@ -3,6 +3,7 @@ using ClinicManagementSystem.Models;
 using ClinicManagementSystem.Services;
 using ClinicManagementSystem.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,13 +16,18 @@ public class PatientsController : AppController
     private readonly IActivityLogService _activity;
     private readonly IUserContextService _me;
     private readonly TimeProvider _clock;
+    private readonly UserManager<ApplicationUser> _users;
+    private readonly IAppointmentService _appointments;
 
-    public PatientsController(ApplicationDbContext db, IActivityLogService activity, IUserContextService me, TimeProvider clock)
+    public PatientsController(ApplicationDbContext db, IActivityLogService activity, IUserContextService me, TimeProvider clock,
+        UserManager<ApplicationUser> users, IAppointmentService appointments)
     {
         _db = db;
         _activity = activity;
         _me = me;
         _clock = clock;
+        _users = users;
+        _appointments = appointments;
     }
 
     /// <summary>
@@ -66,10 +72,12 @@ public class PatientsController : AppController
         var appointments = _db.Appointments.AsNoTracking().Include(a => a.Doctor).Where(a => a.PatientId == id);
 
         // Ownership check: a doctor may only open patients they have (had) an appointment with.
+        // A request that ended Cancelled/rejected without ever being confirmed does not count.
         if (User.IsInRole(Roles.Doctor) && !User.IsInRole(Roles.Administrator) && !User.IsInRole(Roles.Receptionist))
         {
             var doctorId = await _me.GetDoctorIdAsync(User);
-            if (doctorId is null || !await appointments.AnyAsync(a => a.DoctorId == doctorId)) return Forbid();
+            if (doctorId is null || !await appointments.AnyAsync(a => a.DoctorId == doctorId && a.Status != AppointmentStatus.Cancelled))
+                return Forbid();
             appointments = appointments.Where(a => a.DoctorId == doctorId);
         }
 
@@ -121,10 +129,12 @@ public class PatientsController : AppController
         await ValidateUniqueEmail(model);
         if (!ModelState.IsValid) return View(model);
 
+        var oldStatus = patient.AccountStatus;
         model.ApplyTo(patient);
         await _db.SaveChangesAsync();
         await _activity.LogAsync("Patient Updated", $"Patient #{id} details were updated.", "Patient", id);
-        Toast("Patient information updated.");
+        var cancelled = oldStatus == patient.AccountStatus ? 0 : await ApplyAccountStatusAsync(patient);
+        Toast("Patient information updated." + CancelledNote(cancelled), cancelled > 0 ? "warning" : "success");
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -137,11 +147,12 @@ public class PatientsController : AppController
 
         patient.AccountStatus = patient.AccountStatus == RecordStatus.Active ? RecordStatus.Inactive : RecordStatus.Active;
         await _db.SaveChangesAsync();
+        var cancelled = await ApplyAccountStatusAsync(patient);
 
         var verb = patient.AccountStatus == RecordStatus.Active ? "reactivated" : "deactivated";
         await _activity.LogAsync($"Patient {(patient.AccountStatus == RecordStatus.Active ? "Reactivated" : "Deactivated")}",
             $"Patient {patient.FullName} (#{id}) was {verb}.", "Patient", id);
-        Toast($"Patient {patient.FullName} was {verb}.", patient.AccountStatus == RecordStatus.Active ? "success" : "warning");
+        Toast($"Patient {patient.FullName} was {verb}." + CancelledNote(cancelled), patient.AccountStatus == RecordStatus.Active ? "success" : "warning");
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -182,6 +193,48 @@ public class PatientsController : AppController
         Toast("Your profile has been updated.");
         return RedirectToAction(nameof(MyProfile));
     }
+
+    /// <summary>
+    /// Makes the rest of the system follow the patient's Active/Inactive status:
+    ///  * the linked login is blocked while inactive (sign-in cookies already issued stop working too)
+    ///    and unblocked again on reactivation;
+    ///  * on deactivation, upcoming Pending/Approved/Rescheduled appointments are cancelled, so they free
+    ///    the doctor's slots and cannot be approved later. Reactivation does not bring them back.
+    /// Returns how many appointments were cancelled.
+    /// </summary>
+    private async Task<int> ApplyAccountStatusAsync(Patient patient)
+    {
+        var active = patient.AccountStatus == RecordStatus.Active;
+        if (patient.UserId is not null && await _users.FindByIdAsync(patient.UserId) is { } user)
+        {
+            user.IsActive = active;
+            await _users.SetLockoutEndDateAsync(user, active ? null : DateTimeOffset.MaxValue);
+            if (!active) await _users.UpdateSecurityStampAsync(user);
+            await _users.UpdateAsync(user);
+        }
+        if (active) return 0;
+
+        var now = _clock.Now();
+        var upcoming = (await _db.Appointments.AsNoTracking()
+                .Where(a => a.PatientId == patient.PatientId && a.AppointmentDate >= now.Date
+                            && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
+                .Select(a => new { a.AppointmentId, a.AppointmentDate, a.AppointmentTime })
+                .ToListAsync())
+            .Where(a => a.AppointmentDate.Date + a.AppointmentTime > now)
+            .ToList();
+
+        var cancelled = 0;
+        foreach (var a in upcoming)
+        {
+            var result = await _appointments.ChangeStatusAsync(a.AppointmentId, AppointmentStatus.Cancelled, "Cancelled",
+                "Cancelled because the patient record was deactivated.", Actor);
+            if (result.Succeeded) cancelled++;
+        }
+        return cancelled;
+    }
+
+    private static string CancelledNote(int cancelled) =>
+        cancelled == 0 ? "" : $" {cancelled} upcoming appointment(s) were cancelled.";
 
     private async Task ValidateUniqueEmail(PatientFormViewModel model)
     {

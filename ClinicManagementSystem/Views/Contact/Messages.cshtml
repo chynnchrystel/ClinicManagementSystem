@@ -1,28 +1,51 @@
 @model List<ContactMessage>
 @{
     ViewData["Title"] = "Contact Messages";
+    var unread = Model.Count(m => !m.IsRead);
 }
+<link rel="stylesheet" href="~/css/contact.css" asp-append-version="true" />
+
 <div class="page-header">
     <div>
         <h1 class="page-title">Contact messages</h1>
         <p class="page-subtitle">Enquiries submitted through the public contact form.</p>
     </div>
+    <div class="cm-counts">
+        <span class="cm-count"><strong>@Model.Count</strong> Total</span>
+        <span class="cm-count cm-count-new"><strong>@unread</strong> New</span>
+    </div>
 </div>
-<div class="card table-card">
+
+<div class="card table-card cm-card">
     <div class="table-responsive">
-        <table class="table table-app">
-            <thead><tr><th>Received</th><th>From</th><th>Subject &amp; message</th><th>Status</th><th></th></tr></thead>
+        <table class="table table-app cm-table align-middle">
+            <thead><tr><th>From</th><th>Subject &amp; message</th><th>Received</th><th>Status</th><th></th></tr></thead>
             <tbody>
                 @foreach (var m in Model)
                 {
-                    <tr class="@(m.IsRead ? "" : "fw-semibold")">
-                        <td class="small text-nowrap">@m.SubmittedAt.ToString("MMM d, yyyy h:mm tt")</td>
-                        <td><div>@m.Name</div><a href="mailto:@m.Email" class="small fw-normal">@m.Email</a></td>
-                        <td style="max-width:460px"><div>@m.Subject</div><div class="small text-muted fw-normal" style="white-space:pre-line">@m.Message</div></td>
+                    var initial = string.IsNullOrWhiteSpace(m.Name) ? "?" : m.Name.Trim().Substring(0, 1).ToUpperInvariant();
+                    <tr class="@(m.IsRead ? "cm-read" : "cm-unread")">
+                        <td class="cm-from">
+                            <div class="cm-person">
+                                <span class="cm-avatar">@initial</span>
+                                <div>
+                                    <div class="cm-name">@m.Name</div>
+                                    <a href="mailto:@m.Email" class="cm-email">@m.Email</a>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="cm-body">
+                            <div class="cm-subject">@m.Subject</div>
+                            <div class="cm-message">@m.Message</div>
+                        </td>
+                        <td class="cm-date">@m.SubmittedAt.ToString("MMM d, yyyy")<span>@m.SubmittedAt.ToString("h:mm tt")</span></td>
                         <td><span class="badge rounded-pill @(m.IsRead ? "badge-soft-secondary" : "badge-soft-primary")">@(m.IsRead ? "Read" : "New")</span></td>
                         <td class="text-end">
                             <form asp-action="MarkRead" asp-route-id="@m.ContactMessageId" method="post">
-                                <button class="btn btn-sm btn-light">@(m.IsRead ? "Mark unread" : "Mark read")</button>
+                                <button class="btn btn-sm cm-action">
+                                    <i class="bi @(m.IsRead ? "bi-envelope" : "bi-envelope-open")" aria-hidden="true"></i>
+                                    @(m.IsRead ? "Mark unread" : "Mark read")
+                                </button>
                             </form>
                         </td>
                     </tr>

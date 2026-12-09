@@ -1,0 +1,334 @@
+﻿/* =========================================================
+   PAAYO Medical — Contact pages
+   Place in wwwroot/css/contact.css.
+   - "ct-" rules: public Contact page (also needs about.css)
+   - "cm-" rules: admin Contact messages list
+   ========================================================= */
+
+/* =============== Public contact page =============== */
+
+.ab-hero.ct-hero {
+    min-height: 360px;
+    padding-bottom: 7.5rem;
+}
+
+/* Clinic details */
+.ct-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: .95rem 0;
+}
+
+    .ct-item + .ct-item {
+        border-top: 1px solid var(--ab-line);
+    }
+
+.ct-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: linear-gradient(145deg, var(--ab-tint), var(--ab-tint-soft));
+    border: 1px solid rgba(22, 110, 104, .12);
+    color: var(--ab-primary);
+    font-size: 1.1rem;
+}
+
+.ct-label {
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--ab-ink);
+    letter-spacing: -.01em;
+}
+
+.ct-value {
+    font-size: .85rem;
+    color: var(--ab-muted);
+    line-height: 1.55;
+}
+
+.ct-emergency {
+    display: flex;
+    gap: .7rem;
+    align-items: flex-start;
+    margin-top: 1.25rem;
+    padding: .9rem 1rem;
+    border-radius: 14px;
+    background: #fef3f2;
+    border: 1px solid #fecdca;
+    color: #912018;
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+    .ct-emergency i {
+        font-size: 1rem;
+        margin-top: .1rem;
+    }
+
+.ct-note {
+    margin: 1rem 0 0;
+    font-size: .76rem;
+    color: var(--ab-muted);
+}
+
+/* Form */
+.ct-form .form-label {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--ab-ink);
+    margin-bottom: .4rem;
+}
+
+.ct-form .form-control {
+    border: 1px solid #d5e0de;
+    border-radius: 12px;
+    padding: .7rem .95rem;
+    font-size: .93rem;
+    color: var(--ab-ink);
+    background: #fbfdfd;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+    .ct-form .form-control:hover {
+        border-color: #b9cbc8;
+    }
+
+    .ct-form .form-control:focus {
+        background: #fff;
+        border-color: var(--ab-primary);
+        box-shadow: 0 0 0 4px rgba(22, 110, 104, .14);
+    }
+
+.ct-form textarea.form-control {
+    resize: vertical;
+    min-height: 140px;
+}
+
+.ct-form .form-text {
+    font-size: .78rem;
+    color: var(--ab-muted);
+    margin-top: .5rem;
+}
+
+.ct-form .form-control.input-validation-error {
+    border-color: #d92d20;
+    background: #fffbfa;
+}
+
+.ct-alert {
+    display: none;
+}
+
+    .ct-alert:not(.validation-summary-valid) {
+        display: block;
+        margin-bottom: 1rem;
+        padding: .7rem 1rem;
+        border-radius: 12px;
+        background: #fef3f2;
+        border: 1px solid #fecdca;
+        color: #912018;
+        font-size: .85rem;
+    }
+
+    .ct-alert ul {
+        margin: 0;
+        padding-left: 1.1rem;
+    }
+
+.ct-submit {
+    display: inline-flex;
+    align-items: center;
+    padding: .72rem 1.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--ab-primary);
+    background: var(--ab-primary);
+    color: #fff;
+    font-weight: 600;
+    font-size: .95rem;
+    box-shadow: 0 8px 18px -10px rgba(22, 110, 104, .9);
+    transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+
+    .ct-submit:hover {
+        background: var(--ab-primary-dark);
+        border-color: var(--ab-primary-dark);
+        color: #fff;
+        transform: translateY(-1px);
+    }
+
+    .ct-submit:focus-visible {
+        outline: 3px solid #5eead4;
+        outline-offset: 2px;
+    }
+
+/* =============== Admin: contact messages =============== */
+
+.cm-counts {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+}
+
+.cm-count {
+    padding: .4rem .9rem;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid rgba(20, 60, 56, .1);
+    font-size: .8rem;
+    color: #5b6867;
+}
+
+    .cm-count strong {
+        color: #14201f;
+        font-weight: 700;
+        margin-right: .2rem;
+    }
+
+.cm-count-new {
+    background: #ecf8f6;
+    border-color: rgba(22, 110, 104, .2);
+    color: #0f4f4a;
+}
+
+    .cm-count-new strong {
+        color: #166e68;
+    }
+
+.cm-card {
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.cm-table > :not(caption) > * > * {
+    padding: 1rem 1.1rem;
+}
+
+.cm-table tbody tr {
+    transition: background .12s ease;
+}
+
+    .cm-table tbody tr:hover {
+        background: #f6fbfa;
+    }
+
+/* Unread rows get a teal marker on the left */
+.cm-unread td:first-child {
+    box-shadow: inset 3px 0 0 #166e68;
+}
+
+.cm-unread .cm-name,
+.cm-unread .cm-subject {
+    font-weight: 700;
+}
+
+.cm-read .cm-name,
+.cm-read .cm-subject {
+    font-weight: 500;
+}
+
+.cm-person {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    min-width: 220px;
+}
+
+.cm-avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #166e68, #2a9a8f);
+    color: #fff;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.cm-read .cm-avatar {
+    background: #e6eeed;
+    color: #5b6867;
+}
+
+.cm-name {
+    color: #14201f;
+    line-height: 1.3;
+}
+
+.cm-email {
+    display: block;
+    font-size: .78rem;
+    color: #6b7978;
+    text-decoration: none;
+    font-weight: 400;
+}
+
+    .cm-email:hover {
+        color: #166e68;
+        text-decoration: underline;
+    }
+
+.cm-body {
+    max-width: 460px;
+}
+
+.cm-subject {
+    color: #14201f;
+    margin-bottom: .15rem;
+}
+
+.cm-message {
+    font-size: .82rem;
+    color: #6b7978;
+    font-weight: 400;
+    line-height: 1.5;
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.cm-date {
+    white-space: nowrap;
+    font-size: .82rem;
+    color: #3f4d4c;
+}
+
+    .cm-date span {
+        display: block;
+        font-size: .75rem;
+        color: #8a9796;
+    }
+
+.cm-action {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .38rem .8rem;
+    border-radius: 10px;
+    border: 1px solid #d5e0de;
+    background: #fff;
+    color: #3f4d4c;
+    font-size: .8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+    .cm-action:hover {
+        background: #ecf8f6;
+        border-color: #166e68;
+        color: #0f4f4a;
+    }
+
+@media (max-width: 767.98px) {
+    .cm-counts {
+        margin-top: .75rem;
+    }
+}
