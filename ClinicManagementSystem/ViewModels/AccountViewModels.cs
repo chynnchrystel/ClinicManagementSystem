@@ -83,7 +83,9 @@ public class ResetPasswordViewModel
     [Required]
     public string Token { get; set; } = string.Empty;
 
-    [Required, StringLength(100, MinimumLength = 8), DataType(DataType.Password), Display(Name = "New Password")]
+    [Required(ErrorMessage = "Please enter a new password.")]
+    [MinLength(8, ErrorMessage = "New password must contain at least 8 characters.")]
+    [DataType(DataType.Password), Display(Name = "New Password")]
     public string Password { get; set; } = string.Empty;
 
     [Required, DataType(DataType.Password), Display(Name = "Confirm Password")]
@@ -91,7 +93,7 @@ public class ResetPasswordViewModel
     public string ConfirmPassword { get; set; } = string.Empty;
 }
 
-public class ChangePasswordViewModel
+public class ChangePasswordViewModel 
 {
     [Required, DataType(DataType.Password), Display(Name = "Current Password")]
     public string CurrentPassword { get; set; } = string.Empty;

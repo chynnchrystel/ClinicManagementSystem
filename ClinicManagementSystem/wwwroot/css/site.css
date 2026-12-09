@@ -1635,3 +1635,10 @@ a {
         padding: 1.5rem !important;
     }
 }
+
+/* Validation error: color the whole input group, not just the input */
+.input-group:has(.input-validation-error) > .input-group-text,
+.input-group:has(.input-validation-error) > .form-control,
+.input-group:has(.input-validation-error) > .password-toggle {
+    border-color: var(--cw-danger) !important;
+}
