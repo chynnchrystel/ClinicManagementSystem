@@ -21,9 +21,6 @@ public sealed class DbHelper
     public Task<int> PatientIdAsync(string email) =>
         _app.WithDbAsync(db => db.Patients.Where(p => p.Email == email).Select(p => p.PatientId).SingleAsync());
 
-    public Task<string> UserIdAsync(string email) =>
-        _app.WithDbAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.Id).SingleAsync());
-
     public Task<Appointment> AppointmentAsync(int id) =>
         _app.WithDbAsync(db => db.Appointments.AsNoTracking().Include(a => a.History).SingleAsync(a => a.AppointmentId == id));
 

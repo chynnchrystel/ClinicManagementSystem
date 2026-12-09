@@ -1,7 +1,7 @@
 # CareWell – UI Test Suite (Playwright for .NET + NUnit)
 
 End-to-end tests that drive the real CareWell web app through a real browser.
-They cover the five main features with 39 test cases (TC-AUTH, TC-BOOK, TC-WF, TC-SCH, TC-CON).
+They cover the five features of Test Plan TP-001 with 39 test cases (TC-01 … TC-08, TC-BOOK, TC-WF, TC-SCH, TC-CON).
 
 ## How it works
 
@@ -30,16 +30,17 @@ ClinicManagementSystem.Tests/
 │  └─ FixedClinicClock.cs      The frozen TimeProvider
 ├─ Pages/                      Page objects (one per screen)
 │  ├─ BasePage.cs              Toasts, validation messages, confirm dialog, Access Denied
-│  ├─ LoginPage.cs  RegisterPage.cs  DashboardPage.cs
+│  ├─ LoginPage.cs  DashboardPage.cs  MyProfilePage.cs
+│  ├─ PatientFormPage.cs  PatientDetailsPage.cs  PatientsListPage.cs
 │  ├─ BookAppointmentPage.cs  AppointmentsListPage.cs  AppointmentDetailsPage.cs  ReschedulePage.cs
 │  ├─ DoctorSchedulesPage.cs  ScheduleFormPage.cs
 │  ├─ ConsultationFormPage.cs  VisitSummaryPage.cs
-│  └─ AdminPages.cs            User and specialization edit pages
+│  └─ AdminPages.cs            Specialization edit page
 ├─ TestData/
 │  ├─ Accounts.cs              Seeded demo accounts and their login tab
 │  └─ ClinicDates.cs           Dates derived from the frozen clock
 ├─ Tests/                      The test cases, one folder per feature
-│  ├─ Authentication/AuthenticationTests.cs            F-01  TC-AUTH-01 … 08
+│  ├─ PatientManagement/PatientManagementTests.cs      F-01  TC-01 … TC-08
 │  ├─ AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 08
 │  ├─ AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 08
 │  ├─ DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 07
@@ -66,7 +67,7 @@ dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "
 ```
 
 ```powershell
-dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_AUTH_04"
+dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_03_DateOfBirthBoundaries"
 ```
 
 Watch the browser while the tests run:

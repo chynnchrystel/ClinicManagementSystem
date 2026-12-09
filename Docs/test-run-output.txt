@@ -1,31 +1,24 @@
-CareWell UI test suite - Playwright for .NET 1.65 + NUnit 4.4, Microsoft Edge (headless)
+Paayo UI test suite - Playwright for .NET 1.65 + NUnit 4.4, Microsoft Edge (headless)
 Command: dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --logger "console;verbosity=normal"
-Run date: 2026-12-07 (clinic clock frozen at 2030-01-08 07:00)
+Run date: 2026-12-09 (clinic clock frozen at 2030-01-08 07:00), branch development
+Scope: the 39 test cases of Test Plan TP-001 (F-01 Patient Management ... F-05 Consultation Records)
 
-Passed TC_BOOK_01_PatientRequestIsSavedAsPending [13 s]
+Passed TC_BOOK_01_PatientRequestIsSavedAsPending [16 s]
 Passed TC_BOOK_02_StaffBookingIsApprovedImmediately [5 s]
 Passed TC_BOOK_03_PastDateOrTimeIsRejected [5 s]
-Passed TC_BOOK_04_SixMonthBookingLimit [6 s]
+Passed TC_BOOK_04_SixMonthBookingLimit [5 s]
 Passed TC_BOOK_05_SameSlotCannotBeBookedTwice [8 s]
 Passed TC_BOOK_06_TimeOutsideScheduleIsRejected [5 s]
 Passed TC_BOOK_07_DoctorInInactiveSpecializationCannotBeBooked [8 s]
-Passed TC_BOOK_08_SavedAppointmentMatchesWhatWasEntered [4 s]
+Passed TC_BOOK_08_SavedAppointmentMatchesWhatWasEntered [5 s]
 Passed TC_WF_01_ReceptionistApprovesPendingRequest [5 s]
-Passed TC_WF_02_RejectRequestWithReason [4 s]
-Passed TC_WF_03_RescheduleApprovedAppointment [5 s]
+Passed TC_WF_02_RejectRequestWithReason [5 s]
+Passed TC_WF_03_RescheduleApprovedAppointment [6 s]
 Passed TC_WF_04_CompletedAppointmentCannotChange [4 s]
-Passed TC_WF_05_PatientCannotTouchAnotherPatientsAppointment [4 s]
+Passed TC_WF_05_PatientCannotTouchAnotherPatientsAppointment [5 s]
 Passed TC_WF_06_CannotCompleteBeforeScheduledDate [4 s]
-Passed TC_WF_07_UnapprovedRequestInThePastIsOverdue [4 s]
-Passed TC_WF_08_DoctorProposesNewTimeAndPatientAccepts [12 s]
-Passed TC_AUTH_01_PatientLogsInWithValidCredentials [6 s]
-Passed TC_AUTH_02_WrongPasswordIsRejected [9 s]
-Passed TC_AUTH_03_WrongRoleTabIsRejected [8 s]
-Passed TC_AUTH_04_FiveFailedAttemptsLockTheAccount [14 s]
-Passed TC_AUTH_05_PasswordRulesAreEnforcedOnRegistration [7 s]
-Passed TC_AUTH_06_RegistrationCreatesLinkedPatientRecord [5 s]
-Passed TC_AUTH_07_PatientCannotOpenAdminPages [3 s]
-Passed TC_AUTH_08_DeactivatedAccountCannotSignIn [6 s]
+Passed TC_WF_07_UnapprovedRequestInThePastIsOverdue [3 s]
+Passed TC_WF_08_DoctorProposesNewTimeAndPatientAccepts [13 s]
 Passed TC_CON_01_DoctorRecordsConsultation [5 s]
 Passed TC_CON_02_DoctorCannotRecordForAnotherDoctor [3 s]
 Passed TC_CON_03_ReceptionistCannotOpenConsultationRecords [3 s]
@@ -41,7 +34,15 @@ Passed TC_SCH_04_OverlappingBlockIsRejected [4 s]
 Passed TC_SCH_05_SlotLengthLimits [9 s]
 Passed TC_SCH_06_DeactivatedBlockOffersNoSlots [8 s]
 Passed TC_SCH_07_DoctorCannotEditAnotherDoctorsSchedule [3 s]
+Passed TC_01_RegisterPatientWithValidInformation [4 s]
+Passed TC_02_RegisterPatientWithoutLastNameIsRejected [4 s]
+Passed TC_03_DateOfBirthBoundaries [9 s]
+Passed TC_04_FirstNameLengthBoundary [6 s]
+Passed TC_05_DuplicateEmailIsRejected [4 s]
+Passed TC_06_InactivePatientCannotBeBooked [4 s]
+Passed TC_07_SearchPatients [4 s]
+Passed TC_08_PatientUpdatesOwnContactNumber [4 s]
 
 Total tests: 39
 Passed: 39
-Total time: 4.0303 Minutes
+Total time: 3.8758 Minutes
