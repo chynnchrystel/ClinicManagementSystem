@@ -1,0 +1,242 @@
+﻿@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    Layout = null;   // standalone public page with its own top bar and footer
+    var clinicName = Config["Clinic:Name"] ?? "Paayo Clinic";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PAAYO Medical · Care made simple, from booking to follow-up</title>
+    <meta name="description" content="Book appointments, see your doctor and follow your visits online with PAAYO Medical." />
+    <link rel="icon" href="~/images/paayo-favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+</head>
+<body class="lp">
+
+    @* ───────────── Top navigation ───────────── *@
+    <header class="lp-nav">
+        <nav class="navbar navbar-expand-md lp-container" aria-label="Main">
+            <a class="lp-brand" asp-controller="Home" asp-action="Index" aria-label="PAAYO Medical home">
+                <img src="~/images/paayo-logo.png" alt="PAAYO" />
+            </a>
+
+            <button class="navbar-toggler lp-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#lpMenu" aria-controls="lpMenu" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="lpMenu">
+                <ul class="navbar-nav ms-auto align-items-md-center gap-md-1">
+                    <li class="nav-item"><a class="nav-link lp-link" asp-controller="About" asp-action="Index">About</a></li>
+                    <li class="nav-item"><a class="nav-link lp-link" asp-controller="Contact" asp-action="Index">Contact</a></li>
+                    <li class="nav-item"><a class="nav-link lp-link" asp-controller="Account" asp-action="Login">Sign in</a></li>
+                    <li class="nav-item ms-md-2"><a class="lp-btn lp-btn-primary lp-btn-sm" asp-controller="Account" asp-action="Register">Register</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        @* ───────────── Hero ───────────── *@
+        <section class="lp-hero">
+            <div class="lp-container lp-hero-grid">
+
+                <div class="lp-hero-copy lp-reveal">
+                    <span class="lp-pill"><span class="lp-pill-dot" aria-hidden="true"></span>Online booking · Open 24/7</span>
+                    <h1 class="lp-title">Care made simple, <span class="lp-grad">from booking to follow-up.</span></h1>
+                    <p class="lp-lead">@clinicName brings patients, doctors and front-desk staff onto one secure platform, so booking a visit takes minutes and your records are ready whenever you need them.</p>
+
+                    <div class="lp-cta">
+                        <a class="lp-btn lp-btn-primary lp-btn-lg" asp-controller="Account" asp-action="Register"><i class="bi bi-calendar-plus"></i>Book an Appointment</a>
+                        <a class="lp-btn lp-btn-ghost lp-btn-lg" asp-controller="Account" asp-action="Login">Sign in<i class="bi bi-arrow-right"></i></a>
+                    </div>
+
+                    <ul class="lp-checks">
+                        <li><i class="bi bi-check2-circle"></i>Book in under a minute</li>
+                        <li><i class="bi bi-check2-circle"></i>Secure, role-based access</li>
+                        <li><i class="bi bi-check2-circle"></i>No more phone queues</li>
+                    </ul>
+                </div>
+
+                <div class="lp-visual lp-reveal" style="--lp-photo: url('@Url.Content("~/images/filipino-about-us.jpg")')">
+                    <div class="lp-photo" role="img" aria-label="Patient and doctor at the clinic"></div>
+
+                    <div class="lp-float lp-float-a" aria-hidden="true">
+                        <span class="lp-float-icon"><i class="bi bi-calendar-check"></i></span>
+                        <div>
+                            <div class="lp-float-title">Appointment approved</div>
+                            <div class="lp-float-sub">Please arrive 10 minutes early</div>
+                        </div>
+                    </div>
+
+                    <div class="lp-float lp-float-b" aria-hidden="true">
+                        <span class="lp-float-icon"><i class="bi bi-journal-medical"></i></span>
+                        <div>
+                            <div class="lp-float-title">Visit summary ready</div>
+                            <div class="lp-float-sub">Shared by your doctor</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        @* ───────────── Why choose us ───────────── *@
+        <section class="lp-section">
+            <div class="lp-container">
+                <div class="lp-head lp-reveal">
+                    <span class="lp-eyebrow">Why PAAYO</span>
+                    <h2 class="lp-h2">Everything your clinic visit needs, in one place</h2>
+                    <p class="lp-sub">Built around the things patients and clinics told us matter most.</p>
+                </div>
+
+                <div class="row g-3 g-lg-4">
+                    @foreach (var (icon, title, text) in new[]
+                    {
+                        ("bi-calendar2-check", "Smart Scheduling", "Pick a doctor and an open time slot in real time. Double bookings are blocked automatically."),
+                        ("bi-shield-lock", "Secure Records", "Role-based access keeps consultation notes visible only to the people who should see them."),
+                        ("bi-hourglass-split", "Zero Waiting Lines", "Arrive for a confirmed slot instead of queueing. Reschedule or cancel online anytime."),
+                        ("bi-heart-pulse", "Connected Care", "Your visit history and released summaries stay in one place for easy follow-up.")
+                    })
+                    {
+                        <div class="col-sm-6 col-lg-3 lp-reveal">
+                            <article class="lp-card h-100">
+                                <div class="lp-icon"><i class="bi @icon" aria-hidden="true"></i></div>
+                                <h3 class="lp-card-title">@title</h3>
+                                <p class="lp-card-text">@text</p>
+                            </article>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        @* ───────────── How it works ───────────── *@
+        <section class="lp-section lp-section-tint">
+            <div class="lp-container">
+                <div class="lp-head lp-reveal">
+                    <span class="lp-eyebrow">How it works</span>
+                    <h2 class="lp-h2">Three steps from booking to your visit</h2>
+                </div>
+
+                <ol class="lp-steps">
+                    <li class="lp-step lp-reveal">
+                        <span class="lp-step-num">1</span>
+                        <h3 class="lp-card-title">You choose a doctor and time</h3>
+                        <p class="lp-card-text">Pick a doctor, a day and a free time slot in under a minute.</p>
+                    </li>
+                    <li class="lp-step lp-reveal">
+                        <span class="lp-step-num">2</span>
+                        <h3 class="lp-card-title">The clinic confirms it</h3>
+                        <p class="lp-card-text">Your request shows as <span class="lp-tag lp-tag-warn">Pending</span> until the front desk changes it to <span class="lp-tag lp-tag-ok">Approved</span>.</p>
+                    </li>
+                    <li class="lp-step lp-reveal">
+                        <span class="lp-step-num">3</span>
+                        <h3 class="lp-card-title">You visit the doctor</h3>
+                        <p class="lp-card-text">Afterwards it shows as <span class="lp-tag lp-tag-done">Completed</span>, and your doctor may share a visit summary.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        @* ───────────── Portals ───────────── *@
+        <section class="lp-section lp-dark">
+            <div class="lp-container">
+                <div class="lp-head lp-reveal">
+                    <span class="lp-eyebrow lp-eyebrow-light">One system</span>
+                    <h2 class="lp-h2 text-white">A dedicated portal for everyone</h2>
+                    <p class="lp-sub lp-sub-light">Every stakeholder gets the tools they need and nothing they don't.</p>
+                </div>
+
+                <div class="row g-3 g-lg-4">
+                    @foreach (var (icon, title, text) in new[]
+                    {
+                        ("bi-person-heart", "Patients", "Book appointments and follow your visits online."),
+                        ("bi-person-badge", "Doctors", "Manage availability and write consultation records."),
+                        ("bi-clipboard2-pulse", "Receptionists", "Register patients and manage bookings."),
+                        ("bi-bar-chart-line", "Administrators", "Oversee clinic operations and statistics.")
+                    })
+                    {
+                        <div class="col-sm-6 col-lg-3 lp-reveal">
+                            <article class="lp-role h-100">
+                                <div class="lp-role-icon"><i class="bi @icon" aria-hidden="true"></i></div>
+                                <h3 class="lp-role-title">@title</h3>
+                                <p class="lp-role-text">@text</p>
+                            </article>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        @* ───────────── Final call to action ───────────── *@
+        <section class="lp-section lp-cta-section">
+            <div class="lp-container">
+                <div class="lp-cta-band lp-reveal">
+                    <div>
+                        <h2 class="lp-cta-title">Ready to book your visit?</h2>
+                        <p class="lp-cta-text">Create your patient account once, then book and follow every visit online.</p>
+                    </div>
+                    <div class="lp-cta-actions">
+                        <a class="lp-btn lp-btn-light lp-btn-lg" asp-controller="Account" asp-action="Register"><i class="bi bi-person-plus"></i>Register</a>
+                        <a class="lp-btn lp-btn-outline-light lp-btn-lg" asp-controller="Account" asp-action="Login">Sign in</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    @* ───────────── Footer ───────────── *@
+    <footer class="lp-footer">
+        <div class="lp-container lp-footer-inner">
+            <div>
+                <span class="lp-footer-brand">PAAYO Medical</span>
+                <span class="lp-footer-tag">· Clinic Appointment &amp; Patient Management System</span>
+            </div>
+            <nav class="lp-footer-links" aria-label="Footer">
+                <a asp-controller="About" asp-action="Index">About</a>
+                <a asp-controller="Contact" asp-action="Index">Contact</a>
+                <a asp-controller="Account" asp-action="Login">Sign in</a>
+                <a asp-controller="Account" asp-action="Register">Register</a>
+            </nav>
+            <span class="lp-footer-status"><span class="lp-status-dot" aria-hidden="true"></span>24/7 STATUS: ONLINE</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+            // Soft fade-up as sections scroll into view (skipped for reduced-motion users)
+            (function () {
+                var items = document.querySelectorAll('.lp-reveal');
+                var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduce || !('IntersectionObserver' in window)) {
+                    items.forEach(function (el) { el.classList.add('is-in'); });
+                    return;
+                }
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (e) {
+                        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+                    });
+                }, { threshold: 0.12 });
+                items.forEach(function (el, i) {
+                    el.style.transitionDelay = (i % 4) * 70 + 'ms';
+                    io.observe(el);
+                });
+            })();
+
+            // Navbar gets a soft shadow once the page scrolls
+            (function () {
+                var nav = document.querySelector('.lp-nav');
+                function onScroll() { nav.classList.toggle('is-scrolled', window.scrollY > 8); }
+                window.addEventListener('scroll', onScroll, { passive: true });
+                onScroll();
+            })();
+    </script>
+</body>
+</html>

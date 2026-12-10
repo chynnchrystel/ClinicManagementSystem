@@ -1,0 +1,365 @@
+﻿/* =========================================================
+   PAAYO Medical — Login page redesign
+   Place in wwwroot/css/login.css (loaded by Views/Account/Login.cshtml).
+   Everything is scoped to .lg-page, so Register, Forgot password and
+   other pages that share site.css / _AuthHero are not affected.
+   ========================================================= */
+
+.lg-page {
+    --lg-primary: #166e68;
+    --lg-primary-dark: #0f4f4a;
+    --lg-mint: #5eead4;
+    --lg-ink: #13201f;
+    --lg-muted: #6a7a79;
+    --lg-line: #d5e0de;
+    --lg-bg: #f4f9f8;
+    background-color: var(--lg-bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+    /* ---------- Left hero: wave edge flowing into the form side ---------- */
+    .lg-page > .row > div:first-of-type::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: -1px;
+        width: 96px;
+        height: 100%;
+        z-index: 3;
+        pointer-events: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 1000' preserveAspectRatio='none'%3E%3Cpath fill='%23f4f9f8' d='M40,0 C0,150 80,300 40,500 C0,700 80,850 40,1000 L100,1000 L100,0 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+
+    /* keep the hero text clear of the wave */
+    .lg-page > .row > div:first-of-type {
+        padding-right: 6.5rem !important;
+    }
+
+    /* ---------- Right side: soft background with gentle colour blooms ---------- */
+    .lg-page .lg-panel {
+        background: radial-gradient(620px 440px at 88% 8%, rgba(94, 234, 212, .20), transparent 65%), radial-gradient(560px 440px at 40% 105%, rgba(22, 110, 104, .10), transparent 65%), var(--lg-bg);
+    }
+
+    /* ---------- Card ---------- */
+    .lg-page .login-card {
+        max-width: 420px;
+        border: 1px solid rgba(20, 60, 56, .07);
+        border-radius: 26px !important;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(12, 63, 59, .04), 0 28px 60px -28px rgba(12, 63, 59, .35) !important;
+        animation: lg-rise .7s cubic-bezier(.2, .7, .2, 1) both;
+    }
+
+        .lg-page .login-card .card-body {
+            padding: 2rem 2rem 1.6rem !important;
+        }
+
+    .lg-page .auth-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -.03em;
+        color: var(--lg-ink);
+    }
+
+    .lg-page .login-card .form-label {
+        font-size: .84rem;
+        font-weight: 600;
+        color: var(--lg-ink);
+        margin-bottom: .35rem;
+    }
+
+    /* ---------- Role switcher: pill segmented control ---------- */
+    .lg-page .lg-roles {
+        gap: .2rem;
+        background: #eaf3f2;
+        border-radius: 999px;
+    }
+
+        .lg-page .lg-roles .role-tab {
+            border-radius: 999px !important;
+            padding: .45rem .5rem !important;
+            font-size: .84rem;
+            color: #5b6c6b;
+            background: transparent !important;
+            box-shadow: none !important;
+            transition: background .15s ease, color .15s ease;
+        }
+
+            .lg-page .lg-roles .role-tab:hover:not(.active) {
+                color: var(--lg-primary);
+            }
+
+            .lg-page .lg-roles .role-tab.active {
+                background: #fff !important;
+                color: var(--lg-primary) !important;
+                box-shadow: 0 2px 8px -2px rgba(12, 63, 59, .25) !important;
+            }
+
+    /* ---------- Fields: the whole input group is the field ---------- */
+    .lg-page .input-group {
+        flex-wrap: nowrap;
+        border: 1px solid var(--lg-line);
+        border-radius: 14px !important;
+        background: #f8fbfb;
+        overflow: hidden;
+        transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+        .lg-page .input-group:hover {
+            border-color: #b9cbc8;
+        }
+
+        .lg-page .input-group:focus-within {
+            background: #fff;
+            border-color: var(--lg-primary);
+            box-shadow: 0 0 0 4px rgba(22, 110, 104, .14) !important;
+        }
+
+        .lg-page .input-group:has(.input-validation-error) {
+            border-color: #d92d20;
+            background: #fffbfa;
+        }
+
+        .lg-page .input-group > .input-group-text,
+        .lg-page .input-group > .form-control,
+        .lg-page .input-group > .pw-toggle {
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .lg-page .input-group > .input-group-text {
+            padding-left: 1rem;
+            padding-right: .2rem;
+            color: #7d8f8d;
+        }
+
+        .lg-page .input-group > .form-control {
+            padding: .65rem .9rem;
+            font-size: .92rem;
+            color: var(--lg-ink);
+        }
+
+            .lg-page .input-group > .form-control::placeholder {
+                color: #98a7a5;
+            }
+
+            /* keep browser autofill from painting the field blue */
+            .lg-page .input-group > .form-control:-webkit-autofill {
+                -webkit-box-shadow: 0 0 0 1000px #f1f8f7 inset !important;
+                -webkit-text-fill-color: var(--lg-ink);
+            }
+
+        .lg-page .input-group > .pw-toggle {
+            padding: .5rem 1rem;
+            cursor: pointer;
+            color: #7d8f8d;
+        }
+
+            .lg-page .input-group > .pw-toggle:hover i {
+                color: var(--lg-primary) !important;
+            }
+
+    .lg-page .lg-link {
+        color: var(--lg-primary);
+        font-weight: 500;
+    }
+
+        .lg-page .lg-link:hover {
+            text-decoration: underline !important;
+        }
+
+    .lg-page .form-check-input:checked {
+        background-color: var(--lg-primary);
+        border-color: var(--lg-primary);
+    }
+
+    .lg-page .form-check-input:focus {
+        border-color: var(--lg-primary);
+        box-shadow: 0 0 0 .2rem rgba(22, 110, 104, .15);
+    }
+
+    /* ---------- Buttons ---------- */
+    .lg-page .lg-submit {
+        border: 0;
+        border-radius: 999px !important;
+        padding: .78rem 1rem !important;
+        color: #fff;
+        background: linear-gradient(135deg, #0f6b63 0%, #17877d 100%);
+        box-shadow: 0 12px 24px -14px rgba(15, 107, 99, .95);
+        transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    }
+
+        .lg-page .lg-submit:hover {
+            color: #fff;
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+            box-shadow: 0 16px 28px -14px rgba(15, 107, 99, 1);
+        }
+
+        .lg-page .lg-submit:focus-visible,
+        .lg-page .lg-outline:focus-visible {
+            outline: 3px solid var(--lg-mint);
+            outline-offset: 2px;
+        }
+
+    .lg-page .lg-outline {
+        border: 1.5px solid var(--lg-primary) !important;
+        border-radius: 999px !important;
+        padding: .7rem 1rem !important;
+        color: var(--lg-primary) !important;
+        background: transparent !important;
+        transition: background .15s ease, color .15s ease;
+    }
+
+        .lg-page .lg-outline:hover {
+            background: var(--lg-primary) !important;
+            color: #fff !important;
+        }
+
+    /* ---------- Card footer, outer links, demo box ---------- */
+    .lg-page .lg-card-foot {
+        border-top: 1px solid rgba(20, 60, 56, .08);
+    }
+
+    .lg-page .lg-panel > .mt-3.text-muted a {
+        transition: color .15s ease;
+    }
+
+        .lg-page .lg-panel > .mt-3.text-muted a:hover {
+            color: var(--lg-primary) !important;
+        }
+
+    .lg-page .lg-demo {
+        max-width: 420px;
+        background: rgba(255, 255, 255, .7);
+        border: 1px dashed #b9cbc8;
+        border-radius: 16px;
+        padding: .9rem 1.1rem;
+    }
+
+/* ---------- Motion ---------- */
+@keyframes lg-rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .lg-page .login-card .card-body {
+        padding: 1.5rem 1.4rem 1.3rem !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lg-page .login-card {
+        animation: none;
+    }
+
+    .lg-page .lg-submit,
+    .lg-page .input-group {
+        transition: none;
+    }
+
+        .lg-page .lg-submit:hover {
+            transform: none;
+        }
+}
+
+/* =========================================================
+   Forgot password / Reset password screens (same look as Login)
+   ========================================================= */
+.lg-page .lg-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 1.1rem;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #d5f7f3, #fff);
+    border: 1px solid rgba(22, 110, 104, .16);
+    color: var(--lg-primary);
+    font-size: 1.6rem;
+    box-shadow: 0 12px 24px -16px rgba(22, 110, 104, .6);
+}
+
+.lg-page .lg-back {
+    color: var(--lg-muted);
+    transition: color .15s ease;
+}
+
+    .lg-page .lg-back:hover {
+        color: var(--lg-primary) !important;
+    }
+
+.lg-page a.lg-submit {
+    display: block;
+    text-decoration: none;
+}
+
+.lg-page .lg-alert {
+    border: 1px solid #fde4b0;
+    border-radius: 14px;
+    background: #fffaf0;
+    color: #8a5a06;
+}
+
+    .lg-page .lg-alert a {
+        color: var(--lg-primary);
+    }
+
+/* =========================================================
+   Register screen (same look as Login, wider card)
+   ========================================================= */
+.lg-page .reg-card {
+    max-width: 500px;
+}
+
+    .lg-page .reg-card .card-body {
+        padding: 1.7rem 1.9rem 1.4rem !important;
+    }
+
+.lg-page .input-group > .form-select {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    padding: .65rem .9rem;
+    font-size: .92rem;
+    color: var(--lg-ink);
+}
+
+.lg-page .input-group > input[type="date"].form-control {
+    min-height: 2.6rem;
+}
+
+.lg-page .field-validation-error {
+    display: block;
+    margin-top: .3rem;
+    font-size: .78rem;
+    line-height: 1.35;
+    color: #d92d20;
+}
+
+.lg-page .reg-hint {
+    display: flex;
+    gap: .55rem;
+    align-items: center;
+    padding: .6rem .85rem;
+    border-radius: 14px;
+    background: #ecf8f6;
+    border: 1px solid rgba(22, 110, 104, .14);
+    font-size: .8rem;
+    color: #3f5b58;
+}
+
+    .lg-page .reg-hint i {
+        color: var(--lg-primary);
+    }
