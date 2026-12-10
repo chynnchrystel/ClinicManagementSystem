@@ -1610,3 +1610,11 @@
         gap: 6px;
     }
 
+/* =====================================================
+   Doctors dashboard PAGE (Views/dashboard/Doctor.cshtml) 
+   ===================================================== */
+
+.home-lists .today-row.is-overdue {
+    background: #FFF6F5;
+}
+
