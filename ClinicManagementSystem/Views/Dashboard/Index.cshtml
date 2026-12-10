@@ -31,6 +31,8 @@
             @if (Model.IsAdmin)
             {
                 <a asp-controller="Doctors" asp-action="Create" class="btn btn-light btn-sm"><i class="bi bi-person-badge me-1"></i>Add doctor</a>
+                <a asp-controller="Users" asp-action="RegisterReceptionist" class="btn btn-light btn-sm"><i class="bi bi-person-workspace me-1"></i>Register receptionist</a>
+
             }
             <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Book an Appointment</a>
         </div>
@@ -159,7 +161,7 @@
 
     @* ---------- LISTS ---------- *@
     <div class="row g-3 home-lists">
-        <div class="col-xl-6">
+        <div class="@(Model.IsAdmin ? "col-xl-6" : "col-12")">
             <div class="card table-card h-100">
                 <div class="card-header"><h2 class="card-title">Upcoming Appointments</h2><a asp-controller="Appointments" asp-action="Calendar" class="small">Calendar</a></div>
                 <div class="list-group list-group-flush">
@@ -174,6 +176,8 @@
                 </div>
             </div>
         </div>
+        @if (Model.IsAdmin)
+        {
         <div class="col-xl-3 col-md-6">
             <div class="card table-card h-100">
                 <div class="card-header"><h2 class="card-title">Recently Booked</h2></div>
@@ -206,6 +210,7 @@
                 </div>
             </div>
         </div>
+        }
     </div>
 
 </div>

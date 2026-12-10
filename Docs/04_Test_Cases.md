@@ -1,7 +1,7 @@
 # Test Case Document
 
 **System:** CareWell – Clinic Appointment and Patient Management System
-**Automated run:** December 7, 2026  **Environment:** Windows 11, .NET SDK 10.0.401, Microsoft Edge 158 (headless), Playwright for .NET 1.65, NUnit 4.4
+**Automated run:** December 9, 2026  **Environment:** Windows 11, .NET SDK 10.0.401, Microsoft Edge 158 (headless), Playwright for .NET 1.65, NUnit 4.4
 
 Two kinds of testing were performed and **only executed tests are marked Pass**:
 
@@ -10,8 +10,8 @@ Two kinds of testing were performed and **only executed tests are marked Pass**:
    Each test starts the real application on a local port with a private in-memory SQLite database seeded
    with the demo data, then drives it in a real browser through page objects. The server clock and the browser
    clock are frozen at **Tuesday, January 8, 2030, 07:00**, so date rules give the same result on every run.
-   Command: `dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests`.
-   Result of the final run: **Passed 39 / Failed 0 / Skipped 0** in 4.0 minutes (raw output: `Docs/test-run-output.txt`).
+   Command: `dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests` (the 39 test cases of Test Plan TP-001).
+   Result of the final run: **Passed 39 / Failed 0 / Skipped 0** in 3.9 minutes (raw output: `Docs/test-run-output.txt`).
 2. **Manual / scripted system tests against MySQL** (section B, executed November 30, 2026).
 
 Login password for all seeded accounts in the automated tests: `Test@12345` (`appsettings.test.json`); in the MySQL run: `Demo@12345`.
@@ -25,7 +25,7 @@ from the sidebar. Individual buttons and fields are not treated as features.
 
 | Feature ID | Feature | Actors | Functional requirements | Main business rules |
 |---|---|---|---|---|
-| F-01 | User authentication and role-based access | All roles | FR-AUTH-01, 02, 03, 04, 08, 09, 10; FR-USR-01 | Selected role tab must match the account's role; one generic error for bad credentials; password ≥ 8 chars with upper, lower, digit, symbol; lockout after 5 failures for 10 minutes; deactivated accounts cannot sign in; wrong role → Access Denied |
+| F-01 | Patient management | Receptionist, Admin, Doctor (view assigned), Patient (own profile) | FR-01 … 08 | First name, last name, date of birth, gender and contact number required; date of birth from today − 120 years up to today; names at most 60 characters; patient e-mail unique; inactive patients cannot be booked; search by name, ID, phone or e-mail; patients edit only their contact details |
 | F-02 | Appointment booking | Patient, Receptionist, Admin | FR-APP-01, 02, 03, 12 | Patient request → Pending, staff booking → Approved; no past date/time; at most 6 months ahead; only inside the doctor's active schedule; no double booking; no booking of a doctor whose specialization is inactive |
 | F-03 | Appointment status workflow | Receptionist, Admin, Doctor, Patient | FR-APP-04 … 09 | Allowed transitions only (Completed and Cancelled are final); rejection records a reason; reschedule frees the old slot; patients act only on their own appointments; no completion before the scheduled date; unapproved past requests become Overdue; a doctor's proposed new time needs the patient's answer |
 | F-04 | Doctor schedule management | Admin, Doctor | FR-SCH-01 … 06 | End after start; block fits at least one slot; no overlapping active blocks per doctor and day; slot length validated; inactive blocks generate no slots; doctors manage only their own schedule |
@@ -40,14 +40,11 @@ the test database; the behaviour under test is always performed in the browser.
 
 ## A. Automated end-to-end tests (Playwright + NUnit)
 
-### F-01 – Patient Management, Test Plan TP-001 (`Tests/PatientManagement/PatientManagementTests.cs`)
+### F-01 – Patient management (`Tests/PatientManagement/PatientManagementTests.cs`)
 
-Requirements FR-01 … FR-08 (SRS section 7.1). Executed December 9, 2026, headless Microsoft Edge, same frozen
-clock (T = 2030-01-08). Command:
-`dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "TestCategory=PatientManagement"`.
-Result: **Passed 8 / Failed 0 / Skipped 0**. Every test starts with the user already signed in.
-Where the page itself blocks a value (the date picker's maximum, the 60-character input limit), the value is
-posted directly so the server-side rule is verified (Test Plan section 4.5).
+Requirements FR-01 … FR-08 (SRS section 7.1). Every test starts with the user already signed in. Where the page
+itself blocks a value (the date picker's maximum, the 60-character input limit), the value is posted directly so
+the server-side rule is still verified.
 
 | Test Case ID | Req. ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -59,22 +56,6 @@ posted directly so the server-side rule is verified (Test Plan section 4.5).
 | TC-06 | FR-06 | Negative | Book an appointment for an inactive patient | Receptionist; Clara Ocampo (seeded Inactive); Dr. Santos, Wed Jan 9, 2030, 9:00 | Open Book Appointment; check the patient list; post the booking with Clara's ID directly | Inactive patient cannot be selected; forced booking rejected; no appointment created | Clara is not in the patient drop-down (Miguel is); forced booking → "This patient record is inactive."; Clara has 0 appointments | Pass |
 | TC-07 | FR-07 | Positive / Negative | Search by partial last name and by a term that matches nothing | Receptionist; terms "Torr" and "zzzz" | Patients → type each term in the search box | "Torr" lists only Miguel Torres; "zzzz" lists nothing and shows the empty message | "Torr" → Miguel Torres only; "zzzz" → no rows, "No patients match your search." | Pass |
 | TC-08 | FR-08 | Positive | Patient updates own contact number | Miguel Torres signed in; new number 09998887777 | My Profile → change Contact Number → Save changes | New number saved; name, date of birth and gender cannot be edited | No inputs for name, date of birth, gender or e-mail (shown read-only: Miguel Torres, Mar 14, 1994, Male); toast "Your profile has been updated."; database has 09998887777, other fields unchanged | Pass |
-
-The feature sections below were written with the earlier feature numbering (F-01 = authentication … F-05 =
-consultations) and have not yet been renumbered to Test Plan TP-001.
-
-### F-01 – User authentication and role-based access (`Tests/Authentication/AuthenticationTests.cs`)
-
-| Test Case ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
-|---|---|---|---|---|---|---|---|
-| TC-AUTH-01 | Valid | Patient signs in | patient@clinic.local + correct password | Choose **Patients** tab, enter credentials, Sign in | Redirected to the patient dashboard ("Hello, Miguel") | Patient dashboard shown | Pass |
-| TC-AUTH-02 | Invalid | Wrong password | patient@clinic.local + `Wrong123!` | Patients tab, sign in | "Invalid email or password."; stays on login page | Message shown, still on login page | Pass |
-| TC-AUTH-03 | Business rule | Correct credentials, wrong role tab | patient@clinic.local on **Admin** tab | Sign in | "Invalid email, password, or selected role." | Message shown, not signed in | Pass |
-| TC-AUTH-04 | Boundary | Lockout after 5 failures | reception@clinic.local | Wrong password 5 times, then the correct password | Attempts 1–4: generic error; attempt 5: "…locked for 10 minutes."; correct password still refused | As expected | Pass |
-| TC-AUTH-05 | Invalid / Boundary | Password rules on registration | Juan Dela Cruz; passwords `Abc123!`, `Abcd1234`, `Abcd123!` | Register with each password | 7 chars → "minimum length of 8"; no symbol → "non alphanumeric" error and no account; `Abcd123!` → account created and signed in | As expected | Pass |
-| TC-AUTH-06 | Accuracy | Registration creates a linked patient record | Juan Dela Cruz, born 2000-01-15, juan.delacruz@mail.example | Register; check database; receptionist opens the patient's details | One login and exactly one linked Patient row with the same name, e-mail and birth date; receptionist sees the same details | As expected | Pass |
-| TC-AUTH-07 | Prohibited | Patient opens an admin page | Signed in as patient | Open `/Users` | Access Denied page | Access Denied shown | Pass |
-| TC-AUTH-08 | Business rule | Deactivated account | Admin deactivates ana.reyes@clinic.local | Admin: Users → Edit → untick Active → Save; Ana signs in | "This account has been deactivated. Please contact the clinic." | As expected | Pass |
 
 ### F-02 – Appointment booking (`Tests/AppointmentBooking/AppointmentBookingTests.cs`)
 
@@ -127,7 +108,7 @@ consultations) and have not yet been renumbered to Test Plan TP-001.
 | TC-CON-07 | Accuracy | Patient view of records | Released record (summary, follow-up Jan 21) + unreleased draft | Patient opens the released summary, the draft's URL and My Summaries | Summary text and "January 21, 2030" shown; diagnosis and prescription hidden; draft → 404 and not listed | As expected | Pass |
 | TC-CON-08 | Prohibited | Duplicate consultation | Appointment with an existing record | Open Create consultation for it | Redirected to the existing record's Edit page; "A consultation record already exists…"; still 1 record | As expected | Pass |
 
-**Total: 39 test cases (8 + 8 + 8 + 7 + 8) – 39 passed, 0 failed.**
+**Total: 39 test cases in Test Plan TP-001 (F-01 … F-05: 8 + 8 + 8 + 7 + 8) – 39 passed, 0 failed.**
 
 ### Observation
 
@@ -158,7 +139,7 @@ Test IDs in this table (e.g. TC-PAT-02, TC-DOC-04) refer to the earlier xUnit su
 
 | ID | Found by | Defect | Fix | Re-test |
 |---|---|---|---|---|
-| D-01 | TC-AUTH-06, TC-WF-07 … | SQLite test DB cannot `ORDER BY` TimeSpan columns (500 errors in tests only) | Store TimeSpan as ticks when the provider is SQLite (`ConfigureConventions`); MySQL keeps `TIME` | Pass |
+| D-01 | TC-AUTH-06 (since removed), TC-WF-07 … | SQLite test DB cannot `ORDER BY` TimeSpan columns (500 errors in tests only) | Store TimeSpan as ticks when the provider is SQLite (`ConfigureConventions`); MySQL keeps `TIME` | Pass |
 | D-02 | TC-PAT-02 | Test expected class-level and attribute errors at once; MVC runs `IValidatableObject` only after attribute validation passes | Split into two submissions (behaviour is correct) | Pass |
 | D-03 | MT-05 | Quick changes on the booking page could show duplicated slot buttons (overlapping AJAX responses) | Request sequence numbers in `booking.js`; only the latest response is rendered | Pass (14 slots, no duplicates) |
 | D-04 | MT-05 | `AvailableDoctors` failed on MySQL (nested collection projection not translatable by the MySQL provider); dropdown not filtered | Two flat queries + in-memory grouping; new test TC-WF-08 | Pass |
@@ -169,5 +150,6 @@ Test IDs in this table (e.g. TC-PAT-02, TC-DOC-04) refer to the earlier xUnit su
 
 * Visual layout on every screen size (checked manually at desktop width only).
 * The automated tests run against SQLite; MySQL-specific behaviour is covered by the manual system tests in section B.
-* Modules outside the selected features (doctors, specializations CRUD, contact form, dashboards and charts) are
-  not part of the automated suite. Patient management is covered by the F-01 section above (TC-01 … TC-08).
+* Modules outside the five selected features (doctors, specializations CRUD, patient deactivation, contact form,
+  dashboards and charts) are not part of the automated suite. Authentication (sign-in, registration, password
+  rules, lockout, user accounts) is outside Test Plan TP-001 and has no automated tests.

@@ -7,7 +7,8 @@ public sealed class PatientsListPage : BasePage
 
     private ILocator SearchBox => Page.Locator("#patientFilters input[name='search']");
 
-    public ILocator PatientNames => Page.Locator("#patientResults tbody a.name");
+    /// <summary>The name links of the listed patients.</summary>
+    public ILocator PatientNames => Page.Locator("#patientResults .appt-name");
     public ILocator EmptyMessage => Page.Locator("#patientResults .empty-state");
 
     public Task OpenAsync() => GotoAsync("/Patients");

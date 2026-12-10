@@ -1,4 +1,23 @@
-﻿<!-- LEFT SIDE: Hero Panel (shared by Login, Forgot Password, and other auth pages) -->
+﻿@* Hover effect for the clickable PAAYO badge (links back to the landing page) *@
+<style>
+    .auth-brand-link {
+        text-decoration: none;
+        transition: background .15s ease, transform .15s ease, border-color .15s ease;
+    }
+
+        .auth-brand-link:hover {
+            background: rgba(255, 255, 255, 0.2) !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+            transform: translateY(-1px);
+        }
+
+        .auth-brand-link:focus-visible {
+            outline: 3px solid #5eead4;
+            outline-offset: 3px;
+        }
+</style>
+
+<!-- LEFT SIDE: Hero Panel (shared by Login, Forgot Password, and other auth pages) -->
 <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-around p-5 position-relative overflow-hidden"
      style="background-image: linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 45%), linear-gradient(160deg, rgba(4, 44, 43, 0.88) 0%, rgba(8, 92, 86, 0.78) 100%), url('/images/filipino-login-pic.jpg'); background-size: cover; background-position: center;">
     <div class="glow-circle glow-1"></div>
@@ -7,15 +26,17 @@
     <div class="glow-circle glow-4"></div>
     <div class="glow-circle glow-5"></div>
 
-    <!-- Top Logo -->
-    <div class="d-inline-flex align-items-center gap-3 rounded-4 position-relative align-self-start"
-         style="z-index: 2; padding: 0.5rem 1.3rem 0.54rem 1rem; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); backdrop-filter: blur(8px);">
+    <!-- Top Logo (click to return to the landing page) -->
+    <a asp-controller="Home" asp-action="Index"
+       class="auth-brand-link d-inline-flex align-items-center gap-3 rounded-4 position-relative align-self-start"
+       aria-label="PAAYO Medical, back to the home page"
+       style="z-index: 2; padding: 0.5rem 1.3rem 0.54rem 1rem; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); backdrop-filter: blur(8px);">
         <img src="~/images/paayo-icon.png" alt="" width="40" height="40" class="rounded-circle" />
         <div>
             <div class="fw-bold text-white small">PAAYO Medical</div>
             <div class="text-white opacity-75" style="font-size: 0.6rem; letter-spacing: 0.5px;">CLINIC MANAGEMENT SYSTEM</div>
         </div>
-    </div>
+    </a>
 
     <!-- Middle Content -->
     <div class="position-relative" style="z-index: 2; max-width: 500px;">
@@ -43,7 +64,7 @@
                     <div class="fw-bold fs-6">Patients</div>
                     <small class="opacity-75">Upcoming visits, lab results, and secure care-team messages.</small>
                 </div>
-            </div> 
+            </div>
         </div>
     </div>
 

@@ -14,7 +14,7 @@
     var role = isAdmin ? "Administrator" : isReception ? "Receptionist" : isDoctor ? "Doctor" : isPatient ? "Patient" : "";
     var initials = user is null ? "?" : $"{user.FirstName.FirstOrDefault()}{user.LastName.FirstOrDefault()}";
     var clinicName = Config["Clinic:Name"] ?? "Paayo Clinic";
-    // The appointment list page doubles as "Appointment Requests" when filtered to Pending.
+    
     var isApptList = string.Equals(controller, "Appointments", StringComparison.OrdinalIgnoreCase)
                      && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
     var isRequests = isApptList && string.Equals(Context.Request.Query["status"], "Pending", StringComparison.OrdinalIgnoreCase);
@@ -31,14 +31,24 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
     @* Paayo branding + sidebar. Must load AFTER site.css so it can override it. *@
     <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
+    @* NEW: PAAYO patient theme. Shell rules only apply to <body class="theme-paayo"> (patients). *@
+    <link rel="stylesheet" href="~/css/patient-theme.css" asp-append-version="true" />
     @* Restore the collapsed sidebar before first paint so the page doesn't jump. *@
     <script>try { if (localStorage.getItem('paayo.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) { }</script>
+    
+    @* <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
+    Paayo branding + sidebar. Must load AFTER site.css so it can override it. 
+    <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
+    @* Restore the collapsed sidebar before first paint so the page doesn't jump. 
+    <script>try { if (localStorage.getItem('paayo.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) { }</script>
+    *@
+    
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="app-body">
+@* NEW: theme-paayo class is added for patients only *@
+<body class="app-body @(isPatient ? "theme-paayo" : "")">
     @* Token used by every AJAX POST (sent in the RequestVerificationToken header). *@
     <form id="__ajaxAntiForgery" class="d-none">@Html.AntiForgeryToken()</form>
 
@@ -55,7 +65,9 @@
 
         @* Each role sees only the few pages it actually uses, named after the task. *@
         <nav class="sidebar-nav">
-            <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>
+            @* Patients see "Care home" *@
+            <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">@(isPatient ? "Care home" : "Home")</span></a>
+            @*<a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>*@
 
             @if (isPatient)
             {
@@ -171,8 +183,16 @@
             @RenderBody()
         </main>
 
+        @* Patients get the short PAAYO footer *@
         <footer class="app-footer">
-            &copy; @Clock.Now().Year @clinicName · Clinic Appointment &amp; Patient Management System
+            @if (isPatient)
+            {
+                <text>&copy; @Clock.Now().Year <a asp-controller="About" asp-action="Index">Paayo</a>, All Rights Reserved</text>
+            }
+            else
+            {
+                <text>&copy; @Clock.Now().Year @clinicName · Clinic Appointment &amp; Patient Management System</text>
+            }
         </footer>
     </div>
 

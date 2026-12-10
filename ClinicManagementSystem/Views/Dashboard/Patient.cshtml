@@ -2,99 +2,242 @@
 @{
     ViewData["Title"] = "Home";
     var next = Model.NextAppointment;
+    var awaitingMe = next is not null && next.Status == AppointmentStatus.Pending && next.AwaitingPatientConfirmation;
+    var nextChip = next is null
+        ? "No upcoming appointments"
+        : $"Next: {next.AppointmentDate.ToString("ddd, MMM d")} · {DateTime.Today.Add(next.AppointmentTime).ToString("h:mm tt")}";
 }
-<div class="card welcome-banner mb-4">
-    <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index:1">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Hello, @Model.Patient.FirstName</h1>
-            <div class="opacity-75">Need to see a doctor? Book a time in under a minute.</div>
+
+@* Same page structure and classes as the receptionist home (.home-page, hero, band, lists) *@
+<div class="home-page">
+
+    @* ---------- HERO ---------- *@
+    <section class="home-hero" id="homeHero" aria-label="Welcome">
+        <div class="hero-slides" aria-hidden="true">
+            <img class="hero-slide" src="~/images/hero-1.jpg" alt="" />
+            <img class="hero-slide" src="~/images/hero-2.jpg" alt="" />
+            <img class="hero-slide" src="~/images/hero-3.jpg" alt="" />
         </div>
-        <a asp-controller="Appointments" asp-action="Create" class="btn btn-light btn-lg fw-semibold"><i class="bi bi-calendar-plus me-2"></i>Book an Appointment</a>
-    </div>
-</div>
+        <div class="hero-shade"></div>
 
-@* How booking works – the three steps in plain words *@
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card how-step h-100"><div class="card-body">
-            <span class="how-num">1</span>
-            <div class="fw-semibold">You choose a doctor and time</div>
-            <div class="small text-muted">Click <em>Book an Appointment</em>, pick a doctor, a day and a free time slot.</div>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card how-step h-100"><div class="card-body">
-            <span class="how-num">2</span>
-            <div class="fw-semibold">The clinic confirms it</div>
-            <div class="small text-muted">Your request shows as <span class="badge rounded-pill badge-soft-warning">Pending</span> until the front desk changes it to <span class="badge rounded-pill badge-soft-primary">Approved</span>.</div>
-        </div></div>
-    </div>
-    <div class="col-md-4">
-        <div class="card how-step h-100"><div class="card-body">
-            <span class="how-num">3</span>
-            <div class="fw-semibold">You visit the doctor</div>
-            <div class="small text-muted">Afterwards it shows as <span class="badge rounded-pill badge-soft-success">Completed</span>, and your doctor may share a visit summary.</div>
-        </div></div>
-    </div>
-</div>
+        @* Quick actions (the notch) *@
+        <div class="hero-notch">
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-light btn-sm"><i class="bi bi-calendar3 me-1"></i>My appointments</a>
+            <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Book an Appointment</a>
+        </div>
 
-<div class="row g-3">
-    <div class="col-lg-5">
-        <div class="card h-100">
-            <div class="card-header"><h2 class="card-title">Next Appointment</h2></div>
-            <div class="card-body">
-                @if (next is null)
-                {
-                    <div class="empty-state">
-                        <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
-                        <div class="mb-3">You have no upcoming appointments.</div>
-                        <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-sm">Book an Appointment</a>
-                    </div>
-                }
-                else
-                {
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                        <span class="avatar avatar-md">
-                            @if (next.Doctor!.ProfileImagePath is not null) { <img src="@next.Doctor.ProfileImagePath" alt="" /> }
-                            else { @($"{next.Doctor.FirstName[0]}{next.Doctor.LastName[0]}") }
-                        </span>
-                        <div>
-                            <div class="fw-semibold">@next.Doctor.FullName</div>
-                            <div class="small text-teal">@next.Doctor.Specialization?.Name</div>
-                        </div>
-                    </div>
-                    <div class="summary-row"><span class="k">When</span><span class="v">@next.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(next.AppointmentTime).ToString("h:mm tt")</span></div>
-                    <div class="summary-row"><span class="k">Status</span><span class="v"><partial name="_StatusBadge" model="next.Status" /></span></div>
-                    <div class="small mt-2 @(next.Status == AppointmentStatus.Pending ? "text-warning-emphasis" : "text-success")">
-                        @if (next.Status == AppointmentStatus.Pending && next.AwaitingPatientConfirmation) { <text><i class="bi bi-calendar-event me-1"></i><strong>Your doctor proposed this new time.</strong> Please accept or decline it.</text> }
-                        else if (next.Status == AppointmentStatus.Pending) { <text><i class="bi bi-hourglass-split me-1"></i>Waiting for the clinic to confirm. Nothing to do yet.</text> }
-                        else { <text><i class="bi bi-check-circle me-1"></i>Confirmed. Please arrive 10 minutes early.</text> }
-                    </div>
-                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@next.AppointmentId" class="btn @(next.AwaitingPatientConfirmation && next.Status == AppointmentStatus.Pending ? "btn-primary" : "btn-soft-primary") w-100 mt-3">@(next.AwaitingPatientConfirmation && next.Status == AppointmentStatus.Pending ? "Review new time" : "View or cancel")</a>
-                }
+        <div class="hero-content">
+            <h1 class="hero-title">Hello, @Model.Patient.FirstName</h1>
+            <p class="hero-sub">Need to see a doctor? Book a time in under a minute.</p>
+            <div class="hero-chips">
+                <span class="hero-chip"><i class="bi bi-calendar3"></i>@Clock.Now().ToString("dddd, MMMM d, yyyy")</span>
+                <span class="hero-chip"><i class="bi bi-calendar-check"></i>@nextChip</span>
+            </div>
+        </div>
+
+        <div class="hero-dots">
+            <button type="button" class="hero-dot" aria-label="Show photo 1"></button>
+            <button type="button" class="hero-dot" aria-label="Show photo 2"></button>
+            <button type="button" class="hero-dot" aria-label="Show photo 3"></button>
+        </div>
+    </section>
+
+    @* ---------- HOW BOOKING WORKS (stat-card style) ---------- *@
+    <div class="row g-3 mb-4 home-stats">
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-plus"></i></div>
+                <div>
+                    <div class="fw-semibold">1 · You choose a doctor and time</div>
+                    <div class="small text-muted">Click <em>Book an Appointment</em>, pick a doctor, a day and a free time slot.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                <div>
+                    <div class="fw-semibold">2 · The clinic confirms it</div>
+                    <div class="small text-muted">Your request shows as <span class="badge rounded-pill badge-soft-warning">Pending</span> until the front desk changes it to <span class="badge rounded-pill badge-soft-primary">Approved</span>.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+                <div>
+                    <div class="fw-semibold">3 · You visit the doctor</div>
+                    <div class="small text-muted">Afterwards it shows as <span class="badge rounded-pill badge-soft-success">Completed</span>, and your doctor may share a visit summary.</div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-lg-7">
-        <div class="card table-card h-100">
-            <div class="card-header"><h2 class="card-title">My recent appointments</h2><a asp-controller="Appointments" asp-action="Index" class="small">See all</a></div>
-            <div class="list-group list-group-flush">
-                @foreach (var a in Model.RecentAppointments)
-                {
-                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                        <span><strong>@a.AppointmentDate.ToString("MMM d, yyyy")</strong> · @a.Doctor!.FullName<span class="d-block small text-muted">@a.ReasonForVisit</span></span>
-                        <partial name="_StatusBadge" model="a.Status" />
-                    </a>
-                }
-                @if (!Model.RecentAppointments.Any()) { <div class="text-muted text-center py-4 small">No appointments yet.</div> }
+
+    @* ---------- NEXT APPOINTMENT (teal band, like "Requests waiting for approval") ---------- *@
+    <div class="approvals-band">
+        <div class="card table-card attention-card">
+            <div class="card-header">
+                <h2 class="card-title d-flex align-items-center">
+                    <span class="approvals-icon"><i class="bi bi-calendar-check"></i></span>
+                    Next Appointment
+                </h2>
+                <a asp-controller="Appointments" asp-action="Index" class="small">See all appointments</a>
             </div>
-            @if (Model.ReleasedSummaries > 0)
+
+            @if (next is null)
             {
-                <div class="card-body border-top small">
-                    <i class="bi bi-journal-text text-teal me-1"></i>You have @Model.ReleasedSummaries visit summary(ies) from your doctors.
-                    <a asp-controller="Consultations" asp-action="MySummaries">Read them</a>
+                <div class="empty-state py-4">
+                    <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+                    <div class="mb-3">You have no upcoming appointments.</div>
+                    <a asp-controller="Appointments" asp-action="Create" class="btn btn-primary btn-sm">Book an Appointment</a>
+                </div>
+            }
+            else
+            {
+                <div class="card-body">
+                    <div class="row g-4 align-items-center">
+
+                        <div class="col-lg-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="avatar avatar-md">
+                                    @if (next.Doctor!.ProfileImagePath is not null)
+                                    {
+                                        <img src="@next.Doctor.ProfileImagePath" alt="" />
+                                    }
+                                    else
+                                    {
+
+                                        @($"{next.Doctor.FirstName[0]}{next.Doctor.LastName[0]}")
+                                    }
+                                </span>
+                                <div>
+                                    <div class="fw-semibold">@next.Doctor.FullName</div>
+                                    <div class="small text-teal">@next.Doctor.Specialization?.Name</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="summary-row"><span class="k">When</span><span class="v">@next.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(next.AppointmentTime).ToString("h:mm tt")</span></div>
+                            <div class="summary-row"><span class="k">Status</span><span class="v"><partial name="_StatusBadge" model="next.Status" /></span></div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="small mb-3 @(next.Status == AppointmentStatus.Pending ? "text-warning-emphasis" : "text-success")">
+                                @if (awaitingMe)
+                                {
+                                    <text><i class="bi bi-calendar-event me-1"></i><strong>Your doctor proposed this new time.</strong> Please accept or decline it.</text>
+                                }
+                                else if (next.Status == AppointmentStatus.Pending)
+                                {
+
+                                    <text><i class="bi bi-hourglass-split me-1"></i>Waiting for the clinic to confirm. Nothing to do yet.</text>
+                                }
+                                else
+                                {
+
+                                    <text><i class="bi bi-check-circle me-1"></i>Confirmed. Please arrive 10 minutes early.</text>
+                                }
+                            </div>
+                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@next.AppointmentId" class="btn @(awaitingMe ? "btn-primary" : "btn-soft-primary") w-100">@(awaitingMe ? "Review new time" : "View or cancel")</a>
+                        </div>
+
+                    </div>
                 </div>
             }
         </div>
     </div>
+
+    @* ---------- LISTS ---------- *@
+    <div class="row g-3 home-lists">
+        <div class="col-xl-8">
+            <div class="card table-card h-100">
+                <div class="card-header"><h2 class="card-title">My recent appointments</h2><a asp-controller="Appointments" asp-action="Index" class="small">See all</a></div>
+                <div class="list-group list-group-flush">
+                    @foreach (var a in Model.RecentAppointments)
+                    {
+                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><strong>@a.AppointmentDate.ToString("MMM d, yyyy")</strong> · @a.Doctor!.FullName<span class="d-block small text-muted">@a.ReasonForVisit</span></span>
+                            <partial name="_StatusBadge" model="a.Status" />
+                        </a>
+                    }
+                    @if (!Model.RecentAppointments.Any())
+                    {
+                        <div class="text-muted text-center py-4 small">No appointments yet.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card h-100 home-activity">
+                <div class="card-header"><h2 class="card-title">Visit summaries</h2></div>
+                <div class="card-body">
+                    @if (Model.ReleasedSummaries > 0)
+                    {
+                        <div class="activity-item">
+                            <div class="activity-icon icon-green"><i class="bi bi-journal-text"></i></div>
+                            <div class="small">
+                                <div class="fw-semibold">You have @Model.ReleasedSummaries visit summary(ies) from your doctors.</div>
+                                <a asp-controller="Consultations" asp-action="MySummaries">Read them</a>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-muted text-center py-3 small">No visit summaries yet.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
+
+@section Scripts {
+    <script>
+        // Hero slideshow: random start, 6s rotation, loops forever, pauses on hover
+        (function () {
+            var hero = document.getElementById('homeHero');
+            if (!hero) return;
+            var slides = hero.querySelectorAll('.hero-slide');
+            var dots = hero.querySelectorAll('.hero-dot');
+            if (!slides.length) return;
+
+            var INTERVAL = 6000;
+            var RESPECT_REDUCED_MOTION = true; // set to false to always auto-rotate
+            var current = Math.floor(Math.random() * slides.length);
+            var timer = null;
+            var hovering = false;
+            var reduce = RESPECT_REDUCED_MOTION && window.matchMedia &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            function show(n) {
+                if (n >= slides.length) n = 0;
+                if (n < 0) n = slides.length - 1;
+                current = n;
+                slides.forEach(function (s, k) { s.classList.toggle('is-active', k === current); });
+                dots.forEach(function (d, k) { d.classList.toggle('is-active', k === current); });
+            }
+
+            function stop() { clearInterval(timer); timer = null; }
+            function start() {
+                stop();
+                if (reduce || hovering) return;
+                timer = setInterval(function () { show(current + 1); }, INTERVAL);
+            }
+
+            dots.forEach(function (d, k) {
+                d.addEventListener('click', function () { show(k); start(); });
+            });
+            hero.addEventListener('mouseenter', function () { hovering = true; stop(); });
+            hero.addEventListener('mouseleave', function () { hovering = false; start(); });
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) stop(); else start();
+            });
+
+            show(current);
+            start();
+        })();
+    </script>
+}
