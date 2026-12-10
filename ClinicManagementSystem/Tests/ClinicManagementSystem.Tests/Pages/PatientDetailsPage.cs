@@ -1,4 +1,4 @@
-﻿namespace ClinicManagementSystem.Tests.Pages;
+namespace ClinicManagementSystem.Tests.Pages;
 
 /// <summary>/Patients/Details/{id} – the patient profile shown to staff after registration.</summary>
 public sealed class PatientDetailsPage : BasePage
@@ -8,7 +8,7 @@ public sealed class PatientDetailsPage : BasePage
     public Task OpenAsync(int patientId) => GotoAsync($"/Patients/Details/{patientId}");
 
     public ILocator FullName => Page.Locator("h2.h4");
-    public ILocator Summary => Page.Locator("h2.h4 + div.text-muted");
+    public ILocator Summary => Page.Locator("h2.h4 + div.text-muted");          // "Patient #12 · 29 years old · Female"
     public ILocator StatusBadge => Page.Locator("h2.h4 ~ span.badge").First;
 
     /// <summary>The value next to a label in the info list, e.g. "Date of Birth".</summary>

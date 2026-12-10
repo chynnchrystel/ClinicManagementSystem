@@ -57,6 +57,21 @@ public sealed class DbHelper
     public Task<List<DoctorSchedule>> SchedulesAsync(int doctorId, DayOfWeek day) =>
         _app.WithDbAsync(db => db.DoctorSchedules.AsNoTracking().Where(s => s.DoctorId == doctorId && s.AvailableDay == day).ToListAsync());
 
+    public Task<Patient?> PatientByEmailAsync(string email) =>
+        _app.WithDbAsync(db => db.Patients.AsNoTracking().FirstOrDefaultAsync(p => p.Email == email));
+
+    public Task<Patient?> PatientByNameAsync(string firstName, string lastName) =>
+        _app.WithDbAsync(db => db.Patients.AsNoTracking()
+            .Where(p => p.FirstName == firstName && p.LastName == lastName)
+            .OrderByDescending(p => p.PatientId).FirstOrDefaultAsync());
+
+    public Task<int> PatientIdByNameAsync(string firstName, string lastName) =>
+        _app.WithDbAsync(db => db.Patients.Where(p => p.FirstName == firstName && p.LastName == lastName)
+            .Select(p => p.PatientId).SingleAsync());
+
+    public Task<int> PatientCountAsync() =>
+        _app.WithDbAsync(db => db.Patients.CountAsync());
+
     public Task<int> SpecializationIdOfDoctorAsync(string email) =>
         _app.WithDbAsync(db => db.Doctors.Where(d => d.Email == email).Select(d => d.SpecializationId).SingleAsync());
 

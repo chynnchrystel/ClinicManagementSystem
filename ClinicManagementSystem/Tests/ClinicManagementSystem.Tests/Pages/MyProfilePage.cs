@@ -1,4 +1,4 @@
-﻿namespace ClinicManagementSystem.Tests.Pages;
+namespace ClinicManagementSystem.Tests.Pages;
 
 /// <summary>/Patients/MyProfile – a patient edits their own contact details.</summary>
 public sealed class MyProfilePage : BasePage

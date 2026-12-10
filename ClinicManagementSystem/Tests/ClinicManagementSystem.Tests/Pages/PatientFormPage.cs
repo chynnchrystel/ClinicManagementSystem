@@ -1,4 +1,4 @@
-﻿using ClinicManagementSystem.Tests.TestData;
+using ClinicManagementSystem.Tests.TestData;
 using ClinicManagementSystem.Tests.Utils;
 
 namespace ClinicManagementSystem.Tests.Pages;
