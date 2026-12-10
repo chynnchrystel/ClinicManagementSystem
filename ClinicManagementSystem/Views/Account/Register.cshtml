@@ -4,110 +4,26 @@
     Layout = "_LoginLayout";
 }
 
-@* Styles scoped to .reg-card so the Login page is not affected. You can move this block into site.css if you prefer. *@
-<style>
-    .reg-card .auth-title {
-        font-size: 1.4rem;
-    }
+<link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
 
-    .reg-card .form-label {
-        font-size: .82rem;
-        margin-bottom: .3rem;
-    }
-
-    /* --- Input groups: full, even borders (site.css login fix removes the right border) --- */
-    .reg-card .input-group {
-        border-radius: 10px;
-    }
-
-    .reg-card .input-group-text {
-        background: #F8FAFC;
-        border: 1px solid var(--cw-border) !important;
-        border-right: 0 !important;
-        border-radius: 10px 0 0 10px !important;
-    }
-
-    .reg-card .input-group > .form-control,
-    .reg-card .input-group > .form-select {
-        padding: .5rem .8rem;
-        font-size: .9rem;
-        background-color: #fff;
-        border: 1px solid var(--cw-border) !important;
-        border-left: 0 !important;
-        border-radius: 0 10px 10px 0 !important;
-        box-shadow: none !important;
-    }
-
-        .reg-card .input-group > .form-control:not(:last-child) { /* password: toggle button follows */
-            border-right: 0 !important;
-            border-radius: 0 !important;
-        }
-
-    .reg-card .reg-toggle {
-        background: #F8FAFC;
-        border: 1px solid var(--cw-border);
-        border-left: 0;
-        border-radius: 0 10px 10px 0;
-        padding: .5rem .8rem;
-    }
-
-        .reg-card .reg-toggle:hover {
-            background: #EEF2F6;
-        }
-
-    .reg-card .input-group:focus-within {
-        box-shadow: 0 0 0 .22rem rgba(13, 148, 136, .15) !important;
-    }
-
-    /* --- Validation: whole field turns red, message sits tight under it --- */
-    .reg-card .input-group:has(.input-validation-error) > .input-group-text,
-    .reg-card .input-group:has(.input-validation-error) > .form-control,
-    .reg-card .input-group:has(.input-validation-error) > .form-select,
-    .reg-card .input-group:has(.input-validation-error) > .reg-toggle {
-        border-color: var(--cw-danger) !important;
-    }
-
-    .reg-card .input-group:has(.input-validation-error):focus-within {
-        box-shadow: 0 0 0 .22rem rgba(220, 38, 38, .12) !important;
-    }
-
-    .reg-card .field-validation-error {
-        display: block;
-        margin-top: .3rem;
-        font-size: .78rem;
-        line-height: 1.35;
-        color: var(--cw-danger);
-    }
-
-    .reg-card .reg-hint {
-        display: flex;
-        gap: .5rem;
-        align-items: center;
-        padding: .5rem .75rem;
-        border-radius: 10px;
-        background: #F8FAFC;
-        border: 1px solid var(--cw-border);
-        font-size: .78rem;
-        color: var(--cw-muted);
-    }
-</style>
-
-<div class="container-fluid p-0 bg-white">
+<div class="container-fluid p-0 lg-page">
     <div class="row g-0 min-vh-100">
 
         <!-- LEFT SIDE: Hero Panel (same as Login) -->
         <partial name="_AuthHero" />
 
         <!-- RIGHT SIDE: Register Form -->
-        <div class="col-lg-6 d-flex flex-column align-items-center justify-content-center p-4 py-4">
+        <div class="col-lg-6 d-flex flex-column align-items-center justify-content-center p-4 py-4 lg-panel">
 
             <!-- Form Card -->
-            <div class="card border shadow-sm w-100 auth-card-login reg-card" style="max-width: 500px; border-radius: 16px;">
+            <div class="card w-100 auth-card-login login-card reg-card">
                 <div class="card-body p-4">
 
                     <!-- Logo -->
                     <div class="mb-3">
-                        <img src="~/images/paayo-logo.png" alt="PAAYO" height="34" />
+                        <a asp-controller="Home" asp-action="Index" aria-label="Back to home">
+                            <img src="~/images/paayo-logo.png" alt="PAAYO" height="34" />
+                        </a>
                     </div>
 
                     <h2 class="auth-title">Create your patient account</h2>
@@ -181,7 +97,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                     <input asp-for="Password" class="form-control" autocomplete="new-password" />
-                                    <button type="button" class="btn btn-light reg-toggle" data-target="#Password" aria-label="Show password" aria-pressed="false">
+                                    <button type="button" class="btn pw-toggle" data-target="#Password" aria-label="Show password" aria-pressed="false">
                                         <i class="bi bi-eye-slash text-muted"></i>
                                     </button>
                                 </div>
@@ -192,7 +108,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                     <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
-                                    <button type="button" class="btn btn-light reg-toggle" data-target="#ConfirmPassword" aria-label="Show password" aria-pressed="false">
+                                    <button type="button" class="btn pw-toggle" data-target="#ConfirmPassword" aria-label="Show password" aria-pressed="false">
                                         <i class="bi bi-eye-slash text-muted"></i>
                                     </button>
                                 </div>
@@ -201,23 +117,23 @@
 
                             <div class="col-12">
                                 <div class="reg-hint">
-                                    <i class="bi bi-shield-check" style="color: var(--cw-teal);"></i>
+                                    <i class="bi bi-shield-check"></i>
                                     <span>Password must contain at least 8 characters.</span>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Create Account Button -->
-                        <button type="submit" class="btn btn-teal w-100 py-2 fw-bold mt-3" style="border-radius: 8px;">
+                        <button type="submit" class="btn btn-teal w-100 py-2 fw-bold mt-3 lg-submit">
                             Create account
                         </button>
                     </form>
 
                     <!-- Card Footer -->
-                    <div class="d-flex justify-content-center align-items-center mt-3 pt-3 border-top">
+                    <div class="d-flex justify-content-center align-items-center mt-3 pt-3 lg-card-foot">
                         <small class="text-muted">
                             Already registered?
-                            <a asp-action="Login" class="text-decoration-none fw-semibold ms-1" style="color: var(--cw-teal);">Sign in</a>
+                            <a asp-action="Login" class="text-decoration-none fw-semibold ms-1 lg-link">Sign in</a>
                         </small>
                     </div>
 
@@ -226,6 +142,7 @@
 
             <!-- Outer Footer Links (About / Contact) -->
             <div class="mt-3 text-muted small">
+                <a asp-controller="Home" asp-action="Index" class="text-muted text-decoration-none mx-2">Home</a>
                 <a asp-controller="About" asp-action="Index" class="text-muted text-decoration-none mx-2">About</a>
                 <a asp-controller="Contact" asp-action="Index" class="text-muted text-decoration-none mx-2">Contact</a>
             </div>
@@ -238,7 +155,7 @@
 
     <script>
         // Hidden password = slashed eye. Visible password = plain eye.
-        document.querySelectorAll('.reg-toggle').forEach(function (btn) {
+        document.querySelectorAll('.pw-toggle').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var input = document.querySelector(btn.dataset.target);
                 if (!input) return;
