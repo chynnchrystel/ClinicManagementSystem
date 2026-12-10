@@ -13,7 +13,7 @@ public sealed class AppointmentsListPage : BasePage
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
-    public ILocator Row(int appointmentId) => Page.Locator($"tr[data-appointment-row='{appointmentId}']");
+    public ILocator Row(int appointmentId) => Page.Locator($"[data-appointment-row='{appointmentId}']");
     public ILocator RowBadge(int appointmentId) => Row(appointmentId).Locator("[data-status-badge]");
     public ILocator RowAction(int appointmentId, string action) => Row(appointmentId).Locator($"[data-status-action='{action}']");
 
