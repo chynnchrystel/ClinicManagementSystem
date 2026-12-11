@@ -88,7 +88,7 @@
                 <h2 class="card-title d-flex align-items-center">
                     <span class="approvals-icon"><i class="bi bi-inbox"></i></span>
                     Requests waiting for your approval
-                    <span class="badge rounded-pill badge-soft-warning ms-2">@Model.Pending</span>
+                    <span class="badge rounded-pill badge-soft-warning ms-2">@Model.DeskRequestCount</span>
                 </h2>
                 <a asp-controller="Appointments" asp-action="Index" asp-route-status="Pending" class="small">See all requests</a>
             </div>

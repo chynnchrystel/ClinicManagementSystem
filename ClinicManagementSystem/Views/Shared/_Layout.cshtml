@@ -67,8 +67,6 @@
         <nav class="sidebar-nav">
             @* Sidebar home link (same label for every role) *@
             <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>
-            @*<a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>*@
-
             @if (isPatient)
             {
                 <a class="nav-link nav-cta @Active("Appointments", "Create")" asp-controller="Appointments" asp-action="Create"><i class="bi bi-calendar-plus"></i><span class="nav-label">Book an Appointment</span></a>
