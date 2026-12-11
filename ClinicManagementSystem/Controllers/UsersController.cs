@@ -196,6 +196,17 @@ public class UsersController : AppController
         // Prevent administrators from locking themselves out.
         if (model.IsSelf && (!model.IsActive || model.Role != Roles.Administrator))
             ModelState.AddModelError(string.Empty, "You cannot deactivate your own account or remove your own administrator role.");
+        // A login that was switched off because its patient record is Inactive or its doctor is archived is
+        // switched back on from the Patients / Doctors page only, so the two never disagree.
+        if (!user.IsActive && model.IsActive)
+        {
+            if (await _db.Patients.AnyAsync(p => p.UserId == user.Id && p.AccountStatus != RecordStatus.Active))
+                ModelState.AddModelError(string.Empty,
+                    "This patient record is inactive. Reactivate the patient under Patients first; that also reactivates this login.");
+            if (await _db.Doctors.AnyAsync(d => d.UserId == user.Id && d.IsArchived))
+                ModelState.AddModelError(string.Empty,
+                    "This doctor is archived. Restore the doctor under Doctors first; that also reactivates this login.");
+        }
         // Check the new password BEFORE saving anything, so a rejected password never leaves a half-saved edit.
         if (!string.IsNullOrWhiteSpace(model.NewPassword))
         {
@@ -217,7 +228,7 @@ public class UsersController : AppController
         if (wasActive && !model.IsActive)
         {
             // Block sign-in immediately and invalidate existing cookies.
-            await _users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+            await _users.SetLockoutEndDateAsync(user, ApplicationUser.LockedIndefinitely);
             await _users.UpdateSecurityStampAsync(user);
         }
         else if (!wasActive && model.IsActive)

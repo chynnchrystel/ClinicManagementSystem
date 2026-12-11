@@ -77,6 +77,25 @@
     </div>
 </div>
 
+@if (Model.PatientInactive && !Model.IsPatient && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
+{
+    <div class="alert alert-warning d-flex gap-2 align-items-start mb-3" role="alert" data-patient-inactive>
+        <i class="bi bi-person-slash mt-1"></i>
+        <div>
+            <strong>@a.Patient.FullName's patient record is inactive.</strong>
+            This visit cannot be rescheduled or approved.
+            @if (Model.IsStaff)
+            {
+                <span>Reactivate the patient under <a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId">Patients</a> first, or cancel this visit.</span>
+            }
+            else
+            {
+                <span>Please ask the front desk to reactivate the patient, or close the visit.</span>
+            }
+        </div>
+    </div>
+}
+
 @* ================= What happens next ================= *@
 <div class="card next-step next-step-@tone mb-3">
     <div class="card-body p-4">

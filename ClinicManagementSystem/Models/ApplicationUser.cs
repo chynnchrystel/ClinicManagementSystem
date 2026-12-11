@@ -21,4 +21,11 @@ public class ApplicationUser : IdentityUser
     public bool IsActive { get; set; } = true;
 
     public string FullName => $"{FirstName} {LastName}";
+
+    /// <summary>
+    /// Lockout end used to block a deactivated account "for good". Not DateTimeOffset.MaxValue: MySQL's
+    /// datetime column has no fractions of a second, so MaxValue (…23:59:59.9999999) rounds up to year
+    /// 10000 and the save fails with "datetime field overflow".
+    /// </summary>
+    public static readonly DateTimeOffset LockedIndefinitely = new(2999, 12, 31, 0, 0, 0, TimeSpan.Zero);
 }

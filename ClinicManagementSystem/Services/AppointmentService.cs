@@ -120,7 +120,7 @@ public class AppointmentService : IAppointmentService
         var patient = await _db.Patients.AsNoTracking().FirstOrDefaultAsync(p => p.PatientId == patientId);
         if (patient is null) return ServiceResult.Fail("Patient not found.");
         if (patient.AccountStatus != RecordStatus.Active)
-            return ServiceResult.Fail("This patient record is inactive.");
+            return ServiceResult.Fail($"This patient record is inactive. Reactivate {patient.FullName} under Patients first.");
 
         var doctor = await _db.Doctors.AsNoTracking().Include(d => d.Specialization).FirstOrDefaultAsync(d => d.DoctorId == doctorId);
         if (doctor is null || doctor.IsArchived) return ServiceResult.Fail("Doctor not found.");

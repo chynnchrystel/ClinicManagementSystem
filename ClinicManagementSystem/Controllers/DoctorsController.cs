@@ -370,7 +370,7 @@ public class DoctorsController : AppController
     {
         if (userId is null || await _users.FindByIdAsync(userId) is not { } user) return;
         user.IsActive = active;
-        await _users.SetLockoutEndDateAsync(user, active ? null : DateTimeOffset.MaxValue);
+        await _users.SetLockoutEndDateAsync(user, active ? null : ApplicationUser.LockedIndefinitely);
         if (!active) await _users.UpdateSecurityStampAsync(user); // invalidates cookies already issued
         await _users.UpdateAsync(user);
     }

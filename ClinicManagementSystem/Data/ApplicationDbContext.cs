@@ -46,7 +46,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.ToTable("Doctors");
             e.HasKey(d => d.DoctorId);
             e.HasIndex(d => d.LicenseNumber).IsUnique();
-            e.HasIndex(d => d.Email);
+            e.HasIndex(d => d.Email).IsUnique(); // one doctor profile per e-mail (login accounts are linked by e-mail)
             e.HasIndex(d => d.UserId).IsUnique();
             e.Ignore(d => d.FullName);
 

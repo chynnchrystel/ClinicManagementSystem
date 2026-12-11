@@ -259,6 +259,7 @@ public class AppointmentsController : AppController
         if (appointment is null) return Forbid(); // exists, but not yours
 
         var isDoctor = User.IsInRole(Roles.Doctor);
+        var patientInactive = appointment.Patient!.AccountStatus != RecordStatus.Active;
         var vm = new AppointmentDetailsViewModel
         {
             Appointment = appointment,
@@ -266,18 +267,20 @@ public class AppointmentsController : AppController
                 .OrderBy(h => h.ChangedAt).ThenBy(h => h.AppointmentHistoryId).ToListAsync(),
             CanApprove = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Approved)
                          && appointment.Status != AppointmentStatus.Approved && appointment.ScheduledAt > Now
-                         && !appointment.AwaitingPatientConfirmation,
+                         && !appointment.AwaitingPatientConfirmation && !patientInactive,
             CanReject = IsStaff && appointment.Status == AppointmentStatus.Pending && !AppointmentStatusRules.IsOverdue(appointment, Now)
                         && !appointment.AwaitingPatientConfirmation,
             CanAnswerNewTime = User.IsInRole(Roles.Patient) && !IsStaff && appointment.AwaitingPatientConfirmation
                                && appointment.Status == AppointmentStatus.Pending && appointment.ScheduledAt > Now,
             IsOverdue = AppointmentStatusRules.IsOverdue(appointment, Now),
             IsConsultationOverdue = AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
-            CanReschedule = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled),
-            CanCancel = (IsStaff && AppointmentStatusRules.SlotBlockingStatuses.Contains(appointment.Status) && appointment.Status != AppointmentStatus.Pending)
+            CanReschedule = IsStaff && AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled) && !patientInactive,
+            // Staff may also cancel a Pending request of an inactive patient: it can no longer be approved or moved.
+            CanCancel = (IsStaff && AppointmentStatusRules.SlotBlockingStatuses.Contains(appointment.Status)
+                         && (appointment.Status != AppointmentStatus.Pending || patientInactive))
                         || (User.IsInRole(Roles.Patient) && AppointmentStatusRules.PatientCanCancel(appointment, Now) && !appointment.AwaitingPatientConfirmation)
                         || (IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now)),
-            CanRequestReschedule = IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
+            CanRequestReschedule = IsDoctorOnly && AppointmentStatusRules.IsConsultationOverdue(appointment, Now) && !patientInactive,
             CanMarkNoShow = (IsStaff || IsDoctorOnly) && AppointmentStatusRules.IsConsultationOverdue(appointment, Now),
             CanComplete = (isDoctor || IsAdmin) && AppointmentStatusRules.CanComplete(appointment, Now) && appointment.Status != AppointmentStatus.Pending,
             CanRecordConsultation = isDoctor && appointment.ConsultationRecord is null
@@ -291,7 +294,8 @@ public class AppointmentsController : AppController
             IsStaff = IsStaff,
             IsDoctor = isDoctor && !IsStaff,
             IsPatient = User.IsInRole(Roles.Patient) && !IsStaff,
-            SummaryReleased = appointment.ConsultationRecord?.IsReleasedToPatient == true
+            SummaryReleased = appointment.ConsultationRecord?.IsReleasedToPatient == true,
+            PatientInactive = patientInactive
         };
         return View(vm);
     }
@@ -355,6 +359,8 @@ public class AppointmentsController : AppController
 
             case "approve":
                 if (!IsStaff) return null;
+                if (await InactivePatientNameAsync(appointment.PatientId) is { } inactiveName)
+                    return ServiceResult.Fail(InactivePatientMessage(inactiveName));
                 if (appointment.AwaitingPatientConfirmation)
                     return ServiceResult.Fail("The doctor proposed this new time to the patient. It is waiting for the patient's answer.");
                 if (AppointmentStatusRules.IsOverdue(appointment, Now))
@@ -479,6 +485,7 @@ public class AppointmentsController : AppController
     /// <summary>Null when the current user may reschedule (staff) or request a new time (doctor) for this appointment.</summary>
     private string? RescheduleDeniedReason(Appointment a)
     {
+        if (a.Patient is { AccountStatus: not RecordStatus.Active } inactive) return InactivePatientMessage(inactive.FullName);
         if (IsDoctorOnly)
             return AppointmentStatusRules.IsConsultationOverdue(a, Now) ? null
                 : "You can request a new time only for an overdue visit. Please contact the front desk.";
@@ -499,6 +506,14 @@ public class AppointmentsController : AppController
     }
 
     // ================================================================== helpers
+    private static string InactivePatientMessage(string patientName) =>
+        $"{patientName}'s patient record is inactive, so this visit cannot be moved or approved. " +
+        "Reactivate the patient under Patients first, or cancel this visit.";
+
+    private Task<string?> InactivePatientNameAsync(int patientId) =>
+        _db.Patients.AsNoTracking().Where(p => p.PatientId == patientId && p.AccountStatus != RecordStatus.Active)
+            .Select(p => p.FirstName + " " + p.LastName).FirstOrDefaultAsync();
+
     /// <summary>Fills the booking form. Returns false only for a patient login with no linked patient record.</summary>
     private async Task<bool> PrepareCreateForm(AppointmentCreateViewModel vm)
     {
