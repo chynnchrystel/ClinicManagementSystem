@@ -146,7 +146,7 @@ public class AppointmentBookingTests : BaseTest
         await Expect(Booking.ValidationSummary).ToContainTextAsync("The selected time is outside the doctor's available schedule.");
     }
 
-   
+
 
     [Test, Description("F-02 · TC-BOOK-07 · Accuracy: the saved appointment shows exactly what was entered, with a 'Requested' history entry.")]
     public async Task TC_BOOK_07_SavedAppointmentMatchesWhatWasEntered()

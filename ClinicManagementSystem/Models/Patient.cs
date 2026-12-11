@@ -48,14 +48,13 @@ public class Patient
 
     public string FullName => $"{FirstName} {LastName}";
 
-    public int Age
+    /// <summary>Age in whole years on <paramref name="today"/>. Pass the clinic clock's date (Clock.Today()),
+    /// not DateTime.Today, so the age follows the clinic time zone (and the fixed clock in tests).</summary>
+    public int AgeOn(DateTime today)
     {
-        get
-        {
-            var today = DateTime.Today;
-            var age = today.Year - DateOfBirth.Year;
-            if (DateOfBirth.Date > today.AddYears(-age)) age--;
-            return age;
-        }
+        today = today.Date;
+        var age = today.Year - DateOfBirth.Year;
+        if (DateOfBirth.Date > today.AddYears(-age)) age--;
+        return age;
     }
 }

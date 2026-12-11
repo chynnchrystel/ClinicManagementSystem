@@ -144,5 +144,5 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.ActionLink("Reschedule")).ToBeVisibleAsync();
     }
 
-   
+
 }

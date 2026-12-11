@@ -132,7 +132,10 @@ public class AppointmentsController : AppController
         var showPatient = !User.IsInRole(Roles.Patient) || IsStaff;
         var rows = await query.Select(a => new
         {
-            a.AppointmentId, a.AppointmentDate, a.AppointmentTime, a.Status,
+            a.AppointmentId,
+            a.AppointmentDate,
+            a.AppointmentTime,
+            a.Status,
             Patient = a.Patient!.FirstName + " " + a.Patient.LastName,
             Doctor = "Dr. " + a.Doctor!.LastName
         }).ToListAsync();

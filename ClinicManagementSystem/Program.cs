@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using ClinicManagementSystem.Data;
 using ClinicManagementSystem.Models;
 using ClinicManagementSystem.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---------------------------------------------------------------------------
 // Database: MySQL through EF Core (Oracle's official MySql.EntityFrameworkCore provider).
-// The "Testing" environment (xUnit integration tests) registers SQLite instead.
+// The "Testing" environment (Playwright + NUnit UI tests) registers SQLite instead.
 // ---------------------------------------------------------------------------
 if (!builder.Environment.IsEnvironment("Testing"))
 {
@@ -47,6 +48,20 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.SlidingExpiration = true;
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    // Identity re-checks the security stamp only every 30 minutes, so a deactivated account (User Accounts,
+    // patient deactivation, archived doctor) could keep using an existing cookie until then. Check the
+    // account's IsActive flag on every request as well, after Identity's own security-stamp check.
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        await SecurityStampValidator.ValidatePrincipalAsync(context);
+        if (context.Principal?.Identity?.IsAuthenticated != true) return;
+        var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await users.GetUserAsync(context.Principal) is not { IsActive: true })
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+    };
 });
 
 // Every POST/PUT/DELETE in the app requires a valid anti-forgery token (forms + AJAX header).
@@ -95,6 +110,17 @@ app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
 if (!app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
 
+// Basic browser security headers: no framing (clickjacking), no MIME sniffing, no full URLs in Referer.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Frame-Options"] = "DENY";
+    headers["Content-Security-Policy"] = "frame-ancestors 'none'";
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
+
 app.UseStaticFiles();
 app.UseRouting();
 
@@ -108,5 +134,5 @@ app.MapControllerRoute(
 
 app.Run();
 
-// Exposed for WebApplicationFactory<Program> in the integration tests.
+// Exposed for WebApplicationFactory<Program> in the UI tests.
 public partial class Program { }

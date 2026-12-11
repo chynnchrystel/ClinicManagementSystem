@@ -45,7 +45,11 @@ public class UsersController : AppController
 
         var items = users.Select(u => new UserListItemViewModel
         {
-            Id = u.Id, FullName = u.FullName, Email = u.Email ?? "", IsActive = u.IsActive, CreatedAt = u.CreatedAt,
+            Id = u.Id,
+            FullName = u.FullName,
+            Email = u.Email ?? "",
+            IsActive = u.IsActive,
+            CreatedAt = u.CreatedAt,
             IsLockedOut = u.LockoutEnd.HasValue && u.LockoutEnd > DateTimeOffset.UtcNow,
             Role = roleMap.FirstOrDefault(r => r.UserId == u.Id)?.Name ?? "—",
             LinkedProfile = doctorLinks.FirstOrDefault(d => d.UserId == u.Id) is { } d ? $"Doctor #{d.DoctorId}"
@@ -86,8 +90,12 @@ public class UsersController : AppController
 
         var user = new ApplicationUser
         {
-            UserName = model.Email.Trim(), Email = model.Email.Trim(), EmailConfirmed = true, CreatedAt = _clock.Now(),
-            FirstName = model.FirstName.Trim(), LastName = model.LastName.Trim()
+            UserName = model.Email.Trim(),
+            Email = model.Email.Trim(),
+            EmailConfirmed = true,
+            CreatedAt = _clock.Now(),
+            FirstName = model.FirstName.Trim(),
+            LastName = model.LastName.Trim()
         };
         await using var tx = await _db.Database.BeginTransactionAsync();
         var result = await _users.CreateAsync(user, model.Password);
@@ -96,7 +104,13 @@ public class UsersController : AppController
             foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
             return View(nameof(Create), model);
         }
-        await _users.AddToRoleAsync(user, model.Role);
+        var addRole = await _users.AddToRoleAsync(user, model.Role);
+        if (!addRole.Succeeded)
+        {
+            // Returning without a commit rolls back the new login as well.
+            foreach (var e in addRole.Errors) ModelState.AddModelError(string.Empty, e.Description);
+            return View(nameof(Create), model);
+        }
         var profileWarning = await LinkProfileAsync(user, model.Role);
         await tx.CommitAsync();
 
@@ -127,8 +141,13 @@ public class UsersController : AppController
             }
             _db.Patients.Add(new Patient
             {
-                UserId = user.Id, FirstName = user.FirstName, LastName = user.LastName, Email = user.Email,
-                ContactNumber = "N/A", DateOfBirth = new DateTime(2000, 1, 1), Gender = Gender.PreferNotToSay,
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                ContactNumber = "N/A",
+                DateOfBirth = new DateTime(2000, 1, 1),
+                Gender = Gender.PreferNotToSay,
                 RegistrationDate = _clock.Now()
             });
             await _db.SaveChangesAsync();
@@ -154,8 +173,12 @@ public class UsersController : AppController
         var roles = await _users.GetRolesAsync(user);
         return View(new UserEditViewModel
         {
-            Id = user.Id, FirstName = user.FirstName, LastName = user.LastName, Email = user.Email ?? "",
-            Role = roles.FirstOrDefault() ?? Roles.Patient, IsActive = user.IsActive,
+            Id = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Email = user.Email ?? "",
+            Role = roles.FirstOrDefault() ?? Roles.Patient,
+            IsActive = user.IsActive,
             IsSelf = user.Id == _users.GetUserId(User)
         });
     }
@@ -207,8 +230,14 @@ public class UsersController : AppController
         var currentRoles = await _users.GetRolesAsync(user);
         if (!currentRoles.Contains(model.Role))
         {
-            await _users.RemoveFromRolesAsync(user, currentRoles);
-            await _users.AddToRoleAsync(user, model.Role);
+            var removed = await _users.RemoveFromRolesAsync(user, currentRoles);
+            var added = removed.Succeeded ? await _users.AddToRoleAsync(user, model.Role) : removed;
+            if (!added.Succeeded)
+            {
+                // Rolls back every change above (the transaction is disposed without a commit).
+                foreach (var e in added.Errors) ModelState.AddModelError(nameof(model.Role), e.Description);
+                return View(model);
+            }
             await _users.UpdateSecurityStampAsync(user);
             profileWarning = await LinkProfileAsync(user, model.Role);
         }

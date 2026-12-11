@@ -93,8 +93,13 @@ public class DoctorSchedulesController : AppController
         if (s is null) return NotFound();
         var vm = new ScheduleFormViewModel
         {
-            ScheduleId = s.ScheduleId, DoctorId = s.DoctorId, AvailableDay = s.AvailableDay, StartTime = s.StartTime,
-            EndTime = s.EndTime, SlotDurationMinutes = s.SlotDurationMinutes, Status = s.Status
+            ScheduleId = s.ScheduleId,
+            DoctorId = s.DoctorId,
+            AvailableDay = s.AvailableDay,
+            StartTime = s.StartTime,
+            EndTime = s.EndTime,
+            SlotDurationMinutes = s.SlotDurationMinutes,
+            Status = s.Status
         };
         if (!await PrepareForm(vm)) return Forbid();
         return View(vm);

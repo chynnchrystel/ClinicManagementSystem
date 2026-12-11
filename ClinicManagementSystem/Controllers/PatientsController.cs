@@ -54,7 +54,9 @@ public class PatientsController : AppController
 
         var vm = new PatientListViewModel
         {
-            Search = search, Status = status, Gender = gender,
+            Search = search,
+            Status = status,
+            Gender = gender,
             Patients = await PaginatedList<Patient>.CreateAsync(
                 query.OrderByDescending(p => p.RegistrationDate).ThenBy(p => p.LastName), page, PageSize)
         };
@@ -166,8 +168,10 @@ public class PatientsController : AppController
         ViewBag.Patient = patient;
         return View(new PatientSelfProfileViewModel
         {
-            ContactNumber = patient.ContactNumber, Address = patient.Address,
-            EmergencyContactName = patient.EmergencyContactName, EmergencyContactNumber = patient.EmergencyContactNumber
+            ContactNumber = patient.ContactNumber,
+            Address = patient.Address,
+            EmergencyContactName = patient.EmergencyContactName,
+            EmergencyContactNumber = patient.EmergencyContactNumber
         });
     }
 

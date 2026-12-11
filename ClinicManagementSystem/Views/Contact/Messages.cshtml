@@ -10,7 +10,7 @@
         var subject = m.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? m.Subject : $"Re: {m.Subject}";
         var body = $"Hi {m.Name},\n\nThank you for contacting Paayo Clinic.\n\n\n\n" +
                    $"--- Your message ({m.SubmittedAt:MMM d, yyyy h:mm tt}) ---\n{original}";
-        return $"mailto:{m.Email.Trim()}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
+        return $"mailto:{Uri.EscapeDataString(m.Email.Trim())}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
     }
 }
 <link rel="stylesheet" href="~/css/contact.css" asp-append-version="true" />
@@ -40,7 +40,7 @@
                                 <span class="cm-avatar">@initial</span>
                                 <div>
                                     <div class="cm-name">@m.Name</div>
-                                    <a href="mailto:@m.Email" class="cm-email">@m.Email</a>
+                                    <a href="mailto:@Uri.EscapeDataString(m.Email.Trim())" class="cm-email">@m.Email</a>
                                 </div>
                             </div>
                         </td>
