@@ -41,11 +41,11 @@ ClinicManagementSystem.Tests/
 │  ├─ Accounts.cs              Seeded demo accounts and their login tab
 │  └─ ClinicDates.cs           Dates derived from the frozen clock
 ├─ Tests/                      The test cases, one folder per feature
-│  ├─ PatientManagement/PatientManagementTests.cs  F-01  TC-PAT-01 … 08
-│  ├─ AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 07
-│  ├─ AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 07
-│  ├─ DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 06
-│  └─ Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 06
+│  ├─ F01_PatientManagement/PatientManagementTests.cs  F-01  TC-PAT-01 … 08
+│  ├─ F02_AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 07
+│  ├─ F03_AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 07
+│  ├─ F04_DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 06
+│  └─ F05_Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 06
 ├─ Utils/
 │  ├─ DbHelper.cs              Arrange/check data in the test database
 │  └─ PageExtensions.cs        Wait for the next page after a form post
