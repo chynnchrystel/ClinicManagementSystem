@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Document | Software Requirements Specification (SRS) |
-| Version | 1.1 |
+| Version | 1.0 |
 | Date | December 2026 |
 | Project type | Academic ASP.NET Core MVC project (3rd year) – TESTQUA Finals |
 | Prepared by | Comendador, Chrystel Chynn; Banquil, Venice Lara; Baquial, Charles Benedict; Rosos, Julie Ann Pearl |
@@ -15,8 +15,7 @@
 
 | Version | Date | Changes |
 |---|---|---|
-| 1.0 | November 30, 2026 | First release (system named CareWell). |
-| 1.1 | December 2026 | Renamed to Paayo. Functional requirements regrouped into the five features of Test Plan TP-001 and renumbered FR-01 … FR-37. Added the validation limits the system enforces (name length, date of birth range, license number format, reason length, pending-request limit, diagnosis length, consultation and follow-up dates). Slot length corrected to 15–60 minutes. Requirements-to-test traceability added. |
+| 1.0 | November 2026 | Functional requirements regrouped into the five features of Test Plan TP-001 and renumbered FR-01 … FR-37. Added the validation limits the system enforces (name length, date of birth range, license number format, reason length, pending-request limit, diagnosis length, consultation and follow-up dates). Slot length corrected to 15–60 minutes. Requirements-to-test traceability added. |
 
 ---
 
