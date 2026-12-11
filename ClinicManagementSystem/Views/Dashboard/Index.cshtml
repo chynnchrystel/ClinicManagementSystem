@@ -98,25 +98,50 @@
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table table-app">
-                        <thead><tr><th>Patient</th><th>Doctor</th><th>Requested time</th><th>Reason</th><th class="text-end">Decision</th></tr></thead>
-                        <tbody>
-                            @foreach (var a in Model.PendingRequests)
-                            {
-                                <tr data-appointment-row="@a.AppointmentId">
-                                    <td><a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient!.FullName</a></td>
-                                    <td>@a.Doctor!.FullName</td>
-                                    <td class="text-nowrap">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</td>
-                                    <td class="small">@a.ReasonForVisit</td>
-                                    <td class="text-end text-nowrap">
-                                        <button type="button" class="btn btn-sm btn-soft-success" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
-                                        <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                <div class="band-appt-list">
+                    @foreach (var a in Model.PendingRequests)
+                    {
+                        var overdue = AppointmentStatusRules.IsAnyOverdue(a, Model.Now);
+                        <div class="card-body band-appt @(overdue ? "is-overdue" : "")" data-appointment-row="@a.AppointmentId">
+                            <div class="row g-4 align-items-center">
+
+                                <div class="col-lg-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar avatar-md">@($"{a.Patient!.FirstName[0]}{a.Patient.LastName[0]}")</span>
+                                        <div>
+                                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient.FullName</a>
+                                            <div class="small text-teal">@a.Patient.Age yrs · @a.Patient.Gender</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="summary-row"><span class="k">Doctor</span><span class="v">@a.Doctor!.FullName@(a.Doctor.Specialization is null ? "" : $" · {a.Doctor.Specialization.Name}")</span></div>
+                                    <div class="summary-row"><span class="k">When</span><span class="v">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</span></div>
+                                    <div class="summary-row"><span class="k">Reason</span><span class="v">@a.ReasonForVisit</span></div>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="small mb-3 @(overdue ? "overdue-note fw-semibold" : "text-warning-emphasis")">
+                                        @if (overdue)
+                                        {
+                                            <text><i class="bi bi-exclamation-triangle-fill me-1"></i>The requested time has passed. Open it to set a new time.</text>
+                                        }
+                                        else
+                                        {
+                                            <text><i class="bi bi-hourglass-split me-1"></i>Waiting for your approval.</text>
+                                        }
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-primary flex-fill" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                                        <button type="button" class="btn btn-soft-danger flex-fill" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                                    </div>
+                                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="d-block text-center small mt-2">Open request</a>
+                                </div>
+
+                            </div>
+                        </div>
+                    }
                 </div>
             }
         </div>

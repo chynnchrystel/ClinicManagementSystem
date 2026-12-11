@@ -1640,3 +1640,22 @@
     max-height: 480px;
 }
 
+/* Staff home bands (doctor, admin, receptionist): same layout as the patient "Next Appointment" card */
+.approvals-band .band-appt-list {
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.approvals-band .band-appt + .band-appt {
+    border-top: 1px solid var(--hp-line);
+}
+
+.approvals-band .band-appt.is-overdue {
+    box-shadow: inset 4px 0 0 #E0786F;
+}
+
+.approvals-band .band-appt .summary-row .v {
+    max-width: 65%;
+    overflow-wrap: anywhere;
+}
+

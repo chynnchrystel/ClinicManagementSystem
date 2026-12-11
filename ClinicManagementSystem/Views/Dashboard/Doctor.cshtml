@@ -100,61 +100,80 @@
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table table-app">
-                        <thead><tr><th>Patient</th><th>Date &amp; Time</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
-                        <tbody>
-                            @foreach (var a in todayRows)
-                            {
-                                var canStart = a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled;
-                                var overdue = AppointmentStatusRules.IsAnyOverdue(a, Model.Now);
-                                <tr class="@(overdue ? "is-overdue" : "")">
-                                    <td>
-                                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient!.FullName</a>
-                                        <div class="small text-muted">@a.Patient.Age yrs · @a.Patient.Gender</div>
-                                    </td>
-                                    <td class="text-nowrap">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</td>
-                                    <td class="small">@a.ReasonForVisit</td>
-                                    <td>
-                                        <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue }' />
+                <div class="band-appt-list">
+                    @foreach (var a in todayRows)
+                    {
+                        var canStart = a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled;
+                        var overdue = AppointmentStatusRules.IsAnyOverdue(a, Model.Now);
+                        <div class="card-body band-appt @(overdue ? "is-overdue" : "")">
+                            <div class="row g-4 align-items-center">
+
+                                <div class="col-lg-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar avatar-md">@($"{a.Patient!.FirstName[0]}{a.Patient.LastName[0]}")</span>
+                                        <div>
+                                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient.FullName</a>
+                                            <div class="small text-teal">@a.Patient.Age yrs · @a.Patient.Gender</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="summary-row"><span class="k">When</span><span class="v">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</span></div>
+                                    <div class="summary-row"><span class="k">Reason</span><span class="v">@a.ReasonForVisit</span></div>
+                                    <div class="summary-row"><span class="k">Status</span><span class="v"><partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue }' /></span></div>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="small mb-3 @(overdue ? "overdue-note fw-semibold" : canStart ? "text-success" : "text-warning-emphasis")">
                                         @if (overdue)
                                         {
-                                            <div class="small fw-semibold overdue-note mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>@(canStart ? "Needs action" : "Front desk must reschedule")</div>
+                                            <text><i class="bi bi-exclamation-triangle-fill me-1"></i>@(canStart ? "Past its time. Needs action." : "Past its time. Front desk must reschedule.")</text>
                                         }
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-wrap justify-content-end gap-1">
-                                            @if (canStart)
-                                            {
-                                                <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-sm btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
-                                            }
-                                            else if (a.Status == AppointmentStatus.Pending && !overdue)
-                                            {
-                                                <span class="small text-muted align-self-center">Waiting for front desk</span>
-                                            }
-                                            @if (canStart && overdue)
-                                            {
-                                                <a asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-calendar-event me-1"></i>Request new time</a>
-                                                <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-inline"
-                                                      data-confirm="Mark this visit as a no-show? It will be closed and the patient will see that they did not attend." data-confirm-title="Patient did not come"
-                                                      data-confirm-ok="Mark no-show" data-confirm-variant="danger" data-confirm-remarks="true">
-                                                    <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="noshow" />
-                                                    <button class="btn btn-sm btn-light text-danger"><i class="bi bi-person-x me-1"></i>No-show</button>
-                                                </form>
-                                                <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-inline"
-                                                      data-confirm="Cancel this overdue visit? The patient and the front desk will see your reason." data-confirm-title="Cancel appointment"
-                                                      data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="required">
-                                                    <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
-                                                    <button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-circle me-1"></i>Cancel</button>
-                                                </form>
-                                            }
-                                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-light">Open</a>
+                                        else if (canStart)
+                                        {
+                                            <text><i class="bi bi-check-circle me-1"></i>Confirmed. Start when the patient is in.</text>
+                                        }
+                                        else if (a.Status == AppointmentStatus.Pending)
+                                        {
+                                            <text><i class="bi bi-hourglass-split me-1"></i>Waiting for the front desk to confirm.</text>
+                                        }
+                                    </div>
+                                    @if (canStart)
+                                    {
+                                        <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-primary w-100"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-soft-primary w-100">Open appointment</a>
+                                    }
+                                    @if (canStart && overdue)
+                                    {
+                                        <div class="d-flex flex-wrap gap-1 mt-2">
+                                            <a asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning flex-fill"><i class="bi bi-calendar-event me-1"></i>New time</a>
+                                            <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-flex flex-fill"
+                                                  data-confirm="Mark this visit as a no-show? It will be closed and the patient will see that they did not attend." data-confirm-title="Patient did not come"
+                                                  data-confirm-ok="Mark no-show" data-confirm-variant="danger" data-confirm-remarks="true">
+                                                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="noshow" />
+                                                <button class="btn btn-sm btn-light text-danger w-100"><i class="bi bi-person-x me-1"></i>No-show</button>
+                                            </form>
+                                            <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-flex flex-fill"
+                                                  data-confirm="Cancel this overdue visit? The patient and the front desk will see your reason." data-confirm-title="Cancel appointment"
+                                                  data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="required">
+                                                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
+                                                <button class="btn btn-sm btn-light text-danger w-100"><i class="bi bi-x-circle me-1"></i>Cancel</button>
+                                            </form>
                                         </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                                    }
+                                    @if (canStart)
+                                    {
+                                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="d-block text-center small mt-2">Open appointment</a>
+                                    }
+                                </div>
+
+                            </div>
+                        </div>
+                    }
                 </div>
             }
         </div>
