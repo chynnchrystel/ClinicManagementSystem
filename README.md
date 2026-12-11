@@ -1,4 +1,4 @@
-# CareWell – Clinic Appointment & Patient Management System
+# Paayo – Clinic Appointment & Patient Management System
 
 An academic **ASP.NET Core MVC** project that digitizes a clinic's patients, doctors, specializations,
 weekly doctor schedules, appointments and consultation records, with role-based access for
