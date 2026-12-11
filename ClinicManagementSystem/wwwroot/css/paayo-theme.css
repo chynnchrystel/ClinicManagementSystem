@@ -1618,3 +1618,25 @@
     background: #FFF6F5;
 }
 
+.appt-page .appt-card.is-overdue {
+    border-color: #F2B8B5;
+    background: #FFF9F8;
+}
+
+.appt-page .appt-helper.is-late {
+    color: #B4423A;
+    font-weight: 700;
+}
+
+.approvals-band tr.is-overdue > td {
+    background: #FFF6F5;
+}
+
+.approvals-band .overdue-note {
+    color: #B4423A;
+}
+
+.approvals-band .table-responsive {
+    max-height: 480px;
+}
+
