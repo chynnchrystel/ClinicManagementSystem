@@ -110,7 +110,7 @@
                                         <span class="avatar avatar-md">@($"{a.Patient!.FirstName[0]}{a.Patient.LastName[0]}")</span>
                                         <div>
                                             <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient.FullName</a>
-                                            <div class="small text-teal">@a.Patient.Age yrs · @a.Patient.Gender</div>
+                                            <div class="small text-teal">@a.Patient.AgeOn(Clock.Today()) yrs · @a.Patient.Gender</div>
                                         </div>
                                     </div>
                                 </div>

@@ -38,8 +38,10 @@ public class ContactController : AppController
 
         _db.ContactMessages.Add(new ContactMessage
         {
-            Name = model.Name.Trim(), Email = model.Email.Trim(),
-            Subject = model.Subject.Trim(), Message = model.Message.Trim(),
+            Name = model.Name.Trim(),
+            Email = model.Email.Trim(),
+            Subject = model.Subject.Trim(),
+            Message = model.Message.Trim(),
             SubmittedAt = _clock.Now()
         });
         await _db.SaveChangesAsync();

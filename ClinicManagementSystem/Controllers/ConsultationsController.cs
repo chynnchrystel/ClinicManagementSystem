@@ -69,7 +69,9 @@ public class ConsultationsController : AppController
 
         var vm = new ConsultationListViewModel
         {
-            Search = search, Status = status, IsDoctor = isDoctor,
+            Search = search,
+            Status = status,
+            IsDoctor = isDoctor,
             Records = await PaginatedList<ConsultationRecord>.CreateAsync(
                 query.OrderByDescending(c => c.ConsultationDate).ThenByDescending(c => c.ConsultationId), page, PageSize)
         };
@@ -219,11 +221,18 @@ public class ConsultationsController : AppController
 
         var vm = new ConsultationFormViewModel
         {
-            ConsultationId = record.ConsultationId, AppointmentId = record.AppointmentId,
-            ConsultationDate = record.ConsultationDate, Diagnosis = record.Diagnosis, TreatmentNotes = record.TreatmentNotes,
-            PrescriptionNotes = record.PrescriptionNotes, FollowUpDate = record.FollowUpDate, Status = record.Status,
-            PatientSummary = record.PatientSummary, IsReleasedToPatient = record.IsReleasedToPatient,
-            AppointmentAlreadyCompleted = true, CompleteAppointment = false,
+            ConsultationId = record.ConsultationId,
+            AppointmentId = record.AppointmentId,
+            ConsultationDate = record.ConsultationDate,
+            Diagnosis = record.Diagnosis,
+            TreatmentNotes = record.TreatmentNotes,
+            PrescriptionNotes = record.PrescriptionNotes,
+            FollowUpDate = record.FollowUpDate,
+            Status = record.Status,
+            PatientSummary = record.PatientSummary,
+            IsReleasedToPatient = record.IsReleasedToPatient,
+            AppointmentAlreadyCompleted = true,
+            CompleteAppointment = false,
             IsLocked = record.Status == ConsultationStatus.Finalized
         };
         FillContext(vm, record.Appointment!);

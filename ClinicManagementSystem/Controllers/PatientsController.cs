@@ -54,7 +54,9 @@ public class PatientsController : AppController
 
         var vm = new PatientListViewModel
         {
-            Search = search, Status = status, Gender = gender,
+            Search = search,
+            Status = status,
+            Gender = gender,
             Patients = await PaginatedList<Patient>.CreateAsync(
                 query.OrderByDescending(p => p.RegistrationDate).ThenBy(p => p.LastName), page, PageSize)
         };
@@ -166,8 +168,10 @@ public class PatientsController : AppController
         ViewBag.Patient = patient;
         return View(new PatientSelfProfileViewModel
         {
-            ContactNumber = patient.ContactNumber, Address = patient.Address,
-            EmergencyContactName = patient.EmergencyContactName, EmergencyContactNumber = patient.EmergencyContactNumber
+            ContactNumber = patient.ContactNumber,
+            Address = patient.Address,
+            EmergencyContactName = patient.EmergencyContactName,
+            EmergencyContactNumber = patient.EmergencyContactNumber
         });
     }
 
@@ -198,8 +202,9 @@ public class PatientsController : AppController
     /// Makes the rest of the system follow the patient's Active/Inactive status:
     ///  * the linked login is blocked while inactive (sign-in cookies already issued stop working too)
     ///    and unblocked again on reactivation;
-    ///  * on deactivation, upcoming Pending/Approved/Rescheduled appointments are cancelled, so they free
-    ///    the doctor's slots and cannot be approved later. Reactivation does not bring them back.
+    ///  * on deactivation, every open (Pending/Approved/Rescheduled) appointment is cancelled – upcoming ones
+    ///    free the doctor's slots, and overdue ones whose time already passed are closed too, so no visit is
+    ///    left open that can no longer be approved or moved. Reactivation does not bring them back.
     /// Returns how many appointments were cancelled.
     /// </summary>
     private async Task<int> ApplyAccountStatusAsync(Patient patient)
@@ -208,25 +213,21 @@ public class PatientsController : AppController
         if (patient.UserId is not null && await _users.FindByIdAsync(patient.UserId) is { } user)
         {
             user.IsActive = active;
-            await _users.SetLockoutEndDateAsync(user, active ? null : DateTimeOffset.MaxValue);
+            await _users.SetLockoutEndDateAsync(user, active ? null : ApplicationUser.LockedIndefinitely);
             if (!active) await _users.UpdateSecurityStampAsync(user);
             await _users.UpdateAsync(user);
         }
         if (active) return 0;
 
-        var now = _clock.Now();
-        var upcoming = (await _db.Appointments.AsNoTracking()
-                .Where(a => a.PatientId == patient.PatientId && a.AppointmentDate >= now.Date
-                            && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
-                .Select(a => new { a.AppointmentId, a.AppointmentDate, a.AppointmentTime })
-                .ToListAsync())
-            .Where(a => a.AppointmentDate.Date + a.AppointmentTime > now)
-            .ToList();
+        var open = await _db.Appointments.AsNoTracking()
+            .Where(a => a.PatientId == patient.PatientId && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
+            .Select(a => a.AppointmentId)
+            .ToListAsync();
 
         var cancelled = 0;
-        foreach (var a in upcoming)
+        foreach (var id in open)
         {
-            var result = await _appointments.ChangeStatusAsync(a.AppointmentId, AppointmentStatus.Cancelled, "Cancelled",
+            var result = await _appointments.ChangeStatusAsync(id, AppointmentStatus.Cancelled, "Cancelled",
                 "Cancelled because the patient record was deactivated.", Actor);
             if (result.Succeeded) cancelled++;
         }
@@ -234,7 +235,7 @@ public class PatientsController : AppController
     }
 
     private static string CancelledNote(int cancelled) =>
-        cancelled == 0 ? "" : $" {cancelled} upcoming appointment(s) were cancelled.";
+        cancelled == 0 ? "" : $" {cancelled} open appointment(s) were cancelled.";
 
     private async Task ValidateUniqueEmail(PatientFormViewModel model)
     {

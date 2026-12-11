@@ -42,7 +42,7 @@
         <div class="card">
             <div class="card-body">
                 <div class="summary-row"><span class="k">Patient</span><span class="v"><a asp-controller="Patients" asp-action="Details" asp-route-id="@Model.PatientId">@Model.Patient!.FullName</a></span></div>
-                <div class="summary-row"><span class="k">Age / Gender</span><span class="v">@Model.Patient!.Age · @Model.Patient!.Gender</span></div>
+                <div class="summary-row"><span class="k">Age / Gender</span><span class="v">@Model.Patient!.AgeOn(Clock.Today()) · @Model.Patient!.Gender</span></div>
                 <div class="summary-row"><span class="k">Doctor</span><span class="v">@Model.Doctor!.FullName</span></div>
                 <div class="summary-row"><span class="k">Specialization</span><span class="v">@Model.Doctor.Specialization?.Name</span></div>
                 <div class="summary-row"><span class="k">Appointment</span><span class="v"><a asp-controller="Appointments" asp-action="Details" asp-route-id="@Model.AppointmentId">#@Model.AppointmentId</a></span></div>

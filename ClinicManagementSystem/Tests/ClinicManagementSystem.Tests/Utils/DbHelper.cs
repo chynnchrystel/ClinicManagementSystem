@@ -79,13 +79,21 @@ public sealed class DbHelper
         var created = date.AddDays(-5);
         var appointment = new Appointment
         {
-            PatientId = patientId, DoctorId = doctorId, AppointmentDate = date.Date, AppointmentTime = time,
-            ReasonForVisit = reason, Status = status, CreatedDate = created, AwaitingPatientConfirmation = awaitingPatient
+            PatientId = patientId,
+            DoctorId = doctorId,
+            AppointmentDate = date.Date,
+            AppointmentTime = time,
+            ReasonForVisit = reason,
+            Status = status,
+            CreatedDate = created,
+            AwaitingPatientConfirmation = awaitingPatient
         };
         appointment.History.Add(new AppointmentHistory
         {
-            ToStatus = status, Action = status == AppointmentStatus.Pending ? "Requested" : "Created",
-            ChangedBy = "test-setup", ChangedAt = created
+            ToStatus = status,
+            Action = status == AppointmentStatus.Pending ? "Requested" : "Created",
+            ChangedBy = "test-setup",
+            ChangedAt = created
         });
         db.Appointments.Add(appointment);
         await db.SaveChangesAsync();
@@ -100,10 +108,17 @@ public sealed class DbHelper
             var a = await db.Appointments.SingleAsync(x => x.AppointmentId == appointmentId);
             var record = new ConsultationRecord
             {
-                AppointmentId = a.AppointmentId, PatientId = a.PatientId, DoctorId = a.DoctorId,
-                ConsultationDate = a.AppointmentDate, Diagnosis = diagnosis, TreatmentNotes = "Rest and fluids.",
-                PrescriptionNotes = prescription, FollowUpDate = followUp, Status = status,
-                IsReleasedToPatient = released, PatientSummary = patientSummary,
+                AppointmentId = a.AppointmentId,
+                PatientId = a.PatientId,
+                DoctorId = a.DoctorId,
+                ConsultationDate = a.AppointmentDate,
+                Diagnosis = diagnosis,
+                TreatmentNotes = "Rest and fluids.",
+                PrescriptionNotes = prescription,
+                FollowUpDate = followUp,
+                Status = status,
+                IsReleasedToPatient = released,
+                PatientSummary = patientSummary,
                 CreatedDate = a.AppointmentDate + a.AppointmentTime
             };
             db.ConsultationRecords.Add(record);

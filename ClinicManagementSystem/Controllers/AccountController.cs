@@ -146,7 +146,13 @@ public class AccountController : AppController
             foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
             return View(model);
         }
-        await _users.AddToRoleAsync(user, Roles.Patient);
+        var role = await _users.AddToRoleAsync(user, Roles.Patient);
+        if (!role.Succeeded)
+        {
+            // Returning without a commit rolls back the new login as well.
+            foreach (var e in role.Errors) ModelState.AddModelError(string.Empty, e.Description);
+            return View(model);
+        }
 
         if (toLink is not null)
         {

@@ -7,12 +7,12 @@
 --
 -- Use this script only when you want to load data by hand, e.g. to
 -- demonstrate SQL INSERT statements. Run AFTER 01_schema_from_migrations.sql:
---   mysql -u root -p carewell_clinic_db < 02_sample_data.sql
+--   mysql -u root -p paayo_clinic_db < 02_sample_data.sql
 -- Identity users are NOT inserted here because passwords must be hashed
 -- by ASP.NET Core Identity; the app still creates the admin and
 -- receptionist accounts at startup. Dates are relative to CURDATE().
 -- =====================================================================
-USE carewell_clinic_db;
+USE paayo_clinic_db;
 
 START TRANSACTION;
 

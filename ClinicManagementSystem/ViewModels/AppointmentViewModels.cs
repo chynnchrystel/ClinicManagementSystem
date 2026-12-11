@@ -99,6 +99,8 @@ public class AppointmentDetailsViewModel
     public bool IsOverdue { get; set; }
     /// <summary>Confirmed visit whose time passed without being completed (see AppointmentStatusRules.IsConsultationOverdue).</summary>
     public bool IsConsultationOverdue { get; set; }
+    /// <summary>The patient record is Inactive: the visit can be closed (cancel / no-show / complete) but not moved or approved.</summary>
+    public bool PatientInactive { get; set; }
 }
 
 public class RescheduleViewModel : IValidatableObject

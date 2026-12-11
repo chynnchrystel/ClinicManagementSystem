@@ -26,7 +26,7 @@ NuGet packages (restored automatically):
 Choose **one**:
 
 **A. Let the app do it (simplest).** Use an account allowed to create databases (e.g. `root`) in the
-connection string. The app runs `Database.Migrate()` on start and creates `carewell_clinic_db`.
+connection string. The app runs `Database.Migrate()` on start and creates `paayo_clinic_db`.
 
 **B. Dedicated least-privilege user (recommended).** Edit the password in
 `Database/00_create_database_and_user.sql`, then:
@@ -39,7 +39,7 @@ connection string. The app runs `Database.Migrate()` on start and creates `carew
 
 ```powershell
 cd ClinicManagementSystem
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=carewell_clinic_db;user=clinic_app;password=<password>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=paayo_clinic_db;user=clinic_app;password=<password>"
 ```
 
 `appsettings.json` only contains a placeholder. User-secrets are stored in your Windows profile, not in
