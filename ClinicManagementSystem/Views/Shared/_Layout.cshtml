@@ -65,8 +65,8 @@
 
         @* Each role sees only the few pages it actually uses, named after the task. *@
         <nav class="sidebar-nav">
-            @* Patients see "Care home" *@
-            <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">@(isPatient ? "Care home" : "Home")</span></a>
+            @* Sidebar home link (same label for every role) *@
+            <a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>
             @*<a class="nav-link @Active("Dashboard", "Index")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-house"></i><span class="nav-label">Home</span></a>*@
 
             @if (isPatient)

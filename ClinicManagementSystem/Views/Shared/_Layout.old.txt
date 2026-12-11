@@ -13,7 +13,7 @@
     var isStaff = isAdmin || isReception;
     var role = isAdmin ? "Administrator" : isReception ? "Receptionist" : isDoctor ? "Doctor" : isPatient ? "Patient" : "";
     var initials = user is null ? "?" : $"{user.FirstName.FirstOrDefault()}{user.LastName.FirstOrDefault()}";
-    var clinicName = Config["Clinic:Name"] ?? "CareWell Clinic";
+    var clinicName = Config["Clinic:Name"] ?? "Paayo Clinic";
     // The appointment list page doubles as "Appointment Requests" when filtered to Pending.
     var isApptList = string.Equals(controller, "Appointments", StringComparison.OrdinalIgnoreCase)
                      && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
@@ -41,7 +41,7 @@
         <a class="sidebar-brand" asp-controller="Dashboard" asp-action="Index">
             <img src="~/images/logo.svg" alt="" width="36" height="36" />
             <div>
-                <div class="brand-name">CareWell</div>
+                <div class="brand-name">Paayo Clinic</div>
                 <div class="brand-sub">Clinic Management</div>
             </div>
         </a>
