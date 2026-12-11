@@ -2,6 +2,16 @@
 @{
     ViewData["Title"] = "Contact Messages";
     var unread = Model.Count(m => !m.IsRead);
+
+    // Opens the staff member's email app with the recipient, subject and the original message already filled in.
+    string ReplyLink(ContactMessage m)
+    {
+        var original = m.Message.Length > 600 ? m.Message[..600] + "…" : m.Message;
+        var subject = m.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? m.Subject : $"Re: {m.Subject}";
+        var body = $"Hi {m.Name},\n\nThank you for contacting Paayo Clinic.\n\n\n\n" +
+                   $"--- Your message ({m.SubmittedAt:MMM d, yyyy h:mm tt}) ---\n{original}";
+        return $"mailto:{m.Email.Trim()}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}";
+    }
 }
 <link rel="stylesheet" href="~/css/contact.css" asp-append-version="true" />
 
@@ -41,12 +51,18 @@
                         <td class="cm-date">@m.SubmittedAt.ToString("MMM d, yyyy")<span>@m.SubmittedAt.ToString("h:mm tt")</span></td>
                         <td><span class="badge rounded-pill @(m.IsRead ? "badge-soft-secondary" : "badge-soft-primary")">@(m.IsRead ? "Read" : "New")</span></td>
                         <td class="text-end">
-                            <form asp-action="MarkRead" asp-route-id="@m.ContactMessageId" method="post">
-                                <button class="btn btn-sm cm-action">
-                                    <i class="bi @(m.IsRead ? "bi-envelope" : "bi-envelope-open")" aria-hidden="true"></i>
-                                    @(m.IsRead ? "Mark unread" : "Mark read")
-                                </button>
-                            </form>
+                            <div class="cm-actions">
+                                <a href="@ReplyLink(m)" class="btn btn-sm cm-action cm-action-reply">
+                                    <i class="bi bi-reply" aria-hidden="true"></i>
+                                    Reply by email
+                                </a>
+                                <form asp-action="MarkRead" asp-route-id="@m.ContactMessageId" method="post">
+                                    <button class="btn btn-sm cm-action">
+                                        <i class="bi @(m.IsRead ? "bi-envelope" : "bi-envelope-open")" aria-hidden="true"></i>
+                                        @(m.IsRead ? "Mark unread" : "Mark read")
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                 }

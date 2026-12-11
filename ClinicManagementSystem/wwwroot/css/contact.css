@@ -347,6 +347,25 @@
         color: #0f4f4a;
     }
 
+.cm-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .4rem;
+}
+
+.cm-action-reply {
+    background: #166e68;
+    border-color: #166e68;
+    color: #fff;
+}
+
+    .cm-action-reply:hover {
+        background: #0f4f4a;
+        border-color: #0f4f4a;
+        color: #fff;
+    }
+
 @media (max-width: 767.98px) {
     .cm-counts {
         margin-top: .75rem;
