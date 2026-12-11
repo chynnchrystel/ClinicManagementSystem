@@ -1,6 +1,6 @@
 # Entity Relationship Diagram & Database Design
 
-Database: **MySQL 8** schema `carewell_clinic_db` (utf8mb4). Created by EF Core migration
+Database: **MySQL 8** schema `paayo_clinic_db` (utf8mb4). Created by EF Core migration
 `20261130071302_InitialCreate` (`ClinicManagementSystem/Migrations`). SQL equivalent:
 `Database/01_schema_from_migrations.sql`.
 
@@ -171,7 +171,7 @@ inserts inside a **SERIALIZABLE transaction**, so two concurrent requests cannot
 
 | File | Purpose |
 |---|---|
-| `Database/00_create_database_and_user.sql` | creates `carewell_clinic_db` and a least-privilege `clinic_app` user |
+| `Database/00_create_database_and_user.sql` | creates `paayo_clinic_db` and a least-privilege `clinic_app` user |
 | `Database/01_schema_from_migrations.sql` | all `CREATE TABLE`, PK, FK and index statements (generated with `dotnet ef migrations script`) |
 | `Database/02_sample_data.sql` | fictional sample `INSERT` statements for every domain table |
 

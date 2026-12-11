@@ -55,7 +55,10 @@ public class DoctorsController : AppController
         ViewBag.ShowArchived = showArchived && IsAdmin;
         var vm = new DoctorListViewModel
         {
-            Search = search, SpecializationId = specializationId, Availability = availability, CanManage = IsAdmin,
+            Search = search,
+            SpecializationId = specializationId,
+            Availability = availability,
+            CanManage = IsAdmin,
             Specializations = await SpecializationOptions(specializationId, includeInactive: true),
             Doctors = await PaginatedList<Doctor>.CreateAsync(query.OrderBy(d => d.LastName).ThenBy(d => d.FirstName), page, 9)
         };
@@ -126,8 +129,13 @@ public class DoctorsController : AppController
         {
             var user = new ApplicationUser
             {
-                UserName = doctor.Email, Email = doctor.Email, EmailConfirmed = true, CreatedAt = _clock.Now(),
-                FirstName = doctor.FirstName, LastName = doctor.LastName, PhoneNumber = doctor.ContactNumber
+                UserName = doctor.Email,
+                Email = doctor.Email,
+                EmailConfirmed = true,
+                CreatedAt = _clock.Now(),
+                FirstName = doctor.FirstName,
+                LastName = doctor.LastName,
+                PhoneNumber = doctor.ContactNumber
             };
             var result = await _users.CreateAsync(user, model.InitialPassword!);
             if (!result.Succeeded)
@@ -137,7 +145,15 @@ public class DoctorsController : AppController
                 model.Specializations = await SpecializationOptions(model.SpecializationId);
                 return View(model);
             }
-            await _users.AddToRoleAsync(user, Roles.Doctor);
+            var role = await _users.AddToRoleAsync(user, Roles.Doctor);
+            if (!role.Succeeded)
+            {
+                // Returning without a commit rolls back the new login as well.
+                _images.Delete(doctor.ProfileImagePath);
+                foreach (var e in role.Errors) ModelState.AddModelError(string.Empty, e.Description);
+                model.Specializations = await SpecializationOptions(model.SpecializationId);
+                return View(model);
+            }
             doctor.UserId = user.Id;
         }
         _db.Doctors.Add(doctor);
@@ -156,10 +172,16 @@ public class DoctorsController : AppController
         if (d is null) return NotFound();
         return View(new DoctorFormViewModel
         {
-            DoctorId = d.DoctorId, FirstName = d.FirstName, LastName = d.LastName, Email = d.Email,
-            ContactNumber = d.ContactNumber, SpecializationId = d.SpecializationId,
-            ProfessionalDescription = d.ProfessionalDescription, LicenseNumber = d.LicenseNumber,
-            AvailabilityStatus = d.AvailabilityStatus, ExistingImagePath = d.ProfileImagePath,
+            DoctorId = d.DoctorId,
+            FirstName = d.FirstName,
+            LastName = d.LastName,
+            Email = d.Email,
+            ContactNumber = d.ContactNumber,
+            SpecializationId = d.SpecializationId,
+            ProfessionalDescription = d.ProfessionalDescription,
+            LicenseNumber = d.LicenseNumber,
+            AvailabilityStatus = d.AvailabilityStatus,
+            ExistingImagePath = d.ProfileImagePath,
             HasAccount = d.UserId is not null,
             Specializations = await SpecializationOptions(d.SpecializationId)
         });
@@ -348,22 +370,32 @@ public class DoctorsController : AppController
     {
         if (userId is null || await _users.FindByIdAsync(userId) is not { } user) return;
         user.IsActive = active;
-        await _users.SetLockoutEndDateAsync(user, active ? null : DateTimeOffset.MaxValue);
+        await _users.SetLockoutEndDateAsync(user, active ? null : ApplicationUser.LockedIndefinitely);
         if (!active) await _users.UpdateSecurityStampAsync(user); // invalidates cookies already issued
         await _users.UpdateAsync(user);
     }
 
     private async Task ValidateDoctorAsync(DoctorFormViewModel model)
     {
-        var license = model.LicenseNumber.Trim();
+        // Licenses are saved upper-case (see Apply), so compare the upper-case form.
+        var license = model.LicenseNumber.Trim().ToUpperInvariant();
         if (await _db.Doctors.AnyAsync(d => d.LicenseNumber == license && d.DoctorId != model.DoctorId))
             ModelState.AddModelError(nameof(model.LicenseNumber), "This license number is already registered.");
         // One email per doctor: login accounts are linked to the doctor profile by email.
         var email = model.Email?.Trim() ?? string.Empty;
         if (email.Length > 0 && await _db.Doctors.AnyAsync(d => d.Email == email && d.DoctorId != model.DoctorId))
             ModelState.AddModelError(nameof(model.Email), "Another doctor already uses this email address.");
-        if (model.SpecializationId.HasValue && !await _db.Specializations.AnyAsync(s => s.SpecializationId == model.SpecializationId))
-            ModelState.AddModelError(nameof(model.SpecializationId), "Invalid specialization.");
+        if (model.SpecializationId.HasValue)
+        {
+            var spec = await _db.Specializations.AsNoTracking().FirstOrDefaultAsync(s => s.SpecializationId == model.SpecializationId);
+            // An inactive specialization is only kept when the doctor already has it (the form offers it only then).
+            var currentSpecId = model.DoctorId == 0 ? (int?)null
+                : await _db.Doctors.Where(d => d.DoctorId == model.DoctorId).Select(d => (int?)d.SpecializationId).FirstOrDefaultAsync();
+            if (spec is null)
+                ModelState.AddModelError(nameof(model.SpecializationId), "Invalid specialization.");
+            else if (spec.Status != RecordStatus.Active && spec.SpecializationId != currentSpecId)
+                ModelState.AddModelError(nameof(model.SpecializationId), $"{spec.Name} is inactive and cannot be assigned.");
+        }
         if (model.ProfileImage is { Length: > ImageUploadService.MaxBytes })
             ModelState.AddModelError(nameof(model.ProfileImage), "Profile images must be 2 MB or smaller.");
     }

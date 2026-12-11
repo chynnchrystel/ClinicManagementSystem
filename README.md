@@ -10,14 +10,14 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 | Database | **MySQL 8** via Entity Framework Core 10 (Oracle `MySql.EntityFrameworkCore` 10.0.12) |
 | Auth | ASP.NET Core Identity (hashed passwords, roles, lockout) |
 | UI | Bootstrap 5, Bootstrap Icons, Chart.js, Fetch API (AJAX), jQuery Validation |
-| Tests | **Playwright for .NET + NUnit** end-to-end UI tests (39 test cases across 5 features) |
+| Tests | **Playwright for .NET + NUnit** end-to-end UI tests (34 test cases across 5 features) |
 
 ## Quick start
 
 ```powershell
 # 1. Store your MySQL connection string outside source control
 cd ClinicManagementSystem
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=carewell_clinic_db;user=root;password=<your password>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=paayo_clinic_db;user=root;password=<your password>"
 
 # 2. Run (migrations + demo data are applied automatically on first start)
 dotnet run --launch-profile http
@@ -58,7 +58,7 @@ Clinic Appointment System/
 │  ├─ Views/                         Razor views + partials (one folder per controller, Shared/)
 │  ├─ wwwroot/                       css/site.css, js/*.js, images/, lib/ (Bootstrap, jQuery)
 │  ├─ Migrations/                    EF Core migrations
-│  ├─ Tests/ClinicManagementSystem.Tests/   Playwright + NUnit UI tests (page objects, 39 test cases)
+│  ├─ Tests/ClinicManagementSystem.Tests/   Playwright + NUnit UI tests (page objects, 34 test cases)
 │  ├─ Program.cs, appsettings.json, ClinicManagementSystem.csproj
 ├─ Database/                         MySQL scripts (create DB/user, schema, sample data)
 └─ Docs/                             SRS, ERD, installation guide, test cases, presentation

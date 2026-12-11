@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.AppointmentBooking;
 
-/// <summary>F-02 – Appointment Booking (Test Plan TP-001, section 7.2; FR-09 … FR-15). TC-09 … TC-15.</summary>
+/// <summary>F-02 – Appointment Booking (Test Plan TP-001, section 7.2; FR-BOOK-01 … FR-BOOK-07). TC-BOOK-01 … TC-BOOK-07.</summary>
 [TestFixture, Category("F-02"), Category("AppointmentBooking")]
 public class AppointmentBookingTests : BaseTest
 {
@@ -146,9 +146,9 @@ public class AppointmentBookingTests : BaseTest
         await Expect(Booking.ValidationSummary).ToContainTextAsync("The selected time is outside the doctor's available schedule.");
     }
 
-   
 
-    [Test, Description("F-02 · TC-BOOK-08 · Accuracy: the saved appointment shows exactly what was entered, with a 'Requested' history entry.")]
+
+    [Test, Description("F-02 · TC-BOOK-07 · Accuracy: the saved appointment shows exactly what was entered, with a 'Requested' history entry.")]
     public async Task TC_BOOK_07_SavedAppointmentMatchesWhatWasEntered()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);

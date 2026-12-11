@@ -7,7 +7,7 @@ using static Microsoft.Playwright.Assertions;
 namespace ClinicManagementSystem.Tests.Tests.PatientManagement;
 
 /// <summary>
-/// F-01 – Patient Management (Test Plan TP-001, section 7.1; SRS FR-01 … FR-08).
+/// F-01 – Patient Management (Test Plan TP-001, section 7.1; FR-PAT-01 … FR-PAT-08). TC-PAT-01 … TC-PAT-08.
 /// Every test starts with the required user already signed in; T = the frozen clinic date (2030-01-08).
 /// </summary>
 [TestFixture, Category("F-01"), Category("PatientManagement")]

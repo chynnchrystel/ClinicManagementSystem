@@ -93,7 +93,7 @@ public class ResetPasswordViewModel
     public string ConfirmPassword { get; set; } = string.Empty;
 }
 
-public class ChangePasswordViewModel 
+public class ChangePasswordViewModel
 {
     [Required, DataType(DataType.Password), Display(Name = "Current Password")]
     public string CurrentPassword { get; set; } = string.Empty;

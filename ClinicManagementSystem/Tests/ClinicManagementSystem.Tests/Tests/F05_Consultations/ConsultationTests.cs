@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.Consultations;
 
-/// <summary>F-05 – Consultation Records (Test Plan TP-001, section 7.5; FR-29 … FR-34). TC-29 … TC-34.</summary>
+/// <summary>F-05 – Consultation Records (Test Plan TP-001, section 7.5; FR-CON-01 … FR-CON-06). TC-CON-01 … TC-CON-06.</summary>
 [TestFixture, Category("F-05"), Category("Consultations")]
 public class ConsultationTests : BaseTest
 {
@@ -63,7 +63,7 @@ public class ConsultationTests : BaseTest
     }
 
 
-    [Test, Description("F-05 · TC-CON-05 · Business rule: a Finalized record's clinical notes are locked; only the patient summary can change.")]
+    [Test, Description("F-05 · TC-CON-03 · Business rule: a Finalized record's clinical notes are locked; only the patient summary can change.")]
     public async Task TC_CON_03_FinalizedRecordIsLocked()
     {
         var id = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);
@@ -83,7 +83,7 @@ public class ConsultationTests : BaseTest
         Assert.That(saved.PatientSummary, Is.EqualTo("Updated: rest for three more days."));
     }
 
-    [Test, Description("F-05 · TC-CON-06 · Invalid: releasing to the patient without a patient summary is rejected.")]
+    [Test, Description("F-05 · TC-CON-04 · Invalid: releasing to the patient without a patient summary is rejected.")]
     public async Task TC_CON_04_ReleaseWithoutSummaryIsRejected()
     {
         var id = await ArrangeAppointmentAsync(AppointmentStatus.Approved, ClinicDates.Today);
@@ -98,7 +98,7 @@ public class ConsultationTests : BaseTest
         Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Approved));
     }
 
-    [Test, Description("F-05 · TC-CON-07 · Accuracy: the patient sees only the released summary and follow-up date, never the clinical notes.")]
+    [Test, Description("F-05 · TC-CON-05 · Accuracy: the patient sees only the released summary and follow-up date, never the clinical notes.")]
     public async Task TC_CON_05_PatientSeesOnlyReleasedSummary()
     {
         var visit = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);
@@ -123,7 +123,7 @@ public class ConsultationTests : BaseTest
         await Expect(summary.Content).Not.ToContainTextAsync("Draft finding");
     }
 
-    [Test, Description("F-05 · TC-CON-08 · Prohibited: a second consultation for the same appointment is not created; the doctor is sent to the existing one.")]
+    [Test, Description("F-05 · TC-CON-06 · Prohibited: a second consultation for the same appointment is not created; the doctor is sent to the existing one.")]
     public async Task TC_CON_06_NoDuplicateConsultation()
     {
         var id = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);

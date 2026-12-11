@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1 class="page-title">Consultation history</h1>
-        <p class="page-subtitle">@p.FullName · Patient #@p.PatientId · @p.Age yrs · @p.Gender</p>
+        <p class="page-subtitle">@p.FullName · Patient #@p.PatientId · @p.AgeOn(Clock.Today()) yrs · @p.Gender</p>
     </div>
     <a asp-controller="Patients" asp-action="Details" asp-route-id="@p.PatientId" class="btn btn-light"><i class="bi bi-person me-1"></i>Patient profile</a>
 </div>

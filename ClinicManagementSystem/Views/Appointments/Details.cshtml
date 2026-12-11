@@ -77,6 +77,25 @@
     </div>
 </div>
 
+@if (Model.PatientInactive && !Model.IsPatient && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
+{
+    <div class="alert alert-warning d-flex gap-2 align-items-start mb-3" role="alert" data-patient-inactive>
+        <i class="bi bi-person-slash mt-1"></i>
+        <div>
+            <strong>@a.Patient.FullName's patient record is inactive.</strong>
+            This visit cannot be rescheduled or approved.
+            @if (Model.IsStaff)
+            {
+                <span>Reactivate the patient under <a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId">Patients</a> first, or cancel this visit.</span>
+            }
+            else
+            {
+                <span>Please ask the front desk to reactivate the patient, or close the visit.</span>
+            }
+        </div>
+    </div>
+}
+
 @* ================= What happens next ================= *@
 <div class="card next-step next-step-@tone mb-3">
     <div class="card-body p-4">
@@ -194,7 +213,7 @@
                     <div><div class="label">Time</div><div class="value">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</div></div>
                     <div><div class="label">Patient</div><div class="value">
                         @if (Model.CanViewPatient) { <a asp-controller="Patients" asp-action="Details" asp-route-id="@a.PatientId">@a.Patient.FullName</a> } else { @a.Patient.FullName }
-                        <span class="d-block small text-muted">@a.Patient.Age yrs · @a.Patient.ContactNumber</span></div></div>
+                        <span class="d-block small text-muted">@a.Patient.AgeOn(Clock.Today()) yrs · @a.Patient.ContactNumber</span></div></div>
                     <div><div class="label">Doctor</div><div class="value">
                         <a asp-controller="Doctors" asp-action="Details" asp-route-id="@a.DoctorId">@a.Doctor.FullName</a>
                         <span class="d-block small text-teal">@a.Doctor.Specialization?.Name</span></div></div>

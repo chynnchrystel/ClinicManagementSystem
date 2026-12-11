@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.AppointmentWorkflow;
 
-/// <summary>F-03 – Appointment Status Workflow (Test Plan TP-001, section 7.3; FR-16 … FR-22). TC-16 … TC-22.</summary>
+/// <summary>F-03 – Appointment Status Workflow (Test Plan TP-001, section 7.3; FR-WF-01 … FR-WF-07). TC-WF-01 … TC-WF-07.</summary>
 [TestFixture, Category("F-03"), Category("AppointmentWorkflow")]
 public class AppointmentWorkflowTests : BaseTest
 {
@@ -144,5 +144,5 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.ActionLink("Reschedule")).ToBeVisibleAsync();
     }
 
-   
+
 }
