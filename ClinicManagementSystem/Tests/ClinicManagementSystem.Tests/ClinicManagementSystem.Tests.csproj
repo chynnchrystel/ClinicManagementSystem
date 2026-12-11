@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    End-to-end UI tests for the CareWell clinic system: Playwright for .NET + NUnit.
+    End-to-end UI tests for the Paayo clinic system: Playwright for .NET + NUnit.
     Each test starts the real web app on a local port (in-memory SQLite database, fixed clinic clock)
     and drives it through a real browser using page objects.
   -->

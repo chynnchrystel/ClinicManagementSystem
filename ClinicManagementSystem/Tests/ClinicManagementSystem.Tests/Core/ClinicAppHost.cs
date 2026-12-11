@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace ClinicManagementSystem.Tests.Core;
 
 /// <summary>
-/// Runs the real CareWell web application on a free local port so a browser can reach it.
+/// Runs the real Paayo Clinic web application on a free local port so a browser can reach it.
 /// Everything is the production code (controllers, views, Identity, anti-forgery, business rules);
 /// only two things are swapped for the test:
 ///   * the database: MySQL → a private in-memory SQLite database seeded with the demo data;

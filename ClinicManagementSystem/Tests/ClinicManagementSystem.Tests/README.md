@@ -1,6 +1,6 @@
-# CareWell – UI Test Suite (Playwright for .NET + NUnit)
+# Paayo Clinic – UI Test Suite (Playwright for .NET + NUnit)
 
-End-to-end tests that drive the real CareWell web app through a real browser.
+End-to-end tests that drive the real Paayo Clini web app through a real browser.
 They cover the five features of Test Plan TP-001 with 39 test cases (TC-01 … TC-08, TC-BOOK, TC-WF, TC-SCH, TC-CON).
 
 ## How it works

@@ -1,5 +1,5 @@
 ﻿/* ==========================================================================
-   CareWell – shared client-side behaviour
+   Paayo Clinic – shared client-side behaviour
    - App.toast / App.post / App.loading helpers used by page scripts
    - Responsive sidebar
    - Confirmation dialogs for any <form data-confirm="...">
