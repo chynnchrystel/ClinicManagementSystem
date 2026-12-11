@@ -22,9 +22,7 @@ public sealed class PatientFormPage : BasePage
 
     public async Task FillAsync(PatientData data)
     {
-        // The browser enforces some limits itself (maxlength on the names, max = today on the date picker).
-        // Remove them so the value under test reaches the server, as section 4.5 of the test plan describes
-        // for values the UI would block.
+        // Remove browser-side limits so the value under test reaches the server (test plan section 4.5).
         await Page.Locator("#FirstName, #LastName").EvaluateAllAsync<bool>("els => { els.forEach(e => e.removeAttribute('maxlength')); return true; }");
         await Page.Locator("#DateOfBirth").EvaluateAsync("el => el.removeAttribute('max')");
         await Page.Locator("#FirstName").FillAsync(data.FirstName);
@@ -39,10 +37,7 @@ public sealed class PatientFormPage : BasePage
     /// <summary>Clicks "Register patient" as a user would (client-side validation runs first).</summary>
     public Task SaveAsync() => SubmitAsync(SubmitButton);
 
-    /// <summary>
-    /// Submits the form without the browser's client-side checks, so the SERVER validation is what
-    /// answers (required field, length, date-of-birth range, unique e-mail).
-    /// </summary>
+    /// <summary>Submits without the browser's checks, so the SERVER validation answers.</summary>
     public async Task ForceSaveAsync()
     {
         await Page.RunAndWaitForPageLoadAsync(() =>

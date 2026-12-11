@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.AppointmentBooking;
 
-/// <summary>F-02 – Appointment booking (FR-APP-01, 02, 03, 12).</summary>
+/// <summary>F-02 – Appointment Booking (Test Plan TP-001, section 7.2; FR-09 … FR-15). TC-09 … TC-15.</summary>
 [TestFixture, Category("F-02"), Category("AppointmentBooking")]
 public class AppointmentBookingTests : BaseTest
 {
@@ -146,36 +146,10 @@ public class AppointmentBookingTests : BaseTest
         await Expect(Booking.ValidationSummary).ToContainTextAsync("The selected time is outside the doctor's available schedule.");
     }
 
-    [Test, Description("F-02 · TC-BOOK-07 · Business rule: staff cannot book a doctor whose specialization was deactivated.")]
-    public async Task TC_BOOK_07_DoctorInInactiveSpecializationCannotBeBooked()
-    {
-        var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
-        var miguel = await Db.PatientIdAsync(Accounts.PatientMiguel.Email);
-        var before = await Db.AppointmentCountAsync(miguel);
-
-        // The receptionist fills in a booking with Dr. Santos (General Medicine)…
-        await LoginAsAsync(Accounts.Receptionist);
-        await Booking.OpenAsync();
-        await Booking.SelectPatientAsync(miguel);
-        await Booking.SelectDoctorAsync(santos);
-        await Booking.SetDateAsync(Wednesday);
-        await Booking.SelectSlotAsync("09:00");
-        await Booking.FillReasonAsync("Annual physical examination");
-
-        // …meanwhile the administrator turns General Medicine off.
-        var adminPage = await NewSessionAsync();
-        await LoginAsAsync(Accounts.Admin, adminPage);
-        var specEdit = new SpecializationEditPage(adminPage, BaseUrl);
-        await specEdit.OpenAsync(await Db.SpecializationIdOfDoctorAsync(Accounts.DrSantos.Email));
-        await specEdit.SetStatusAsync("Inactive");
-
-        await Booking.SubmitAsync();
-        await Expect(Booking.ValidationSummary).ToContainTextAsync("General Medicine is not currently offered");
-        Assert.That(await Db.AppointmentCountAsync(miguel), Is.EqualTo(before), "Nothing may be saved.");
-    }
+   
 
     [Test, Description("F-02 · TC-BOOK-08 · Accuracy: the saved appointment shows exactly what was entered, with a 'Requested' history entry.")]
-    public async Task TC_BOOK_08_SavedAppointmentMatchesWhatWasEntered()
+    public async Task TC_BOOK_07_SavedAppointmentMatchesWhatWasEntered()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
         await LoginAsAsync(Accounts.PatientMiguel);

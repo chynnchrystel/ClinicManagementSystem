@@ -7,11 +7,9 @@ public sealed class MyProfilePage : BasePage
 
     public ILocator ContactNumber => Page.Locator("#ContactNumber");
 
-    /// <summary>Any input for a field the patient may NOT change (should not exist on this page).</summary>
     public ILocator LockedFieldInputs =>
         Page.Locator("form #FirstName, form #LastName, form #DateOfBirth, form #Gender, form #Email");
 
-    /// <summary>The read-only value shown on the profile card, e.g. "Date of birth" or "Gender".</summary>
     public ILocator ReadOnlyValue(string label) =>
         Page.Locator(".summary-row").Filter(new() { Has = Page.Locator(".k", new() { HasTextString = label }) })
             .Locator(".v");

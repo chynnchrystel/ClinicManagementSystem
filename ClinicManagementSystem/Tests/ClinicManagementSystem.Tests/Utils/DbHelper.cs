@@ -33,13 +33,7 @@ public sealed class DbHelper
 
     public Task<ConsultationRecord?> ConsultationForAppointmentAsync(int appointmentId) =>
         _app.WithDbAsync(db => db.ConsultationRecords.AsNoTracking().FirstOrDefaultAsync(c => c.AppointmentId == appointmentId));
-
-    public Task<int> ConsultationCountAsync(int appointmentId) =>
-        _app.WithDbAsync(db => db.ConsultationRecords.CountAsync(c => c.AppointmentId == appointmentId));
-
-    public Task<List<DoctorSchedule>> SchedulesAsync(int doctorId, DayOfWeek day) =>
-        _app.WithDbAsync(db => db.DoctorSchedules.AsNoTracking().Where(s => s.DoctorId == doctorId && s.AvailableDay == day).ToListAsync());
-
+    // ---------------------------------------------------------------- patients (F-01 Patient Management)
     public Task<Patient?> PatientByEmailAsync(string email) =>
         _app.WithDbAsync(db => db.Patients.AsNoTracking().FirstOrDefaultAsync(p => p.Email == email));
 
@@ -54,6 +48,11 @@ public sealed class DbHelper
 
     public Task<int> PatientCountAsync() =>
         _app.WithDbAsync(db => db.Patients.CountAsync());
+    public Task<int> ConsultationCountAsync(int appointmentId) =>
+        _app.WithDbAsync(db => db.ConsultationRecords.CountAsync(c => c.AppointmentId == appointmentId));
+
+    public Task<List<DoctorSchedule>> SchedulesAsync(int doctorId, DayOfWeek day) =>
+        _app.WithDbAsync(db => db.DoctorSchedules.AsNoTracking().Where(s => s.DoctorId == doctorId && s.AvailableDay == day).ToListAsync());
 
     public Task<int> SpecializationIdOfDoctorAsync(string email) =>
         _app.WithDbAsync(db => db.Doctors.Where(d => d.Email == email).Select(d => d.SpecializationId).SingleAsync());

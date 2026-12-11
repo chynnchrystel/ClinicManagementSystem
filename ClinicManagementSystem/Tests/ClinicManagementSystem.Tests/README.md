@@ -1,7 +1,9 @@
 # Paayo Clinic – UI Test Suite (Playwright for .NET + NUnit)
 
-End-to-end tests that drive the real Paayo Clini web app through a real browser.
-They cover the five features of Test Plan TP-001 with 39 test cases (TC-01 … TC-08, TC-BOOK, TC-WF, TC-SCH, TC-CON).
+End-to-end tests that drive the real Paayo Clinic web app through a real browser.
+They cover the five major features of Test Plan TP-001 with 34 test cases, numbered per feature:
+TC-PAT-01 … 08, TC-BOOK-01 … 07, TC-WF-01 … 07, TC-SCH-01 … 06 and TC-CON-01 … 06.
+Authentication is out of scope: every test signs in through a demo account as a precondition.
 
 ## How it works
 
@@ -30,21 +32,20 @@ ClinicManagementSystem.Tests/
 │  └─ FixedClinicClock.cs      The frozen TimeProvider
 ├─ Pages/                      Page objects (one per screen)
 │  ├─ BasePage.cs              Toasts, validation messages, confirm dialog, Access Denied
-│  ├─ LoginPage.cs  DashboardPage.cs  MyProfilePage.cs
-│  ├─ PatientFormPage.cs  PatientDetailsPage.cs  PatientsListPage.cs
+│  ├─ LoginPage.cs  RegisterPage.cs  DashboardPage.cs
 │  ├─ BookAppointmentPage.cs  AppointmentsListPage.cs  AppointmentDetailsPage.cs  ReschedulePage.cs
 │  ├─ DoctorSchedulesPage.cs  ScheduleFormPage.cs
 │  ├─ ConsultationFormPage.cs  VisitSummaryPage.cs
-│  └─ AdminPages.cs            Specialization edit page
+│  └─ AdminPages.cs            User and specialization edit pages
 ├─ TestData/
 │  ├─ Accounts.cs              Seeded demo accounts and their login tab
 │  └─ ClinicDates.cs           Dates derived from the frozen clock
 ├─ Tests/                      The test cases, one folder per feature
-│  ├─ PatientManagement/PatientManagementTests.cs      F-01  TC-01 … TC-08
-│  ├─ AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 08
-│  ├─ AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 08
-│  ├─ DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 07
-│  └─ Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 08
+│  ├─ PatientManagement/PatientManagementTests.cs  F-01  TC-PAT-01 … 08
+│  ├─ AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 07
+│  ├─ AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 07
+│  ├─ DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 06
+│  └─ Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 06
 ├─ Utils/
 │  ├─ DbHelper.cs              Arrange/check data in the test database
 │  └─ PageExtensions.cs        Wait for the next page after a form post
@@ -67,7 +68,7 @@ dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "
 ```
 
 ```powershell
-dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_03_DateOfBirthBoundaries"
+dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_AUTH_04"
 ```
 
 Watch the browser while the tests run:

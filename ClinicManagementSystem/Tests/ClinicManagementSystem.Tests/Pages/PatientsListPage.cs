@@ -1,6 +1,6 @@
-namespace ClinicManagementSystem.Tests.Pages;
+﻿namespace ClinicManagementSystem.Tests.Pages;
 
-/// <summary>/Patients – staff patient list with live (AJAX) search (wwwroot/js/patients.js).</summary>
+/// <summary>/Patients – staff patient list with live (AJAX) search.</summary>
 public sealed class PatientsListPage : BasePage
 {
     public PatientsListPage(IPage page, string baseUrl) : base(page, baseUrl) { }
@@ -13,7 +13,6 @@ public sealed class PatientsListPage : BasePage
 
     public Task OpenAsync() => GotoAsync("/Patients");
 
-    /// <summary>Types a search term; the table refreshes by itself after a short delay.</summary>
     public async Task SearchAsync(string term)
     {
         var refreshed = Page.WaitForResponseAsync(r => r.Url.Contains("/Patients") && r.Url.Contains("search="));
