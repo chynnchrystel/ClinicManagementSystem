@@ -66,7 +66,7 @@ public class DashboardController : AppController
             // Front-desk work: every Pending request except doctor proposals (those wait for the patient).
             // Overdue requests from earlier days are included and sort first – they still need a new time.
             PendingRequests = await _db.Appointments.AsNoTracking()
-                .Include(a => a.Patient).Include(a => a.Doctor)
+                .Include(a => a.Patient).Include(a => a.Doctor).ThenInclude(d => d!.Specialization)
                 .Where(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation)
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(6).ToListAsync(),
             DeskRequestCount = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation),

@@ -4,137 +4,269 @@
     var hour = Model.Now.Hour;
     var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
     var open = Model.TodayAppointments.Count(a => a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled);
+    var todayRows = Model.OverdueAppointments.Concat(Model.TodayAppointments).ToList();
 }
-<div class="card welcome-banner mb-4">
-    <div class="card-body p-4 position-relative" style="z-index:1">
-        <div class="small opacity-75">@Model.Now.ToString("dddd, MMMM d")</div>
-        <h1 class="h3 fw-bold mb-1">@greeting, @Model.Doctor.FullName</h1>
-        <div class="opacity-75">
-            @if (open > 0) { <text>You have <strong>@open</strong> patient(s) to see today.</text> }
-            else { <text>No more patients waiting today.</text> }
-            @if (Model.DraftConsultations > 0) { <text> · @Model.DraftConsultations consultation note(s) still in draft.</text> }        </div>
-    </div>
-</div>
+<div class="home-page">
 
-<div class="alert alert-light border small mb-4">
-    <i class="bi bi-lightbulb text-warning me-1"></i>
-    <strong>Your part:</strong> the front desk approves appointment requests. When a patient is due, click
-    <strong>Start consultation</strong>, write your notes, and save. That also marks the visit as <span class="badge rounded-pill badge-soft-success">Completed</span>.
-    If a confirmed patient arrives before their date, use <strong>Start consultation early</strong> on the appointment.
-</div>
+    <section class="home-hero" id="homeHero" aria-label="Doctor overview">
+        <div class="hero-slides" aria-hidden="true">
+            <img class="hero-slide" src="~/images/hero-1.jpg" alt="" />
+            <img class="hero-slide" src="~/images/hero-2.jpg" alt="" />
+            <img class="hero-slide" src="~/images/hero-3.jpg" alt="" />
+        </div>
+        <div class="hero-shade"></div>
 
-<div class="row g-3">
-    <div class="col-xl-8">
-        <div class="card table-card mb-3">
-            <div class="card-header"><h2 class="card-title">Today's Appointments</h2><a asp-controller="Appointments" asp-action="Index" class="small">All my appointments</a></div>
-            <div class="list-group list-group-flush">
-                @* Overdue visits from earlier days come first, then today's list. Every overdue row is
-                   highlighted and says what has to happen next. *@
-                @foreach (var a in Model.OverdueAppointments.Concat(Model.TodayAppointments))
+        <div class="hero-notch">
+            <a asp-controller="Appointments" asp-action="Calendar" class="btn btn-light btn-sm"><i class="bi bi-calendar3 me-1"></i>Calendar</a>
+            <a asp-controller="DoctorSchedules" asp-action="Index" class="btn btn-light btn-sm"><i class="bi bi-clock-history me-1"></i>My Schedule</a>
+            <a asp-controller="Appointments" asp-action="Index" class="btn btn-primary btn-sm"><i class="bi bi-calendar2-week me-1"></i>My Appointments</a>
+        </div>
+
+        <div class="hero-content">
+            <h1 class="hero-title">@greeting, @Model.Doctor.FullName</h1>
+            <p class="hero-sub">
+                @if (open > 0)
                 {
-                    var canStart = a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled;
-                    var overdue = AppointmentStatusRules.IsAnyOverdue(a, Model.Now);
-                    var earlierDay = a.AppointmentDate.Date < Model.Now.Date;
-                    @* Fixed boxes: [time] [patient + reason] [status], then the actions on their own line.
-                       Long names/reasons are cut off with "…" (full text on hover) so nothing shifts. *@
-                    <div class="list-group-item today-row @(overdue ? "is-overdue" : "")">
-                        <div class="today-row-time">
-                            @if (overdue)
-                            {
-                                <div class="today-time is-late">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")@if (earlierDay) {<small> · @a.AppointmentDate.ToString("MMM d")</small>}</div>
-                            }
-                            else
-                            {
-                                <div class="today-time">@DateTime.Today.Add(a.AppointmentTime).ToString("h:mm")<small>@DateTime.Today.Add(a.AppointmentTime).ToString("tt")</small></div>
-                            }
-                        </div>
-                        <div class="today-row-info">
-                            <div class="fw-semibold text-truncate" title="@a.Patient!.FullName">@a.Patient.FullName <span class="text-muted small fw-normal">· @a.Patient.Age yrs · @a.Patient.Gender</span></div>
-                            <div class="small text-muted text-truncate" title="@a.ReasonForVisit">@a.ReasonForVisit</div>
-                            @if (overdue)
-                            {
-                                <div class="small fw-semibold overdue-note mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>@(canStart ? "Needs action" : "Front desk must reschedule")</div>
-                            }
-                        </div>
-                        <div class="today-row-status">
-                            <partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue }' />
-                        </div>
-                        <div class="today-row-actions">
-                            @if (canStart)
-                            {
-                                <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-sm btn-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
-                            }
-                            else if (a.Status == AppointmentStatus.Pending && !overdue)
-                            {
-                                <span class="small text-muted">Waiting for front desk</span>
-                            }
-                            @if (canStart && overdue)
-                            {
-                                @* Patient did not come / visit can't happen: propose a new time or cancel (reason required). *@
-                                <a asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-calendar-event me-1"></i>Request new time</a>
-                                <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-inline"
-                                      data-confirm="Mark this visit as a no-show? It will be closed and the patient will see that they did not attend." data-confirm-title="Patient did not come"
-                                      data-confirm-ok="Mark no-show" data-confirm-variant="danger" data-confirm-remarks="true">
-                                    <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="noshow" />
-                                    <button class="btn btn-sm btn-light text-danger"><i class="bi bi-person-x me-1"></i>No-show</button>
-                                </form>
-                                <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-inline"
-                                      data-confirm="Cancel this overdue visit? The patient and the front desk will see your reason." data-confirm-title="Cancel appointment"
-                                      data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="required">
-                                    <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
-                                    <button class="btn btn-sm btn-light text-danger"><i class="bi bi-x-circle me-1"></i>Cancel</button>
-                                </form>
-                            }
-                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-light">Open</a>
-                        </div>
-                    </div>
+                    <text>You have <strong>@open</strong> patient(s) to see today.</text>
                 }
-                @if (!Model.TodayAppointments.Any() && !Model.OverdueAppointments.Any())
+                else
                 {
-                    <div class="empty-state py-4"><div class="empty-icon"><i class="bi bi-cup-hot"></i></div><div>No appointments scheduled for today.</div></div>
+                    <text>No more patients waiting today.</text>
+                }
+            </p>
+            <div class="hero-chips">
+                <span class="hero-chip"><i class="bi bi-calendar3"></i>@Model.Now.ToString("dddd, MMMM d, yyyy")</span>
+                @if (Model.DraftConsultations > 0)
+                {
+                    <a asp-controller="Consultations" asp-action="Index" asp-route-status="Draft" class="hero-chip text-decoration-none"><i class="bi bi-journal-medical"></i>@Model.DraftConsultations note(s) in draft</a>
                 }
             </div>
         </div>
 
-        <div class="card table-card">
-            <div class="card-header"><h2 class="card-title">Coming up</h2><a asp-controller="Appointments" asp-action="Calendar" class="small">Calendar</a></div>
-            <div class="list-group list-group-flush">
-                @foreach (var a in Model.UpcomingAppointments)
-                {
-                    <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                        <span><strong>@a.AppointmentDate.ToString("ddd, MMM d")</strong> · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt") — @a.Patient!.FullName
-                            <span class="d-block small text-muted">@a.ReasonForVisit</span></span>
-                        <partial name="_StatusBadge" model="a.Status" />
-                    </a>
-                }
-                @if (!Model.UpcomingAppointments.Any()) { <div class="text-muted text-center py-4 small">Nothing scheduled yet.</div> }
+        <div class="hero-dots">
+            <button type="button" class="hero-dot" aria-label="Show photo 1"></button>
+            <button type="button" class="hero-dot" aria-label="Show photo 2"></button>
+            <button type="button" class="hero-dot" aria-label="Show photo 3"></button>
+        </div>
+    </section>
+
+    <div class="row g-3 mb-4 home-stats">
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-person-check"></i></div>
+                <div><div class="stat-value">@open</div><div class="stat-label">Patients to see today</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+                <div><div class="stat-value">@Model.CompletedThisMonth</div><div class="stat-label">Completed this month</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card">
+                <div class="stat-icon"><i class="bi bi-people"></i></div>
+                <div><div class="stat-value">@Model.TotalPatients</div><div class="stat-label">Patients you have seen</div></div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a asp-controller="Consultations" asp-action="Index" asp-route-status="Draft" class="card stat-card text-body">
+                <div class="stat-icon"><i class="bi bi-journal-medical"></i></div>
+                <div><div class="stat-value">@Model.DraftConsultations</div><div class="stat-label">Draft consultation notes</div></div>
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-light border small mb-4">
+        <i class="bi bi-lightbulb text-warning me-1"></i>
+        <strong>Your part:</strong> the front desk approves appointment requests. When a patient is due, click
+        <strong>Start consultation</strong>, write your notes, and save. That also marks the visit as <span class="badge rounded-pill badge-soft-success">Completed</span>.
+        If a confirmed patient arrives before their date, use <strong>Start consultation early</strong> on the appointment.
+    </div>
+
+    <div class="approvals-band">
+        <div class="card table-card attention-card">
+            <div class="card-header">
+                <h2 class="card-title d-flex align-items-center">
+                    <span class="approvals-icon"><i class="bi bi-calendar-check"></i></span>
+                    Today's Appointments
+                    <span class="badge rounded-pill badge-soft-warning ms-2">@todayRows.Count</span>
+                </h2>
+                <a asp-controller="Appointments" asp-action="Index" class="small">All my appointments</a>
+            </div>
+            @if (!todayRows.Any())
+            {
+                <div class="empty-state py-4"><div class="empty-icon"><i class="bi bi-cup-hot"></i></div><div>No appointments scheduled for today.</div></div>
+            }
+            else
+            {
+                <div class="band-appt-list">
+                    @foreach (var a in todayRows)
+                    {
+                        var canStart = a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled;
+                        var overdue = AppointmentStatusRules.IsAnyOverdue(a, Model.Now);
+                        <div class="card-body band-appt @(overdue ? "is-overdue" : "")">
+                            <div class="row g-4 align-items-center">
+
+                                <div class="col-lg-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar avatar-md">@($"{a.Patient!.FirstName[0]}{a.Patient.LastName[0]}")</span>
+                                        <div>
+                                            <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="fw-semibold text-body">@a.Patient.FullName</a>
+                                            <div class="small text-teal">@a.Patient.Age yrs · @a.Patient.Gender</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="summary-row"><span class="k">When</span><span class="v">@a.AppointmentDate.ToString("ddd, MMM d") · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt")</span></div>
+                                    <div class="summary-row"><span class="k">Reason</span><span class="v">@a.ReasonForVisit</span></div>
+                                    <div class="summary-row"><span class="k">Status</span><span class="v"><partial name="_StatusBadge" model="a.Status" view-data='new ViewDataDictionary(ViewData) { ["Overdue"] = overdue }' /></span></div>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="small mb-3 @(overdue ? "overdue-note fw-semibold" : canStart ? "text-success" : "text-warning-emphasis")">
+                                        @if (overdue)
+                                        {
+                                            <text><i class="bi bi-exclamation-triangle-fill me-1"></i>@(canStart ? "Past its time. Needs action." : "Past its time. Front desk must reschedule.")</text>
+                                        }
+                                        else if (canStart)
+                                        {
+                                            <text><i class="bi bi-check-circle me-1"></i>Confirmed. Start when the patient is in.</text>
+                                        }
+                                        else if (a.Status == AppointmentStatus.Pending)
+                                        {
+                                            <text><i class="bi bi-hourglass-split me-1"></i>Waiting for the front desk to confirm.</text>
+                                        }
+                                    </div>
+                                    @if (canStart)
+                                    {
+                                        <a asp-controller="Consultations" asp-action="Create" asp-route-appointmentId="@a.AppointmentId" class="btn btn-primary w-100"><i class="bi bi-clipboard2-pulse me-1"></i>Start consultation</a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="btn btn-soft-primary w-100">Open appointment</a>
+                                    }
+                                    @if (canStart && overdue)
+                                    {
+                                        <div class="d-flex flex-wrap gap-1 mt-2">
+                                            <a asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning flex-fill"><i class="bi bi-calendar-event me-1"></i>New time</a>
+                                            <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-flex flex-fill"
+                                                  data-confirm="Mark this visit as a no-show? It will be closed and the patient will see that they did not attend." data-confirm-title="Patient did not come"
+                                                  data-confirm-ok="Mark no-show" data-confirm-variant="danger" data-confirm-remarks="true">
+                                                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="noshow" />
+                                                <button class="btn btn-sm btn-light text-danger w-100"><i class="bi bi-person-x me-1"></i>No-show</button>
+                                            </form>
+                                            <form asp-controller="Appointments" asp-action="ChangeStatus" method="post" class="d-flex flex-fill"
+                                                  data-confirm="Cancel this overdue visit? The patient and the front desk will see your reason." data-confirm-title="Cancel appointment"
+                                                  data-confirm-ok="Cancel appointment" data-confirm-variant="danger" data-confirm-remarks="required">
+                                                <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="cancel" />
+                                                <button class="btn btn-sm btn-light text-danger w-100"><i class="bi bi-x-circle me-1"></i>Cancel</button>
+                                            </form>
+                                        </div>
+                                    }
+                                    @if (canStart)
+                                    {
+                                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="d-block text-center small mt-2">Open appointment</a>
+                                    }
+                                </div>
+
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-3 home-lists">
+        <div class="col-xl-8">
+            <div class="card table-card h-100">
+                <div class="card-header"><h2 class="card-title">Coming up</h2><a asp-controller="Appointments" asp-action="Calendar" class="small">Calendar</a></div>
+                <div class="list-group list-group-flush">
+                    @foreach (var a in Model.UpcomingAppointments)
+                    {
+                        <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><strong>@a.AppointmentDate.ToString("ddd, MMM d")</strong> · @DateTime.Today.Add(a.AppointmentTime).ToString("h:mm tt") — @a.Patient!.FullName
+                                <span class="d-block small text-muted">@a.ReasonForVisit</span></span>
+                            <partial name="_StatusBadge" model="a.Status" />
+                        </a>
+                    }
+                    @if (!Model.UpcomingAppointments.Any()) { <div class="text-muted text-center py-4 small">Nothing scheduled yet.</div> }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card mb-3">
+                <div class="card-header"><h2 class="card-title">My weekly hours</h2><a asp-controller="DoctorSchedules" asp-action="Index" class="small">Edit</a></div>
+                <div class="card-body py-2">
+                    @foreach (var day in WeeklyScheduleViewModel.WeekOrder)
+                    {
+                        var blocks = Model.Schedules.Where(s => s.AvailableDay == day).OrderBy(s => s.StartTime).ToList();
+                        <div class="d-flex justify-content-between py-2 border-bottom small">
+                            <span class="fw-semibold">@day.ToString()[..3]</span>
+                            <span class="text-end">
+                                @if (blocks.Any()) { @string.Join(", ", blocks.Select(b => $"{DateTime.Today.Add(b.StartTime):h:mm tt}–{DateTime.Today.Add(b.EndTime):h:mm tt}")) }
+                                else { <span class="text-muted">Off</span> }
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body small">
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Requests awaiting front desk</span><strong>@Model.PendingCount</strong></div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-xl-4">
-        <div class="card mb-3">
-            <div class="card-header"><h2 class="card-title">My weekly hours</h2><a asp-controller="DoctorSchedules" asp-action="Index" class="small">Edit</a></div>
-            <div class="card-body py-2">
-                @foreach (var day in WeeklyScheduleViewModel.WeekOrder)
-                {
-                    var blocks = Model.Schedules.Where(s => s.AvailableDay == day).OrderBy(s => s.StartTime).ToList();
-                    <div class="d-flex justify-content-between py-2 border-bottom small">
-                        <span class="fw-semibold">@day.ToString()[..3]</span>
-                        <span class="text-end">
-                            @if (blocks.Any()) { @string.Join(", ", blocks.Select(b => $"{DateTime.Today.Add(b.StartTime):h:mm tt}–{DateTime.Today.Add(b.EndTime):h:mm tt}")) }
-                            else { <span class="text-muted">Off</span> }
-                        </span>
-                    </div>
-                }
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-body small">
-                <div class="d-flex justify-content-between py-1"><span class="text-muted">Completed this month</span><strong>@Model.CompletedThisMonth</strong></div>
-                <div class="d-flex justify-content-between py-1"><span class="text-muted">Patients you have seen</span><strong>@Model.TotalPatients</strong></div>
-                <div class="d-flex justify-content-between py-1"><span class="text-muted">Requests awaiting front desk</span><strong>@Model.PendingCount</strong></div>
-                <a asp-controller="Consultations" asp-action="Index" asp-route-status="Draft" class="d-flex justify-content-between py-1"><span>Draft consultation notes</span><strong>@Model.DraftConsultations</strong></a>
-            </div>
-        </div>
-    </div>
+
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var hero = document.getElementById('homeHero');
+            if (!hero) return;
+            var slides = hero.querySelectorAll('.hero-slide');
+            var dots = hero.querySelectorAll('.hero-dot');
+            if (!slides.length) return;
+
+            var INTERVAL = 6000;
+            var RESPECT_REDUCED_MOTION = true;
+            var current = Math.floor(Math.random() * slides.length);
+            var timer = null;
+            var hovering = false;
+            var reduce = RESPECT_REDUCED_MOTION && window.matchMedia &&
+                         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            function show(n) {
+                if (n >= slides.length) n = 0;
+                if (n < 0) n = slides.length - 1;
+                current = n;
+                slides.forEach(function (s, k) { s.classList.toggle('is-active', k === current); });
+                dots.forEach(function (d, k) { d.classList.toggle('is-active', k === current); });
+            }
+
+            function stop() { clearInterval(timer); timer = null; }
+            function start() {
+                stop();
+                if (reduce || hovering) return;
+                timer = setInterval(function () { show(current + 1); }, INTERVAL);
+            }
+
+            dots.forEach(function (d, k) {
+                d.addEventListener('click', function () { show(k); start(); });
+            });
+            hero.addEventListener('mouseenter', function () { hovering = true; stop(); });
+            hero.addEventListener('mouseleave', function () { hovering = false; start(); });
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) stop(); else start();
+            });
+
+            show(current);
+            start();
+        })();
+    </script>
+}
