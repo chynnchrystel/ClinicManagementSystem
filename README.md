@@ -17,7 +17,7 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 ```powershell
 # 1. Store your MySQL connection string outside source control
 cd ClinicManagementSystem
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=carewell_clinic_db;user=root;password=<your password>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=paayo_clinic_db;user=root;password=<your password>"
 
 # 2. Run (migrations + demo data are applied automatically on first start)
 dotnet run --launch-profile http

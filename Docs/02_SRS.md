@@ -405,7 +405,7 @@ Users: Doctor (create, edit own), Administrator (read-only), Patient (released s
 |---|---|
 | OS | Windows 10/11, Linux or macOS |
 | .NET SDK / runtime | 10.0 |
-| Database | MySQL Server 8.0 (database `carewell_clinic_db`) |
+| Database | MySQL Server 8.0 (database `paayo_clinic_db`) |
 | ORM | EF Core 10.0.12 + MySql.EntityFrameworkCore 10.0.12 |
 | Front-end | Bootstrap 5.3, Bootstrap Icons 1.11, Chart.js 4.4, jQuery 3.7 + jQuery Validation |
 | Testing | Playwright for .NET 1.65 + NUnit 4.4, Microsoft.AspNetCore.Mvc.Testing 10.0.12, SQLite provider; browser: Microsoft Edge (Chromium) |
@@ -591,7 +591,7 @@ flowchart TB
         S["Services<br/>AppointmentService · ScheduleService · ImageUploadService<br/>UserContextService · ActivityLogService"]
         M["Models / EF Core<br/>ApplicationDbContext"]
     end
-    DB[("MySQL 8<br/>carewell_clinic_db")]
+    DB[("MySQL 8<br/>paayo_clinic_db")]
 
     Browser -- "HTTP GET/POST, AJAX" --> MW --> C
     C -- "ViewModel" --> V -- "HTML / partial HTML" --> Browser
@@ -608,7 +608,7 @@ flowchart TB
 | Views | Strongly typed pages and partial views | Razor views bound to ViewModels |
 | Services | Business rules and transactions | AppointmentService, ScheduleService, ImageUploadService, UserContextService, ActivityLogService |
 | Models / EF Core | Entities and data access | ApplicationDbContext |
-| Database | Persistent storage | MySQL 8 (`carewell_clinic_db`) |
+| Database | Persistent storage | MySQL 8 (`paayo_clinic_db`) |
 
 **Request flow when a patient books an appointment**
 
