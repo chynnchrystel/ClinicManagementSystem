@@ -51,12 +51,22 @@
                 </div>
                 <div class="col-md-6">
                     <label asp-for="Password" class="form-label required"></label>
-                    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <button type="button" class="btn btn-light border password-toggle" data-toggle-password="#Password" aria-label="Show or hide password">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
                     <span asp-validation-for="Password" class="text-danger"></span>
                 </div>
                 <div class="col-md-6">
                     <label asp-for="ConfirmPassword" class="form-label required"></label>
-                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                    <div class="input-group">
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <button type="button" class="btn btn-light border password-toggle" data-toggle-password="#ConfirmPassword" aria-label="Show or hide password">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
                     <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
                 </div>
             </div>
