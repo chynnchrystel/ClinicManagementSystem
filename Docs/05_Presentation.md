@@ -1,4 +1,4 @@
-# Project Presentation – CareWell Clinic Appointment & Patient Management System
+# Project Presentation – Paayo Clinic Appointment & Patient Management System
 
 Target length: **8–9 minutes** (12 slides) + live demo. Times are guides.
 
@@ -6,11 +6,11 @@ Target length: **8–9 minutes** (12 slides) + live demo. Times are guides.
 
 ## Slide 1 – Title (0:20)
 
-**CareWell: Clinic Appointment & Patient Management System**
+**Paayo: Clinic Appointment & Patient Management System**
 ASP.NET Core MVC · MySQL · Entity Framework Core · Bootstrap 5
 *Team members · Course · Instructor · Date*
 
-> **Speaker notes:** Good morning. We are [names]. Today we present CareWell, a web application that helps a clinic manage patients, doctors, schedules, appointments and consultation records, built with ASP.NET Core MVC and MySQL.
+> **Speaker notes:** Good morning. We are [names]. Today we present Paayo, a web application that helps a clinic manage patients, doctors, schedules, appointments and consultation records, built with ASP.NET Core MVC and MySQL.
 
 ---
 
@@ -20,7 +20,7 @@ ASP.NET Core MVC · MySQL · Entity Framework Core · Bootstrap 5
 * Four roles: Administrator, Receptionist, Doctor, Patient
 * Covers the whole visit: registration → booking → approval → consultation → summary
 
-> **Speaker notes:** CareWell replaces paper logbooks with one secure database. Each user type gets their own portal: staff run the front desk, doctors manage their time and medical notes, and patients book and follow their visits online.
+> **Speaker notes:** Paayo replaces paper logbooks with one secure database. Each user type gets their own portal: staff run the front desk, doctors manage their time and medical notes, and patients book and follow their visits online.
 
 ---
 
@@ -95,7 +95,7 @@ Browser ──HTTP/AJAX──▶ Controller ──▶ Service ──▶ Model (E
 3. **Model / Service** – `AppointmentService.CreateAsync` opens a serializable transaction, uses `ApplicationDbContext` to check the doctor's `DoctorSchedule`, existing `Appointment`s and the patient's other bookings, then saves the `Appointment` and an `AppointmentHistory` row.
 4. **Controller → View** – on success it stores a toast message and redirects to `Details`; on failure it returns the same View with the error, so the user can pick another slot.
 
-> **Speaker notes:** This is the heart of MVC: the View only displays data, the Controller coordinates the request, and the Model layer – entities, DbContext and services – holds the data and business rules. Because the rules live in the service, the same logic serves the normal form, the AJAX endpoints and our unit tests.
+> **Speaker notes:** This is the heart of MVC: the View only displays data, the Controller coordinates the request, and the Model layer – entities, DbContext and services – holds the data and business rules. Because the rules live in the service, the same logic serves the normal form, the AJAX endpoints and our automated tests.
 
 ---
 
@@ -116,9 +116,9 @@ Browser ──HTTP/AJAX──▶ Controller ──▶ Service ──▶ Model (E
 Demo script (accounts in README; password `Demo@12345`):
 
 1. **Patient** `patient@clinic.local` – dashboard → *Book Appointment*: choose Cardiology → Dr. Lim → next Monday → pick a slot → submit → status **Pending**.
-2. **Receptionist** `reception@clinic.local` – Appointments → *Pending* tab → approve with ✓ (no page reload). Try booking the same slot for another patient → "already booked". Reschedule it.
-3. **Doctor** `dr.santos@clinic.local` – dashboard → today's appointment → *Record consultation* → release summary → appointment becomes **Completed**.
-4. **Patient** – *Consultation Summaries* shows only the released summary. Change the URL to another appointment ID → **Access denied**.
+2. **Receptionist** `reception@clinic.local` – Appointments → *Pending* tab → *Approve* (no page reload). Try booking the same slot for another patient → "already booked". Reschedule it.
+3. **Doctor** `dr.santos@clinic.local` – dashboard → today's appointment → *Start consultation* → release summary → appointment becomes **Completed**.
+4. **Patient** – *My Visit Summaries* shows only the released summary. Change the URL to another appointment ID → **Access denied**.
 5. **Admin** `admin@clinic.local` – dashboard charts, add a doctor with photo, schedules weekly grid, user accounts.
 
 > **Speaker notes:** Keep the browser zoomed to 90 %, pre-login each role in separate browser profiles to save time.
@@ -127,9 +127,9 @@ Demo script (accounts in README; password `Demo@12345`):
 
 ## Slide 11 – Testing Results (0:50)
 
-* **Playwright + NUnit**: 39 end-to-end test cases in a real browser – **39 passed, 0 failed**
+* **Playwright + NUnit**: 35 end-to-end test cases in a real browser – **35 passed, 0 failed**
   * 5 features × valid, invalid, prohibited, boundary, accuracy and business-rule scenarios
-  * Authentication (role tab, lockout, password rules), booking (past dates, 6-month limit, double booking), status workflow (approve, reject, reschedule, overdue), doctor schedules (overlap, slot length), consultation records (access, early start, finalized lock, released summaries)
+  * Patient management (required fields, date of birth, unique e-mail, search), booking (past dates, 6-month limit, double booking), status workflow (approve, reject, reschedule, overdue), doctor schedules (overlap, slot length), consultation records (access, author-only editing, finalized lock, one record per appointment, released summaries)
   * Page Object Model; each test starts its own copy of the app with a frozen clock, so results are repeatable
 * **System tests on MySQL**: 76 pages crawled for all roles with 0 errors; booking, approval, rescheduling, consultation verified in the database
 * 6 defects found and fixed during testing (e.g. MySQL query translation, booking page race condition)
@@ -145,4 +145,4 @@ Demo script (accounts in README; password `Demo@12345`):
 * Clean MVC architecture with a service layer, view models and partial views
 * Future work: SMS/e-mail reminders, billing, 2FA, mobile app
 
-> **Speaker notes:** CareWell shows how MVC, a relational database and good security practices combine into a practical clinic system. Thank you – we're happy to answer questions.
+> **Speaker notes:** Paayo shows how MVC, a relational database and good security practices combine into a practical clinic system. Thank you – we're happy to answer questions.

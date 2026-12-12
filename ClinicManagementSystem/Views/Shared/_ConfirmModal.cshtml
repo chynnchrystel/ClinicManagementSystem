@@ -1,5 +1,6 @@
 @* Generic confirmation dialog. Any <form data-confirm="..."> opens it before submitting (see site.js).
-   data-confirm-remarks="true" adds an optional remarks textarea copied into the form's "remarks" field. *@
+   data-confirm-remarks="true" adds an optional remarks textarea copied into the form's "remarks" field.
+   maxlength is 450, not 500: the server adds text such as "Cancelled by patient: " and stores at most 500. *@
 <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
@@ -11,7 +12,7 @@
                         <p class="text-muted mb-0" id="confirmModalMessage"></p>
                         <div class="mt-3 d-none" id="confirmRemarksWrap">
                             <label for="confirmRemarks" class="form-label small fw-semibold" id="confirmRemarksLabel">Remarks (optional)</label>
-                            <textarea id="confirmRemarks" class="form-control" rows="2" maxlength="500"></textarea>
+                            <textarea id="confirmRemarks" class="form-control" rows="2" maxlength="450"></textarea>
                             <div class="invalid-feedback">Please enter a reason.</div>
                         </div>
                     </div>

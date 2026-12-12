@@ -1,49 +1,50 @@
   Determining projects to restore...
   All projects are up-to-date for restore.
-  ClinicManagementSystem -> C:\Users\chrys\AppData\Local\Temp\claude\s\463851906406\scratchpad\art\bin\ClinicManagementSystem\debug\ClinicManagementSystem.dll
-  ClinicManagementSystem.Tests -> C:\Users\chrys\AppData\Local\Temp\claude\s\463851906406\scratchpad\art\bin\ClinicManagementSystem.Tests\debug\ClinicManagementSystem.Tests.dll
-Test run for C:\Users\chrys\AppData\Local\Temp\claude\s\463851906406\scratchpad\art\bin\ClinicManagementSystem.Tests\debug\ClinicManagementSystem.Tests.dll (.NETCoreApp,Version=v10.0)
+  ClinicManagementSystem -> C:\Users\chrys\OneDrive\Desktop\3rd year\Clinic Appointment System\ClinicManagementSystem\bin\Debug\net10.0\ClinicManagementSystem.dll
+  ClinicManagementSystem.Tests -> C:\Users\chrys\OneDrive\Desktop\3rd year\Clinic Appointment System\ClinicManagementSystem\Tests\ClinicManagementSystem.Tests\bin\Debug\net10.0\ClinicManagementSystem.Tests.dll
+Test run for C:\Users\chrys\OneDrive\Desktop\3rd year\Clinic Appointment System\ClinicManagementSystem\Tests\ClinicManagementSystem.Tests\bin\Debug\net10.0\ClinicManagementSystem.Tests.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 NUnit Adapter 5.2.0.0: Test execution started
-Running all tests in C:\Users\chrys\AppData\Local\Temp\claude\s\463851906406\scratchpad\art\bin\ClinicManagementSystem.Tests\debug\ClinicManagementSystem.Tests.dll
-   NUnit3TestExecutor discovered 34 of 34 NUnit test cases using Current Discovery mode, Non-Explicit run
-  Passed TC_BOOK_01_PatientRequestIsSavedAsPending [12 s]
-  Passed TC_BOOK_02_StaffBookingIsApprovedImmediately [4 s]
-  Passed TC_BOOK_03_PastDateOrTimeIsRejected [5 s]
-  Passed TC_BOOK_04_SixMonthBookingLimit [5 s]
-  Passed TC_BOOK_05_SameSlotCannotBeBookedTwice [7 s]
-  Passed TC_BOOK_06_TimeOutsideScheduleIsRejected [4 s]
-  Passed TC_BOOK_07_SavedAppointmentMatchesWhatWasEntered [4 s]
-  Passed TC_WF_01_ReceptionistApprovesPendingRequest [4 s]
-  Passed TC_WF_02_RejectRequestWithReason [5 s]
-  Passed TC_WF_03_RescheduleApprovedAppointment [5 s]
-  Passed TC_WF_04_CompletedAppointmentCannotChange [3 s]
-  Passed TC_WF_05_PatientCannotTouchAnotherPatientsAppointment [4 s]
-  Passed TC_WF_06_CannotCompleteBeforeScheduledDate [4 s]
-  Passed TC_WF_07_UnapprovedRequestInThePastIsOverdue [3 s]
-  Passed TC_CON_01_DoctorRecordsConsultation [4 s]
-  Passed TC_CON_02_DoctorCannotRecordForAnotherDoctor [3 s]
-  Passed TC_CON_03_FinalizedRecordIsLocked [4 s]
-  Passed TC_CON_04_ReleaseWithoutSummaryIsRejected [4 s]
-  Passed TC_CON_05_PatientSeesOnlyReleasedSummary [4 s]
-  Passed TC_CON_06_NoDuplicateConsultation [3 s]
-  Passed TC_SCH_01_AdminAddsScheduleBlock [5 s]
-  Passed TC_SCH_02_BlockMustFitOneSlot [4 s]
-  Passed TC_SCH_03_OverlappingBlockIsRejected [4 s]
-  Passed TC_SCH_04_SlotLengthLimits [8 s]
-  Passed TC_SCH_05_DeactivatedBlockOffersNoSlots [7 s]
-  Passed TC_SCH_06_DoctorCannotEditAnotherDoctorsSchedule [3 s]
-  Passed TC_PAT_01_RegisterPatientWithValidInformation [4 s]
+Running all tests in C:\Users\chrys\OneDrive\Desktop\3rd year\Clinic Appointment System\ClinicManagementSystem\Tests\ClinicManagementSystem.Tests\bin\Debug\net10.0\ClinicManagementSystem.Tests.dll
+   NUnit3TestExecutor discovered 35 of 35 NUnit test cases using Current Discovery mode, Non-Explicit run
+  Passed TC_PAT_01_RegisterPatientWithValidInformation [9 s]
   Passed TC_PAT_02_RegisterPatientWithoutLastNameIsRejected [4 s]
-  Passed TC_PAT_03_DateOfBirthBoundaries [8 s]
+  Passed TC_PAT_03_DateOfBirthBoundaries [9 s]
   Passed TC_PAT_04_FirstNameLengthBoundary [5 s]
   Passed TC_PAT_05_DuplicateEmailIsRejected [4 s]
   Passed TC_PAT_06_InactivePatientCannotBeBooked [4 s]
   Passed TC_PAT_07_SearchPatients [4 s]
-NUnit Adapter 5.2.0.0: Test execution complete
   Passed TC_PAT_08_PatientUpdatesOwnContactNumber [4 s]
+  Passed TC_BOOK_01_PatientRequestIsSavedAsPending [6 s]
+  Passed TC_BOOK_02_StaffBookingIsApprovedImmediately [4 s]
+  Passed TC_BOOK_03_PastDateOrTimeIsRejected [5 s]
+  Passed TC_BOOK_04_SixMonthBookingLimit [5 s]
+  Passed TC_BOOK_05_SameSlotCannotBeBookedTwice [7 s]
+  Passed TC_BOOK_06_TimeOutsideScheduleIsRejected [5 s]
+  Passed TC_BOOK_07_SavedAppointmentMatchesWhatWasEntered [4 s]
+  Passed TC_WF_01_ReceptionistApprovesPendingRequest [5 s]
+  Passed TC_WF_02_RejectRequestWithReason [5 s]
+  Passed TC_WF_03_RescheduleApprovedAppointment [6 s]
+  Passed TC_WF_04_CompletedAppointmentCannotChange [6 s]
+  Passed TC_WF_05_PatientCannotTouchAnotherPatientsAppointment [4 s]
+  Passed TC_WF_06_CannotCompleteBeforeScheduledDate [4 s]
+  Passed TC_WF_07_UnapprovedRequestInThePastIsOverdue [3 s]
+  Passed TC_SCH_01_AdminAddsScheduleBlock [4 s]
+  Passed TC_SCH_02_BlockMustFitOneSlot [4 s]
+  Passed TC_SCH_03_OverlappingBlockIsRejected [4 s]
+  Passed TC_SCH_04_SlotLengthLimits [9 s]
+  Passed TC_SCH_05_DeactivatedBlockOffersNoSlots [7 s]
+  Passed TC_SCH_06_DoctorCannotEditAnotherDoctorsSchedule [6 s]
+  Passed TC_CON_01_DoctorRecordsConsultation [5 s]
+  Passed TC_CON_02_DoctorCannotRecordForAnotherDoctor [7 s]
+  Passed TC_CON_03_FinalizedRecordIsLocked [10 s]
+  Passed TC_CON_04_ReleaseWithoutSummaryIsRejected [10 s]
+  Passed TC_CON_05_PatientSeesOnlyReleasedSummary [10 s]
+  Passed TC_CON_06_NoDuplicateConsultation [6 s]
+NUnit Adapter 5.2.0.0: Test execution complete
+  Passed TC_CON_07_DoctorCannotEditAnotherDoctorsConsultation [7 s]
 
 Test Run Successful.
-Total tests: 34
-     Passed: 34
- Total time: 2.9161 Minutes
+Total tests: 35
+     Passed: 35
+ Total time: 3.6724 Minutes

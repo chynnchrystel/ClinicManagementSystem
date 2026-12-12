@@ -75,7 +75,7 @@
                     <div class="ab-card ab-reveal">
                         <div class="ab-card-header"><h2 class="ab-card-title">Technologies used</h2></div>
                         <div class="d-flex flex-wrap gap-2">
-                            @foreach (var t in new[] { "ASP.NET Core MVC (.NET 10)", "C#", "Entity Framework Core 10", "MySQL 8", "ASP.NET Core Identity", "Bootstrap 5", "Bootstrap Icons", "JavaScript (Fetch API)", "jQuery Validation", "Chart.js", "xUnit", "Anthropic Claude API (optional)" })
+                            @foreach (var t in new[] { "ASP.NET Core MVC (.NET 10)", "C#", "Entity Framework Core 10", "MySQL 8", "ASP.NET Core Identity", "Bootstrap 5", "Bootstrap Icons", "JavaScript (Fetch API)", "jQuery Validation", "Chart.js", "Playwright", "NUnit" })
                             {
                                 <span class="ab-pill"><i class="bi bi-check2" aria-hidden="true"></i>@t</span>
                             }
@@ -89,9 +89,9 @@
                             var devs = new[]
                             {
                                 ("Comendador, Chrystel Chynn", "Project Manager/Back-end Developer"),
-                                ("Banquil, Venice Lara", "Back-End Developer/ Database Engineer"),
-                                ("Baquial, Charles Benedict", "Front-End Developer/QA"),
-                                ("Rosos, Julie Ann Pearl", "Front-End Developer/ Technical Writer")
+                                ("Banquil, Venice Lara", "Back-End Developer/ Front-End Developer"),
+                                ("Baquial, Charles Benedict", "Front-End Developer/ Database Engineer"),
+                                ("Rosos, Julie Ann Pearl", "QA/ Technical Writer")
                             };
                         }
                         @for (var i = 0; i < devs.Length; i++)

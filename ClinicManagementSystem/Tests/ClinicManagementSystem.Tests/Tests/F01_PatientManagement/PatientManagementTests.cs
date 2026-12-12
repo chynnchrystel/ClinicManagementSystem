@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.PatientManagement;
+namespace ClinicManagementSystem.Tests.Tests.F01_PatientManagement;
 
 /// <summary>
 /// F-01 – Patient Management (Test Plan TP-001, section 7.1; FR-PAT-01 … FR-PAT-08). TC-PAT-01 … TC-PAT-08.
@@ -22,7 +22,7 @@ public class PatientManagementTests : BaseTest
     private static PatientData ValidPatient(string firstName = "Joy", string lastName = "Santiago", string? email = null) =>
         new(firstName, lastName, new DateTime(2000, 5, 10), "Female", "09171234567", email);
 
-    [Test, Description("F-01 · TC-PAT-01 · FR-01 · Positive / Data Verification: a patient registered with valid information is saved as Active and shown exactly as entered.")]
+    [Test, Description("F-01 · TC-PAT-01 · FR-PAT-01 · Positive / Data Verification: a patient registered with valid information is saved as Active and shown exactly as entered.")]
     public async Task TC_PAT_01_RegisterPatientWithValidInformation()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -48,11 +48,13 @@ public class PatientManagementTests : BaseTest
             Assert.That(saved.DateOfBirth, Is.EqualTo(new DateTime(2000, 5, 10)));
             Assert.That(saved.Gender, Is.EqualTo(Gender.Female));
             Assert.That(saved.ContactNumber, Is.EqualTo("09171234567"));
+            Assert.That(saved.Email, Is.EqualTo("joy.santiago@mail.example"));
+            Assert.That(saved.Address, Is.EqualTo("12 Mabini St., Cebu City"));
             Assert.That(saved.AccountStatus, Is.EqualTo(RecordStatus.Active));
         });
     }
 
-    [Test, Description("F-01 · TC-PAT-02 · FR-02 · Negative / BVA (length 0): registration without a last name is rejected and nothing is saved.")]
+    [Test, Description("F-01 · TC-PAT-02 · FR-PAT-02 · Negative / BVA (length 0): registration without a last name is rejected and nothing is saved.")]
     public async Task TC_PAT_02_RegisterPatientWithoutLastNameIsRejected()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -66,7 +68,7 @@ public class PatientManagementTests : BaseTest
         Assert.That(await Db.PatientCountAsync(), Is.EqualTo(before), "No patient record may be created.");
     }
 
-    [Test, Description("F-01 · TC-PAT-03 · FR-03 · BVA: date of birth T and T − 120 years are saved; T + 1 day and T − 120 years − 1 day are rejected.")]
+    [Test, Description("F-01 · TC-PAT-03 · FR-PAT-03 · BVA: date of birth T and T − 120 years are saved; T + 1 day and T − 120 years − 1 day are rejected.")]
     public async Task TC_PAT_03_DateOfBirthBoundaries()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -101,7 +103,7 @@ public class PatientManagementTests : BaseTest
         Assert.That(await Db.PatientCountAsync(), Is.EqualTo(before), "Dates outside the range may not be saved.");
     }
 
-    [Test, Description("F-01 · TC-PAT-04 · FR-04 · BVA: a 60-character first name is saved and fully displayed; 61 characters are rejected.")]
+    [Test, Description("F-01 · TC-PAT-04 · FR-PAT-04 · BVA: a 60-character first name is saved and fully displayed; 61 characters are rejected.")]
     public async Task TC_PAT_04_FirstNameLengthBoundary()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -124,7 +126,7 @@ public class PatientManagementTests : BaseTest
         Assert.That(await Db.PatientCountAsync(), Is.EqualTo(before), "A 61-character name may not be saved.");
     }
 
-    [Test, Description("F-01 · TC-PAT-05 · FR-05 · Negative: an e-mail already used by another patient is rejected.")]
+    [Test, Description("F-01 · TC-PAT-05 · FR-PAT-05 · Negative: an e-mail already used by another patient is rejected.")]
     public async Task TC_PAT_05_DuplicateEmailIsRejected()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -138,7 +140,7 @@ public class PatientManagementTests : BaseTest
         Assert.That(await Db.PatientCountAsync(), Is.EqualTo(before), "No patient record may be created.");
     }
 
-    [Test, Description("F-01 · TC-PAT-06 · FR-06 · Negative: an inactive patient cannot be selected for booking, and a forced booking is rejected.")]
+    [Test, Description("F-01 · TC-PAT-06 · FR-PAT-06 · Negative: an inactive patient cannot be selected for booking, and a forced booking is rejected.")]
     public async Task TC_PAT_06_InactivePatientCannotBeBooked()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -165,7 +167,7 @@ public class PatientManagementTests : BaseTest
         Assert.That(await Db.AppointmentCountAsync(clara), Is.EqualTo(0), "No appointment may be created.");
     }
 
-    [Test, Description("F-01 · TC-PAT-07 · FR-07 · Positive / Negative: 'Torr' lists only Miguel Torres; 'zzzz' lists nothing.")]
+    [Test, Description("F-01 · TC-PAT-07 · FR-PAT-07 · Positive / Negative: 'Torr' lists only Miguel Torres; 'zzzz' lists nothing.")]
     public async Task TC_PAT_07_SearchPatients()
     {
         await LoginAsAsync(Accounts.Receptionist);
@@ -180,7 +182,7 @@ public class PatientManagementTests : BaseTest
         await Expect(list.EmptyMessage).ToHaveTextAsync("No patients match your search.");
     }
 
-    [Test, Description("F-01 · TC-PAT-08 · FR-08 · Positive / Data Verification: a patient updates their contact number; name, date of birth and gender cannot be edited.")]
+    [Test, Description("F-01 · TC-PAT-08 · FR-PAT-08 · Positive / Data Verification: a patient updates their contact number; name, date of birth and gender cannot be edited.")]
     public async Task TC_PAT_08_PatientUpdatesOwnContactNumber()
     {
         await LoginAsAsync(Accounts.PatientMiguel);

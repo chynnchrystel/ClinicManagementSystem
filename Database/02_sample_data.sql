@@ -1,5 +1,5 @@
 -- =====================================================================
--- CareWell Clinic – OPTIONAL sample data (fictional people only)
+-- Paayo Clinic – OPTIONAL sample data (fictional people only)
 --
 -- RECOMMENDED: you do not need this file. On first start the application
 -- seeds the same kind of data automatically (Data/DbInitializer.cs),

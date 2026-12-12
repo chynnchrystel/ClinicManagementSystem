@@ -62,8 +62,8 @@ public class ConsultationsController : AppController
         if (!string.IsNullOrWhiteSpace(search))
         {
             var t = search.Trim();
-            query = query.Where(c => c.Diagnosis.Contains(t) || c.Patient!.FirstName.Contains(t) || c.Patient.LastName.Contains(t)
-                                     || c.Doctor!.LastName.Contains(t));
+            query = query.Where(c => c.Diagnosis.Contains(t) || (c.Patient!.FirstName + " " + c.Patient.LastName).Contains(t)
+                                     || (c.Doctor!.FirstName + " " + c.Doctor.LastName).Contains(t));
         }
         if (status.HasValue) query = query.Where(c => c.Status == status);
 

@@ -33,6 +33,12 @@
                  : Model.IsPatient ? "The front desk will review your request. When it is confirmed the status changes to Approved. You don't need to do anything now."
                  : "The front desk has not approved this request yet. Once it is approved it will appear in your schedule.";
             break;
+        case AppointmentStatus.Approved or AppointmentStatus.Rescheduled when Model.ConsultationId.HasValue && !Model.IsPatient:
+            icon = "bi-journal-check"; tone = "teal";
+            title = "The patient was seen, but this visit is not marked as completed yet";
+            text = Model.CanComplete ? "The consultation notes are saved. Click Mark completed to close this visit."
+                 : "The consultation is recorded. The doctor still has to mark this appointment as Completed.";
+            break;
         case AppointmentStatus.Approved or AppointmentStatus.Rescheduled when !isDue:
             icon = "bi-calendar-check"; tone = "primary";
             title = a.Status == AppointmentStatus.Rescheduled ? $"Confirmed for the new time: {when}" : $"Confirmed for {when}";
@@ -145,7 +151,7 @@
                     {
                         <partial name="_StartEarlyButton" model="a" />
                     }
-                    @if (Model.CanComplete && !Model.IsDoctor)
+                    @if (Model.CanComplete && (!Model.IsDoctor || Model.ConsultationId.HasValue))
                     {
                         <form asp-action="ChangeStatus" method="post" data-confirm="Mark this appointment as completed?" data-confirm-ok="Mark completed" data-confirm-variant="success">
                             <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="complete" />
@@ -174,7 +180,7 @@
                     {
                         <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-light"><i class="bi bi-arrow-repeat me-1"></i>Change date/time</a>
                     }
-                    @if (Model.CanComplete && Model.IsDoctor)
+                    @if (Model.CanComplete && Model.IsDoctor && !Model.ConsultationId.HasValue)
                     {
                         <form asp-action="ChangeStatus" method="post" data-confirm="Mark as completed without writing consultation notes? You can still add notes later." data-confirm-ok="Mark completed" data-confirm-variant="success">
                             <input type="hidden" name="id" value="@a.AppointmentId" /><input type="hidden" name="actionName" value="complete" />

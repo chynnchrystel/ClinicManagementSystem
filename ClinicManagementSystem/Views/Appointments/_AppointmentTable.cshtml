@@ -92,7 +92,7 @@
                         @* Overdue requests can no longer be approved – only moved to a new time. *@
                         <a asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-sm btn-soft-warning"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
                     }
-                    @if ((isStaff || isDoctor) && consultOverdue)
+                    @if ((isStaff || isDoctor) && consultOverdue && a.ConsultationRecord is null)
                     {
                         <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="noshow" data-id="@a.AppointmentId"><i class="bi bi-person-x me-1"></i>No-show</button>
                     }
@@ -114,7 +114,7 @@
                         <button type="button" class="btn btn-sm btn-soft-success" data-status-action="accept-time" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Accept new time</button>
                         <button type="button" class="btn btn-sm btn-soft-danger" data-status-action="decline-time" data-id="@a.AppointmentId">Decline</button>
                     }
-                    else if (isPatient && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
+                    else if (isPatient && a.ConsultationRecord is null && AppointmentStatusRules.PatientCanCancel(a, Model.Now))
                     {
                         <button type="button" class="btn btn-sm btn-light text-danger" data-status-action="cancel" data-id="@a.AppointmentId">Cancel</button>
                     }

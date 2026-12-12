@@ -14,12 +14,12 @@ NuGet packages (restored automatically):
 | Package | Version | Purpose |
 |---|---|---|
 | `MySql.EntityFrameworkCore` | 10.0.12 | Oracle's official EF Core provider for MySQL |
-| `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.12 | Identity tables & stores |
-| `Microsoft.EntityFrameworkCore.Design` | 10.0.12 | migrations tooling |
-| Test project: `Microsoft.Playwright.NUnit` 1.65.2, `NUnit` 4.4.0, `Microsoft.AspNetCore.Mvc.Testing` 10.0.12, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.12 | | |
+| `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.16 | Identity tables & stores |
+| `Microsoft.EntityFrameworkCore.Design` | 10.0.16 | migrations tooling (local tool `dotnet-ef` 10.0.12) |
+| Test project: `Microsoft.Playwright.NUnit` 1.65.2, `NUnit` 4.4.0, `Microsoft.AspNetCore.Mvc.Testing` 10.0.16, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 | | |
 
 > **Why Oracle's provider?** Pomelo's provider has no stable release for EF Core 10 yet; Oracle's
-> `MySql.EntityFrameworkCore` 10.0.12 matches EF Core 10.0.12 exactly.
+> `MySql.EntityFrameworkCore` 10.0.12 supports EF Core 10.
 
 ## 2. Create the database
 

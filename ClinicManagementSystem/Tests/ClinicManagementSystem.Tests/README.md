@@ -1,8 +1,8 @@
 # Paayo Clinic – UI Test Suite (Playwright for .NET + NUnit)
 
 End-to-end tests that drive the real Paayo Clinic web app through a real browser.
-They cover the five major features of Test Plan TP-001 with 34 test cases, numbered per feature:
-TC-PAT-01 … 08, TC-BOOK-01 … 07, TC-WF-01 … 07, TC-SCH-01 … 06 and TC-CON-01 … 06.
+They cover the five major features of Test Plan TP-001 with 35 test cases, numbered per feature:
+TC-PAT-01 … 08, TC-BOOK-01 … 07, TC-WF-01 … 07, TC-SCH-01 … 06 and TC-CON-01 … 07.
 Authentication is out of scope: every test signs in through a demo account as a precondition.
 
 ## How it works
@@ -32,11 +32,11 @@ ClinicManagementSystem.Tests/
 │  └─ FixedClinicClock.cs      The frozen TimeProvider
 ├─ Pages/                      Page objects (one per screen)
 │  ├─ BasePage.cs              Toasts, validation messages, confirm dialog, Access Denied
-│  ├─ LoginPage.cs  RegisterPage.cs  DashboardPage.cs
+│  ├─ LoginPage.cs  DashboardPage.cs
+│  ├─ PatientsListPage.cs  PatientFormPage.cs  PatientDetailsPage.cs  MyProfilePage.cs
 │  ├─ BookAppointmentPage.cs  AppointmentsListPage.cs  AppointmentDetailsPage.cs  ReschedulePage.cs
 │  ├─ DoctorSchedulesPage.cs  ScheduleFormPage.cs
-│  ├─ ConsultationFormPage.cs  VisitSummaryPage.cs
-│  └─ AdminPages.cs            User and specialization edit pages
+│  └─ ConsultationFormPage.cs  VisitSummaryPage.cs
 ├─ TestData/
 │  ├─ Accounts.cs              Seeded demo accounts and their login tab
 │  └─ ClinicDates.cs           Dates derived from the frozen clock
@@ -45,7 +45,7 @@ ClinicManagementSystem.Tests/
 │  ├─ F02_AppointmentBooking/AppointmentBookingTests.cs    F-02  TC-BOOK-01 … 07
 │  ├─ F03_AppointmentWorkflow/AppointmentWorkflowTests.cs  F-03  TC-WF-01 … 07
 │  ├─ F04_DoctorSchedules/DoctorScheduleTests.cs           F-04  TC-SCH-01 … 06
-│  └─ F05_Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 06
+│  └─ F05_Consultations/ConsultationTests.cs               F-05  TC-CON-01 … 07
 ├─ Utils/
 │  ├─ DbHelper.cs              Arrange/check data in the test database
 │  └─ PageExtensions.cs        Wait for the next page after a form post
@@ -68,7 +68,7 @@ dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "
 ```
 
 ```powershell
-dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_AUTH_04"
+dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_BOOK_05"
 ```
 
 Watch the browser while the tests run:

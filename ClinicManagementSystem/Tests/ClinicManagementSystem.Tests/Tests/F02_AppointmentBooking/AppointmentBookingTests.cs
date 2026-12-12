@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.AppointmentBooking;
+namespace ClinicManagementSystem.Tests.Tests.F02_AppointmentBooking;
 
 /// <summary>F-02 – Appointment Booking (Test Plan TP-001, section 7.2; FR-BOOK-01 … FR-BOOK-07). TC-BOOK-01 … TC-BOOK-07.</summary>
 [TestFixture, Category("F-02"), Category("AppointmentBooking")]
@@ -84,22 +84,29 @@ public class AppointmentBookingTests : BaseTest
     public async Task TC_BOOK_04_SixMonthBookingLimit()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
+        var miguel = await Db.PatientIdAsync(Accounts.PatientMiguel.Email);
         var lastAllowed = ClinicDates.BookingLimit;            // Monday 8 July 2030
         await LoginAsAsync(Accounts.PatientMiguel);
 
         await Booking.OpenAsync();
         await Booking.BookAsync(santos, lastAllowed, "09:00", "Annual physical examination");
         await Expect(Details.StatusBadge).ToHaveTextAsync("Pending");
+        var saved = await Db.LatestAppointmentAsync(miguel);
+        Assert.That((saved!.AppointmentDate, saved.Status), Is.EqualTo((lastAllowed, AppointmentStatus.Pending)));
 
+        var before = await Db.AppointmentCountAsync(miguel);
         await Booking.OpenAsync();
         await Booking.ForceSubmitAsync(santos, lastAllowed.AddDays(1), "09:00", "Annual physical examination");
         await Expect(Booking.ValidationSummary).ToContainTextAsync("Appointments can be booked at most 6 months in advance.");
+        Assert.That(await Db.AppointmentCountAsync(miguel), Is.EqualTo(before), "Nothing may be saved for the rejected date.");
     }
 
     [Test, Description("F-02 · TC-BOOK-05 · Business rule: two patients cannot book the same doctor, date and slot.")]
     public async Task TC_BOOK_05_SameSlotCannotBeBookedTwice()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
+        var ana = await Db.PatientIdAsync(Accounts.PatientAna.Email);
+        var anaBefore = await Db.AppointmentCountAsync(ana);
 
         // Ana opens the form and picks 9:00 first…
         var anaPage = await NewSessionAsync();
@@ -119,6 +126,7 @@ public class AppointmentBookingTests : BaseTest
 
         await anaBooking.SubmitAsync();
         await Expect(anaBooking.ValidationSummary).ToContainTextAsync("The selected time slot is already booked. Please choose another slot.");
+        Assert.That(await Db.AppointmentCountAsync(ana), Is.EqualTo(anaBefore), "The second booking may not be saved.");
 
         // The slot list now shows 9:00 as taken.
         await anaBooking.SelectDoctorAsync(santos);
@@ -130,6 +138,8 @@ public class AppointmentBookingTests : BaseTest
     public async Task TC_BOOK_06_TimeOutsideScheduleIsRejected()
     {
         var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
+        var miguel = await Db.PatientIdAsync(Accounts.PatientMiguel.Email);
+        var before = await Db.AppointmentCountAsync(miguel);
         var sunday = ClinicDates.Next(DayOfWeek.Sunday);
         await LoginAsAsync(Accounts.PatientMiguel);
         await Booking.OpenAsync();
@@ -144,6 +154,7 @@ public class AppointmentBookingTests : BaseTest
 
         await Booking.ForceSubmitAsync(santos, Wednesday, "21:00", "Knee pain after running");
         await Expect(Booking.ValidationSummary).ToContainTextAsync("The selected time is outside the doctor's available schedule.");
+        Assert.That(await Db.AppointmentCountAsync(miguel), Is.EqualTo(before), "Nothing may be saved.");
     }
 
 

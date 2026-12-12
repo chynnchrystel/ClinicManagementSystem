@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.AppointmentWorkflow;
+namespace ClinicManagementSystem.Tests.Tests.F03_AppointmentWorkflow;
 
 /// <summary>F-03 – Appointment Status Workflow (Test Plan TP-001, section 7.3; FR-WF-01 … FR-WF-07). TC-WF-01 … TC-WF-07.</summary>
 [TestFixture, Category("F-03"), Category("AppointmentWorkflow")]
@@ -56,6 +56,7 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.StatusBadge).ToHaveTextAsync("Cancelled");
         await Expect(Details.HistoryEntries.Last).ToContainTextAsync("Rejected");
         await Expect(Details.HistoryEntries.Last).ToContainTextAsync("Doctor unavailable");
+        Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Cancelled));
     }
 
     [Test, Description("F-03 · TC-WF-03 · Valid/accuracy: rescheduling sets Rescheduled, records old and new time, and frees the old slot.")]
@@ -70,8 +71,7 @@ public class AppointmentWorkflowTests : BaseTest
 
         await Expect(Details.Toast).ToContainTextAsync("Appointment rescheduled.");
         await Expect(Details.StatusBadge).ToHaveTextAsync("Rescheduled");
-        await Expect(Details.HistoryEntries.Last).ToContainTextAsync("Moved from");
-        await Expect(Details.HistoryEntries.Last).ToContainTextAsync("Jan 10, 2030 10:00 AM");
+        await Expect(Details.HistoryEntries.Last).ToContainTextAsync("Moved from Jan 9, 2030 9:00 AM to Jan 10, 2030 10:00 AM");
         var saved = await Db.AppointmentAsync(id);
         Assert.That((saved.AppointmentDate, saved.AppointmentTime), Is.EqualTo((Thursday, TenAm)));
 
@@ -96,7 +96,21 @@ public class AppointmentWorkflowTests : BaseTest
         await Details.GotoAsync($"/Appointments/Reschedule/{id}");   // try the page directly
         await Expect(Details.Toast).ToContainTextAsync("A Completed appointment cannot be rescheduled.");
         await Expect(Details.StatusBadge).ToHaveTextAsync("Completed");
+
+        // Approve it anyway: the server must refuse.
+        await Details.PostFormAsync("/Appointments/ChangeStatus",
+            new Dictionary<string, string> { ["id"] = id.ToString(), ["actionName"] = "approve" });
+        await Expect(Details.Toast).ToContainTextAsync("This appointment time has already passed.");
         Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Completed));
+
+        // A visit completed before its time today (9:00, clock 7:00) is refused because Completed is final, not because of the time.
+        var completedToday = await ArrangeAsync(AppointmentStatus.Completed, ClinicDates.Today, NineAm);
+        await Details.OpenAsync(completedToday);
+        await Expect(Details.ApproveButton).ToHaveCountAsync(0);
+        await Details.PostFormAsync("/Appointments/ChangeStatus",
+            new Dictionary<string, string> { ["id"] = completedToday.ToString(), ["actionName"] = "approve" });
+        await Expect(Details.Toast).ToContainTextAsync("An appointment that is Completed cannot be changed to Approved.");
+        Assert.That((await Db.AppointmentAsync(completedToday)).Status, Is.EqualTo(AppointmentStatus.Completed));
     }
 
     [Test, Description("F-03 · TC-WF-05 · Prohibited: a patient cannot open or cancel another patient's appointment.")]
@@ -142,7 +156,11 @@ public class AppointmentWorkflowTests : BaseTest
         await Expect(Details.NextStepTitle).ToHaveTextAsync("Overdue – this request was not approved in time");
         await Expect(Details.ApproveButton).ToHaveCountAsync(0);
         await Expect(Details.ActionLink("Reschedule")).ToBeVisibleAsync();
+
+        // Approve it anyway: the server must refuse.
+        await Details.PostFormAsync("/Appointments/ChangeStatus",
+            new Dictionary<string, string> { ["id"] = id.ToString(), ["actionName"] = "approve" });
+        await Expect(Details.Toast).ToContainTextAsync("This request is overdue");
+        Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Pending));
     }
-
-
 }

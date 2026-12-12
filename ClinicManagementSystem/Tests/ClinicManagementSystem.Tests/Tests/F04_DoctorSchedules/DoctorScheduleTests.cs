@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.DoctorSchedules;
+namespace ClinicManagementSystem.Tests.Tests.F04_DoctorSchedules;
 
 /// <summary>F-04 – Doctor Schedule Management (Test Plan TP-001, section 7.4; FR-SCH-01 … FR-SCH-06). TC-SCH-01 … TC-SCH-06.</summary>
 [TestFixture, Category("F-04"), Category("DoctorSchedules")]
@@ -117,18 +117,49 @@ public class DoctorScheduleTests : BaseTest
         await booking.OpenAsync();
         await booking.SelectDoctorAsync(santos);
         await booking.SetDateAsync(wednesday);
+        await Expect(booking.SlotMessage).ToHaveTextAsync("The doctor has no schedule on Wednesdays. Please pick another date.");
         await Expect(booking.SlotButtons).ToHaveCountAsync(0);
     }
 
     [Test, Description("F-04 · TC-SCH-06 · Prohibited: a doctor cannot edit another doctor's schedule.")]
     public async Task TC_SCH_06_DoctorCannotEditAnotherDoctorsSchedule()
     {
+        var santos = await Db.DoctorIdAsync(Accounts.DrSantos.Email);
         var cruz = await Db.DoctorIdAsync(Accounts.DrCruz.Email);
         var cruzMonday = (await Db.SchedulesAsync(cruz, DayOfWeek.Monday)).First();
-        await LoginAsAsync(Accounts.DrSantos);
+        var dashboard = await LoginAsAsync(Accounts.DrSantos);
 
         await Form.OpenEditAsync(cruzMonday.ScheduleId);
-
         await Expect(Form.AccessDeniedHeading).ToBeVisibleAsync();
+
+        // Save the edit anyway, posting Dr. Santos's OWN doctor ID so only the ownership check on the block can stop it.
+        await dashboard.OpenAsync(); // a page of their own, to get a valid anti-forgery token
+        await dashboard.PostFormAsync($"/DoctorSchedules/Edit/{cruzMonday.ScheduleId}", new Dictionary<string, string>
+        {
+            ["ScheduleId"] = cruzMonday.ScheduleId.ToString(),
+            ["DoctorId"] = santos.ToString(),
+            ["AvailableDay"] = nameof(DayOfWeek.Sunday),
+            ["StartTime"] = "08:00",
+            ["EndTime"] = "10:00",
+            ["SlotDurationMinutes"] = "60",
+            ["Status"] = nameof(RecordStatus.Active)
+        });
+        await Expect(dashboard.AccessDeniedHeading).ToBeVisibleAsync();
+
+        // Deactivate it directly.
+        await dashboard.OpenAsync();
+        await dashboard.PostFormAsync("/DoctorSchedules/ToggleStatus",
+            new Dictionary<string, string> { ["id"] = cruzMonday.ScheduleId.ToString() });
+        await Expect(dashboard.AccessDeniedHeading).ToBeVisibleAsync();
+
+        var after = (await Db.SchedulesAsync(cruz, DayOfWeek.Monday)).SingleOrDefault(s => s.ScheduleId == cruzMonday.ScheduleId);
+        Assert.That(after, Is.Not.Null, "The block must still belong to Dr. Cruz on Monday.");
+        Assert.Multiple(() =>
+        {
+            Assert.That(after!.StartTime, Is.EqualTo(cruzMonday.StartTime));
+            Assert.That(after.EndTime, Is.EqualTo(cruzMonday.EndTime));
+            Assert.That(after.SlotDurationMinutes, Is.EqualTo(cruzMonday.SlotDurationMinutes));
+            Assert.That(after.Status, Is.EqualTo(cruzMonday.Status));
+        });
     }
 }

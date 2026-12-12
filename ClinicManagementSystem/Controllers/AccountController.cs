@@ -19,11 +19,13 @@ public class AccountController : AppController
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<AccountController> _logger;
     private readonly TimeProvider _clock;
+    private readonly ILoginAttemptTracker _attempts;
 
     public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users,
         ApplicationDbContext db, IActivityLogService activity, IWebHostEnvironment env, ILogger<AccountController> logger,
-        TimeProvider clock)
+        TimeProvider clock, ILoginAttemptTracker attempts)
     {
+        _attempts = attempts;
         _clock = clock;
         _signIn = signIn;
         _users = users;
@@ -34,6 +36,20 @@ public class AccountController : AppController
     }
 
     // ------------------------------------------------------------------ Login
+    /// <summary>
+    /// The same response for every failed sign-in: unknown e-mail, wrong password, wrong role tab or locked
+    /// account. A separate "locked" message would reveal that the account exists, so from the 4th failure
+    /// the lockout rule is added instead, for any typed e-mail (see LoginAttemptTracker).
+    /// </summary>
+    private IActionResult LoginFailed(LoginViewModel model)
+    {
+        var message = "Invalid email, password, or selected role.";
+        if (_attempts.RecordFailure(model.Email))
+            message += " After 5 failed attempts, sign-in is locked for 10 minutes.";
+        ModelState.AddModelError(string.Empty, message);
+        return View(model);
+    }
+
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
@@ -69,32 +85,23 @@ public class AccountController : AppController
                 _ => false
             };
         }
-        if (!matchesSelectedRole)
-        {
-            ModelState.AddModelError(string.Empty, "Invalid email, password, or selected role.");
-            return View(model);
-        }
+        if (!matchesSelectedRole) return LoginFailed(model);
 
         // lockoutOnFailure: 5 wrong passwords lock the account for 10 minutes (see Program.cs).
         var result = await _signIn.PasswordSignInAsync(user!, model.Password, model.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
+            _attempts.Reset(model.Email);
             await _activity.LogAsync("Login", $"{user!.Email} signed in.", actor: user.Email);
             // Only redirect to local URLs (prevents open-redirect attacks).
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 return LocalRedirect(model.ReturnUrl);
             return RedirectToAction("Index", "Dashboard"); // Dashboard routes each role to its own view
         }
-        if (result.IsLockedOut)
-        {
-            ModelState.AddModelError(string.Empty, "Too many failed attempts. Your account is locked for 10 minutes.");
-            return View(model);
-        }
 
-        // Same message for unknown e-mail and wrong password (no account enumeration).
-        ModelState.AddModelError(string.Empty, "Invalid email or password.");
-        return View(model);
+        // Wrong password or locked account: not told apart.
+        return LoginFailed(model);
     }
 
     // ------------------------------------------------------------------ Register (patients)
@@ -116,9 +123,10 @@ public class AccountController : AppController
         // The front desk may already have registered this person (walk-in) with the same e-mail.
         // Link that record instead of creating a duplicate – but only when last name and date of birth
         // also match: e-mail is not verified, so e-mail alone must never hand over someone's medical history.
+        // A deactivated record is not linked either: only the clinic can reactivate it.
         var email = model.Email.Trim();
         var existing = await _db.Patients.Where(p => p.Email == email).ToListAsync();
-        var toLink = existing.FirstOrDefault(p => p.UserId == null
+        var toLink = existing.FirstOrDefault(p => p.UserId == null && p.AccountStatus == RecordStatus.Active
             && string.Equals(p.LastName.Trim(), model.LastName.Trim(), StringComparison.OrdinalIgnoreCase)
             && p.DateOfBirth.Date == model.DateOfBirth!.Value.Date);
         if (toLink is null && existing.Count > 0)
@@ -233,16 +241,16 @@ public class AccountController : AppController
     {
         if (!ModelState.IsValid) return View(model);
         var user = await _users.FindByEmailAsync(model.Email);
-        if (user is not null)
+        // An unknown email gets the same answer as a bad link, so the page does not reveal who has an account.
+        var result = user is null
+            ? IdentityResult.Failed(_users.ErrorDescriber.InvalidToken())
+            : await _users.ResetPasswordAsync(user, model.Token, model.Password);
+        if (!result.Succeeded)
         {
-            var result = await _users.ResetPasswordAsync(user, model.Token, model.Password);
-            if (!result.Succeeded)
-            {
-                foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
-                return View(model);
-            }
-            await _activity.LogAsync("Password Reset", $"{user.Email} reset their password.", actor: user.Email);
+            foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
+            return View(model);
         }
+        await _activity.LogAsync("Password Reset", $"{user!.Email} reset their password.", actor: user.Email);
         return View("ResetPasswordConfirmation");
     }
 
