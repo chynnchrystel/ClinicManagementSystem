@@ -1208,6 +1208,8 @@ a {
 .demo-accounts { font-size: .78rem; background: #F8FAFC; border: 1px dashed var(--cw-border); border-radius: 12px; padding: .75rem .9rem; }
 .demo-accounts code { color: var(--cw-primary); }
 .password-toggle { cursor: pointer; }
+/* Edge adds its own eye to password boxes; hide it where the app shows one. */
+.input-group:has(.password-toggle, .pw-toggle) input::-ms-reveal { display: none; }
 
 /* ---------- Public pages ---------- */
 .hero-about {

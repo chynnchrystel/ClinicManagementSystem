@@ -78,7 +78,12 @@
             </div>
             <div id="accountFields" class="@(Model.CreateAccount ? "" : "d-none")">
                 <label asp-for="InitialPassword" class="form-label"></label>
-                <input asp-for="InitialPassword" class="form-control" autocomplete="new-password" style="max-width:340px" />
+                <div class="input-group" style="max-width:340px">
+                    <input asp-for="InitialPassword" class="form-control" autocomplete="new-password" />
+                    <button type="button" class="btn btn-light border password-toggle" data-toggle-password="#InitialPassword" aria-label="Show or hide password">
+                        <i class="bi bi-eye-slash"></i>
+                    </button>
+                </div>
                 <span asp-validation-for="InitialPassword" class="text-danger"></span>
                 <div class="form-text">The doctor signs in with the email above and should change this password after first login.</div>
             </div>
