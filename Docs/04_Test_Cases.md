@@ -13,7 +13,7 @@ Two kinds of testing were performed and **only executed tests are marked Pass**:
    clock are frozen at **Tuesday, January 8, 2030, 07:00**, so date rules give the same result on every run.
    Command: `dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests` (the 35 test cases of Test Plan TP-001).
    Result of the final run: **Passed 35 / Failed 0 / Skipped 0** in 3.7 minutes (raw output: `Docs/test-run-output.txt`).
-2. **Manual / scripted system tests against MySQL** (section B, executed November 30, 2026).
+2. **Manual / scripted system tests against MySQL** (section B: MT-01 to MT-11 executed November 30, 2026; MT-12 to MT-17 executed December 12, 2026).
 
 Login password for all seeded accounts in the automated tests: `Test@12345` (`appsettings.test.json`); in the MySQL run: `Demo@12345`.
 
@@ -130,6 +130,9 @@ minutes."); TC-SCH-04 now verifies 14 and 61 rejected, 15 and 60 saved.
 
 ## B. System tests on MySQL (manual / scripted)
 
+MT-01 to MT-11 were executed on November 30, 2026. MT-12 to MT-17 were executed by hand on December 12, 2026, after the
+December database changes. Appointment numbers belong to the database used on that date.
+
 | Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|
 | MT-01 | Migration on MySQL | Empty server schema | `dotnet ef database update` | Tables, FKs and indexes created | Migration `InitialCreate` applied | Pass |
@@ -143,6 +146,12 @@ minutes."); TC-SCH-04 now verifies 14 and 61 rejected, 15 and 60 saved.
 | MT-09 | Consultation on MySQL | Dr. Santos appointment today | Post consultation (release + complete) | Record saved, appointment status 4 | Saved, status 4 | Pass |
 | MT-10 | Schedule overlap on MySQL | Santos Mon 09–12 | Add Mon 10–11 | Rejected | "This overlaps an existing Monday schedule (9:00 AM – 12:00 PM)" | Pass |
 | MT-11 | Create specialization / patient / contact message | Admin, receptionist, anonymous | Submit forms | Rows saved | "ENT (Otolaryngology)", patient #13 Joy Santiago, contact message stored | Pass |
+| MT-12 | Migrations after the December updates | App started on the existing database | `SELECT MigrationId FROM __EFMigrationsHistory`; show column `AwaitingPatientConfirmation`; show index `IX_Doctors_Email` | 3 migrations, the new column, a unique index | `InitialCreate`, `AppointmentAwaitingPatientConfirmation` and `DoctorEmailUnique` listed; column present; `Non_unique` = 0 | Pass |
+| MT-13 | Booking to reschedule in browser | Patient and receptionist accounts | Patient books Dr. Santos; receptionist approves, then changes the time | Status 1, then 2, then 3 with the new time | Appointment #54 Pending → Approved → Rescheduled, moved from 10:30 AM to 2:00 PM on December 14; status 3 in MySQL | Pass |
+| MT-14 | Consultation started early | #54 Rescheduled, not yet due | Dr. Santos clicks Start consultation early, enters a diagnosis and saves | Record saved, appointment status 4 | Consultation #29 saved as Draft; #54 status 4 | Pass |
+| MT-15 | Doctor proposes a new time, patient accepts | #38 Approved; its date set to December 11 by SQL so that the visit is overdue | Dr. Santos requests a new time with a reason; patient Ana Reyes accepts it | Pending until the patient answers, then Rescheduled | Status 1 and "New time proposed to the patient"; after accepting, status 3, awaiting 0, December 14 at 9:00 AM | Pass |
+| MT-16 | Duplicate doctor email | Dr. Santos exists | Admin adds a doctor with the same email | Rejected | Duplicate email refused | Pass |
+| MT-17 | Menu pages per role | 4 demo accounts | Open every menu item as admin, receptionist, doctor and patient | No page shows an error | All pages opened without errors | Pass |
 
 ## C. Defects found and fixed during testing (earlier test rounds)
 
@@ -163,7 +172,8 @@ final Playwright run. D-05 concerned the AI assistant and was removed from this 
 
 * Visual layout on every screen size (checked manually at desktop width only).
 * The automated tests run against SQLite; MySQL-specific behaviour is covered by the manual system tests in section B.
-* Two bookings made at the same moment (SRS APP-05): TC-BOOK-05 books the same slot one after the other.
+* Two bookings made at the same moment (SRS APP-05): TC-BOOK-05 books the same slot one after the other, and
+  so does MT-07 on MySQL. The simultaneous case has not been verified.
 * Modules outside the five selected features (doctors, specializations CRUD, patient deactivation, contact form,
   dashboards and charts) are not part of the automated suite. Authentication (sign-in, registration, password
   rules, lockout, user accounts) is outside Test Plan TP-001 and has no automated tests.
