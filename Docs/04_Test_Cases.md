@@ -131,7 +131,7 @@ minutes."); TC-SCH-04 now verifies 14 and 61 rejected, 15 and 60 saved.
 ## B. System tests on MySQL (manual / scripted)
 
 MT-01 to MT-11 were executed on November 30, 2026. MT-12 to MT-17 were executed by hand on December 12, 2026, after the
-December database changes. Appointment numbers belong to the database used on that date.
+December database changes, and MT-18 and MT-19 later the same day, after the search and remarks fixes. Appointment numbers belong to the database used on that date.
 
 | Test Case ID | Description | Preconditions | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|
@@ -152,6 +152,8 @@ December database changes. Appointment numbers belong to the database used on th
 | MT-15 | Doctor proposes a new time, patient accepts | #38 Approved; its date set to December 11 by SQL so that the visit is overdue | Dr. Santos requests a new time with a reason; patient Ana Reyes accepts it | Pending until the patient answers, then Rescheduled | Status 1 and "New time proposed to the patient"; after accepting, status 3, awaiting 0, December 14 at 9:00 AM | Pass |
 | MT-16 | Duplicate doctor email | Dr. Santos exists | Admin adds a doctor with the same email | Rejected | Duplicate email refused | Pass |
 | MT-17 | Menu pages per role | 4 demo accounts | Open every menu item as admin, receptionist, doctor and patient | No page shows an error | All pages opened without errors | Pass |
+| MT-18 | Full-name search | Patient Miguel Torres has appointments | Search "Miguel Torres" in Appointments | The patient's appointments are listed | Appointments found by full name | Pass |
+| MT-19 | Very long cancel reason | A test appointment that can be cancelled | Cancel it with a very long reason | Appointment cancelled, no error page | Cancelled without an error | Pass |
 
 ## C. Defects found and fixed during testing (earlier test rounds)
 
