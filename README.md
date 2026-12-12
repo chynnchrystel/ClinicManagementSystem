@@ -10,7 +10,7 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 | Database | **MySQL 8** via Entity Framework Core 10 (Oracle `MySql.EntityFrameworkCore` 10.0.12) |
 | Auth | ASP.NET Core Identity (hashed passwords, roles, lockout) |
 | UI | Bootstrap 5, Bootstrap Icons, Chart.js, Fetch API (AJAX), jQuery Validation |
-| Tests | **Playwright for .NET + NUnit** end-to-end UI tests (34 test cases across 5 features) |
+| Tests | **Playwright for .NET + NUnit** end-to-end UI tests (35 test cases across 5 features) |
 
 ## Quick start
 
@@ -58,7 +58,7 @@ Clinic Appointment System/
 │  ├─ Views/                         Razor views + partials (one folder per controller, Shared/)
 │  ├─ wwwroot/                       css/ (site, paayo-theme, page styles), js/*.js, images/, lib/ (Bootstrap, jQuery)
 │  ├─ Migrations/                    EF Core migrations
-│  ├─ Tests/ClinicManagementSystem.Tests/   Playwright + NUnit UI tests (page objects, 34 test cases)
+│  ├─ Tests/ClinicManagementSystem.Tests/   Playwright + NUnit UI tests (page objects, 35 test cases)
 │  ├─ Program.cs, appsettings.json, ClinicManagementSystem.csproj
 ├─ Database/                         MySQL scripts (create DB/user, schema, sample data)
 └─ Docs/                             SRS, ERD, installation guide, test plan, test cases, presentation
@@ -72,7 +72,7 @@ Clinic Appointment System/
 | Software Requirements Specification (V1.1, current) | [Word](Docs/02_PaayoClinic_SRS_V1.1.docx) / [Markdown](Docs/02_PaayoClinic_SRS_V1.1.md) |
 | Older SRS (superseded, for reference) | [Word](Docs/02_SRS_Paayo.docx) / [Markdown](Docs/02_SRS.md) |
 | Entity Relationship Diagram & data dictionary | [Docs/03_ERD_and_Database.md](Docs/03_ERD_and_Database.md) |
-| Test Plan TP-001 | [Docs/Paayo_TestPlan.docx](Docs/Paayo_TestPlan.docx) |
+| Test Plan TP-001 | [Docs/Paayo_TestPlan_v2.docx](Docs/Paayo_TestPlan_v2.docx) |
 | Test case document (with executed results) | [Docs/04_Test_Cases.md](Docs/04_Test_Cases.md) |
 | Presentation outline with speaker notes | [Docs/05_Presentation.md](Docs/05_Presentation.md) |
 | Raw output of the last test run | [Docs/test-run-output.txt](Docs/test-run-output.txt) |

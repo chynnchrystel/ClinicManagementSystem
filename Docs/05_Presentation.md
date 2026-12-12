@@ -127,9 +127,9 @@ Demo script (accounts in README; password `Demo@12345`):
 
 ## Slide 11 – Testing Results (0:50)
 
-* **Playwright + NUnit**: 34 end-to-end test cases in a real browser – **34 passed, 0 failed**
+* **Playwright + NUnit**: 35 end-to-end test cases in a real browser – **35 passed, 0 failed**
   * 5 features × valid, invalid, prohibited, boundary, accuracy and business-rule scenarios
-  * Patient management (required fields, date of birth, unique e-mail, search), booking (past dates, 6-month limit, double booking), status workflow (approve, reject, reschedule, overdue), doctor schedules (overlap, slot length), consultation records (access, finalized lock, one record per appointment, released summaries)
+  * Patient management (required fields, date of birth, unique e-mail, search), booking (past dates, 6-month limit, double booking), status workflow (approve, reject, reschedule, overdue), doctor schedules (overlap, slot length), consultation records (access, author-only editing, finalized lock, one record per appointment, released summaries)
   * Page Object Model; each test starts its own copy of the app with a frozen clock, so results are repeatable
 * **System tests on MySQL**: 76 pages crawled for all roles with 0 errors; booking, approval, rescheduling, consultation verified in the database
 * 6 defects found and fixed during testing (e.g. MySQL query translation, booking page race condition)

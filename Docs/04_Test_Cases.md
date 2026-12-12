@@ -1,8 +1,8 @@
 # Test Case Document
 
 **System:** Paayo – Clinic Appointment and Patient Management System
-**Test plan:** TP-001 (`Docs/Paayo_TestPlan.docx`) – 5 features, 34 test cases
-**Automated run:** December 11, 2026  **Environment:** Windows 11, .NET SDK 10.0.401, Microsoft Edge (headless), Playwright for .NET 1.65, NUnit 4.4
+**Test plan:** TP-001 (`Docs/Paayo_TestPlan_v2.docx`) – 5 features, 35 test cases
+**Automated run:** December 12, 2026  **Environment:** Windows 11, .NET SDK 11.0.101 (targeting .NET 10), Microsoft Edge (headless), Playwright for .NET 1.65, NUnit 4.4
 
 Two kinds of testing were performed and **only executed tests are marked Pass**:
 
@@ -11,8 +11,8 @@ Two kinds of testing were performed and **only executed tests are marked Pass**:
    Each test starts the real application on a local port with a private in-memory SQLite database seeded
    with the demo data, then drives it in a real browser through page objects. The server clock and the browser
    clock are frozen at **Tuesday, January 8, 2030, 07:00**, so date rules give the same result on every run.
-   Command: `dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests` (the 34 test cases of Test Plan TP-001).
-   Result of the final run: **Passed 34 / Failed 0 / Skipped 0** in 2.9 minutes (raw output: `Docs/test-run-output.txt`).
+   Command: `dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests` (the 35 test cases of Test Plan TP-001).
+   Result of the final run: **Passed 35 / Failed 0 / Skipped 0** in 3.7 minutes (raw output: `Docs/test-run-output.txt`).
 2. **Manual / scripted system tests against MySQL** (section B, executed November 30, 2026).
 
 Login password for all seeded accounts in the automated tests: `Test@12345` (`appsettings.test.json`); in the MySQL run: `Demo@12345`.
@@ -28,9 +28,9 @@ from the sidebar. Individual buttons and fields are not treated as features.
 |---|---|---|---|---|---|
 | F-01 | Patient management | Receptionist, Admin, Doctor (view assigned), Patient (own profile) | FR-PAT-01 … 08 | TC-PAT-01 … 08 (8) | First name, last name, date of birth, gender and contact number required; date of birth from today − 120 years up to today; names at most 60 characters; patient e-mail unique; inactive patients cannot be booked; search by name, ID, phone or e-mail; patients edit only their contact details |
 | F-02 | Appointment booking | Patient, Receptionist, Admin | FR-BOOK-01 … 07 | TC-BOOK-01 … 07 (7) | Patient request → Pending, staff booking → Approved; no past date/time; at most 6 months ahead; no double booking; only inside the doctor's active schedule; saved data matches the input |
-| F-03 | Appointment status workflow | Receptionist, Admin, Doctor, Patient | FR-WF-01 … 07 | TC-WF-01 … 07 (7) | Approve; reject with a reason (→ Cancelled); reschedule frees the old slot; Completed is final; patients act only on their own appointments; no completion before the scheduled date; unapproved past requests become Overdue |
+| F-03 | Appointment status workflow | Receptionist, Admin, Doctor, Patient | FR-WF-01 … 07 | TC-WF-01 … 07 (7) | Approve; reject with an optional reason (→ Cancelled); reschedule frees the old slot; Completed is final; patients act only on their own appointments; no completion before the scheduled date (except "Start consultation early"); unapproved past requests become Overdue |
 | F-04 | Doctor schedule management | Admin, Doctor | FR-SCH-01 … 06 | TC-SCH-01 … 06 (6) | Block generates the bookable slots; block fits at least one slot; no overlapping active blocks per doctor and day; slot length 15–60 minutes; inactive blocks generate no slots; doctors manage only their own schedule |
-| F-05 | Consultation records | Doctor, Admin, Patient | FR-CON-01 … 06 | TC-CON-01 … 06 (6) | Only the assigned doctor records; Finalized records lock clinical notes; release needs a patient summary; patients see only released summaries; one record per appointment |
+| F-05 | Consultation records | Doctor, Admin, Patient | FR-CON-01 … 07 | TC-CON-01 … 07 (7) | Only the assigned doctor records; only the author edits a record; Finalized records lock clinical notes; release needs a patient summary; patients see only released summaries; one record per appointment |
 
 **Type column (as in Test Plan TP-001):** Positive (valid input or action, expected to succeed), Negative (invalid
 input or forbidden action, expected to be rejected), Positive / Negative (a boundary test that checks a value on the
@@ -79,11 +79,11 @@ the user already signed in. Where the page itself blocks a value (a date picker'
 |---|---|---|---|---|---|---|---|---|
 | TC-WF-01 | FR-WF-01 | Positive | Approve from the list | Pending request, Wed 9:00 | Receptionist: Appointments → Pending tab → Approve → confirm | Badge changes to **Approved** without a page reload; toast "Appointment approved."; history "Approved" | As expected | Pass |
 | TC-WF-02 | FR-WF-02 | Positive | Reject with reason | Pending request | Details → Decline → reason "Doctor unavailable" → confirm | Status **Cancelled**; history "Rejected" with the reason | As expected | Pass |
-| TC-WF-03 | FR-WF-03 | Positive | Reschedule | Approved, Wed 9:00 | Details → Change date/time → Thu Jan 10, 10:00 → confirm | Status **Rescheduled**; history "Moved from … to Jan 10, 2030 10:00 AM"; Wed 9:00 bookable again | As expected | Pass |
-| TC-WF-04 | FR-WF-04 | Negative | Change a Completed appointment | Completed appointment (yesterday) | Look for Approve/Change date/time; open Reschedule URL directly | No buttons; "A Completed appointment cannot be rescheduled."; status unchanged | As expected | Pass |
+| TC-WF-03 | FR-WF-03 | Positive | Reschedule | Approved, Wed 9:00 | Details → Change date/time → Thu Jan 10, 10:00 → confirm | Status **Rescheduled**; history "Moved from Jan 9, 2030 9:00 AM to Jan 10, 2030 10:00 AM"; Wed 9:00 bookable again | As expected | Pass |
+| TC-WF-04 | FR-WF-04 | Negative | Change a Completed appointment | Completed appointments: yesterday 9:00 and today 9:00 | Look for Approve/Change date/time; open Reschedule URL of yesterday's directly; post an approve request for each directly | No buttons; "A Completed appointment cannot be rescheduled."; both approve requests refused; status unchanged | As expected | Pass |
 | TC-WF-05 | FR-WF-05 | Negative | Another patient's appointment | Ana's Approved appointment; signed in as Miguel | Open its details URL; post a cancel request | Access Denied for both; Ana's appointment stays Approved | As expected | Pass |
 | TC-WF-06 | FR-WF-06 | Negative | Complete before the scheduled date | Approved for next Monday; Dr. Santos | No completion button; send a complete request | "An appointment cannot be completed before its scheduled date."; status unchanged | As expected | Pass |
-| TC-WF-07 | FR-WF-07 | Negative | Overdue request | Pending request for yesterday 10:00 | Receptionist opens the details | Badge **Overdue**; "Overdue – this request was not approved in time"; no Approve, only Reschedule | As expected | Pass |
+| TC-WF-07 | FR-WF-07 | Negative | Overdue request | Pending request for yesterday 10:00 | Receptionist opens the details; post an approve request directly | Badge **Overdue**; "Overdue – this request was not approved in time"; no Approve, only Reschedule; direct approve refused ("This request is overdue…"); status stays Pending | As expected | Pass |
 
 ### F-04 – Doctor schedule management (`Tests/F04_DoctorSchedules/DoctorScheduleTests.cs`)
 
@@ -94,18 +94,19 @@ the user already signed in. Where the page itself blocks a value (a date picker'
 | TC-SCH-03 | FR-SCH-03 | Negative | Overlapping block | Existing Monday 9:00–12:00 and 13:00–17:00; new Monday 11:00–14:00 | Fill → Save | "This overlaps an existing Monday schedule…"; block count unchanged | As expected | Pass |
 | TC-SCH-04 | FR-SCH-04 | Positive / Negative | Slot length limits | Slot lengths 14, 15, 60, 61 | Check drop-down options; send each value | Drop-down offers 15, 20, 30, 45, 60; 14 and 61 rejected "Slot length must be between 15 and 60 minutes."; 15 and 60 saved | As expected | Pass |
 | TC-SCH-05 | FR-SCH-05 | Positive | Deactivated block | Dr. Santos Wednesday 9:00–12:00 (his only Wednesday block) | Deactivate → confirm; preview Wednesday; patient tries to book Wednesday | Block shows Inactive; "The doctor has no schedule on Wednesdays…"; patient gets no slots | As expected | Pass |
-| TC-SCH-06 | FR-SCH-06 | Negative | Edit another doctor's schedule | Signed in as Dr. Santos; Dr. Cruz's Monday block | Open its Edit URL | Access Denied | Access Denied shown | Pass |
+| TC-SCH-06 | FR-SCH-06 | Negative | Edit another doctor's schedule | Signed in as Dr. Santos; Dr. Cruz's Monday block | Open its Edit URL; post an edit directly; post a deactivate request directly | Access Denied each time; block unchanged | Access Denied shown each time; block unchanged | Pass |
 
 ### F-05 – Consultation records (`Tests/F05_Consultations/ConsultationTests.cs`)
 
 | Test Case ID | Req. ID | Type | Description | Preconditions / Test data | Test Steps | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|---|---|---|
-| TC-CON-01 | FR-CON-01 | Positive | Record a consultation | Approved appointment today 9:00, Dr. Santos; "Acute bronchitis", treatment, prescription, follow-up Jan 15, summary, released | Details → Start consultation → fill → Save | "Consultation record saved."; record stored with the entered values; appointment **Completed** | As expected | Pass |
-| TC-CON-02 | FR-CON-02 | Negative | Another doctor's appointment | Dr. Santos's appointment; signed in as Dr. Cruz | Open Create consultation URL | Access Denied; no record created | As expected | Pass |
+| TC-CON-01 | FR-CON-01 | Positive | Record a consultation | Approved appointment today 9:00, Dr. Santos; "Acute bronchitis", treatment, prescription, follow-up Jan 15, summary, Finalized, released | Details → Start consultation → fill → Save | "Consultation record saved."; every entered field stored (date, diagnosis, treatment, prescription, follow-up, summary), Finalized and released; appointment **Completed** | As expected | Pass |
+| TC-CON-02 | FR-CON-02 | Negative | Another doctor's appointment | Dr. Santos's appointment; signed in as Dr. Cruz | Open Create consultation URL; post a consultation directly | Access Denied both times; no record created | As expected | Pass |
 | TC-CON-03 | FR-CON-03 | Positive / Negative | Finalized record is locked | Finalized record "Acute bronchitis" | Edit: diagnosis read-only; force "Pneumonia" and change the summary → Save | Lock notice shown; diagnosis stays "Acute bronchitis"; only the summary is updated | As expected | Pass |
 | TC-CON-04 | FR-CON-04 | Negative | Release without summary | Approved appointment today | Fill form, empty summary, Release on → Save | "Write a patient summary before releasing it."; no record; appointment still Approved | As expected | Pass |
 | TC-CON-05 | FR-CON-05 | Positive / Negative | Patient view of records | Released record (summary, follow-up Jan 21) + unreleased draft | Patient opens the released summary, the draft's URL and My Summaries | Summary text and "January 21, 2030" shown; diagnosis and prescription hidden; draft → 404 and not listed | As expected | Pass |
 | TC-CON-06 | FR-CON-06 | Negative | Duplicate consultation | Appointment with an existing record | Open Create consultation for it | Redirected to the existing record's Edit page; "A consultation record already exists…"; still 1 record | As expected | Pass |
+| TC-CON-07 | FR-CON-07 | Positive / Negative | Edit another doctor's record | Dr. Santos's Draft record "Acute bronchitis"; signed in as Dr. Cruz | Open its Edit URL; post an edit directly ("Pneumonia", changed notes and summary, Finalized, released); then Dr. Santos edits the diagnosis | Dr. Cruz: Access Denied both times, record unchanged; Dr. Santos: "Consultation record updated.", new diagnosis saved | As expected | Pass |
 
 ### Summary
 
@@ -115,10 +116,10 @@ the user already signed in. Where the page itself blocks a value (a date picker'
 | F-02 Appointment booking | 7 | 7 | 0 |
 | F-03 Appointment status workflow | 7 | 7 | 0 |
 | F-04 Doctor schedule management | 6 | 6 | 0 |
-| F-05 Consultation records | 6 | 6 | 0 |
-| **Total** | **34** | **34** | **0** |
+| F-05 Consultation records | 7 | 7 | 0 |
+| **Total** | **35** | **35** | **0** |
 
-**Total: 34 test cases in Test Plan TP-001 (F-01 … F-05: 8 + 7 + 7 + 6 + 6) – 34 passed, 0 failed.**
+**Total: 35 test cases in Test Plan TP-001 (F-01 … F-05: 8 + 7 + 7 + 6 + 7) – 35 passed, 0 failed.**
 
 ### Observation
 
@@ -146,8 +147,8 @@ minutes."); TC-SCH-04 now verifies 14 and 61 rejected, 15 and 60 saved.
 ## C. Defects found and fixed during testing (earlier test rounds)
 
 Test IDs in this table (e.g. TC-PAT-02, TC-DOC-04, TC-WF-08) refer to earlier test suites (the xUnit suite and the
-first 39-case Playwright suite), not to the 34 test cases in section A. No application defects were found in the
-final Playwright run.
+first 39-case Playwright suite), not to the 35 test cases in section A. No application defects were found in the
+final Playwright run. D-05 concerned the AI assistant and was removed from this list with that feature on December 3, 2026.
 
 | ID | Found by | Defect | Fix | Re-test |
 |---|---|---|---|---|
@@ -162,6 +163,7 @@ final Playwright run.
 
 * Visual layout on every screen size (checked manually at desktop width only).
 * The automated tests run against SQLite; MySQL-specific behaviour is covered by the manual system tests in section B.
+* Two bookings made at the same moment (SRS APP-05): TC-BOOK-05 books the same slot one after the other.
 * Modules outside the five selected features (doctors, specializations CRUD, patient deactivation, contact form,
   dashboards and charts) are not part of the automated suite. Authentication (sign-in, registration, password
   rules, lockout, user accounts) is outside Test Plan TP-001 and has no automated tests.

@@ -11,14 +11,14 @@ for
 | ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | Banquil, Baquial, Comendador, Rosos | November 2026 | Initial release of the SRS (Sections 1 and 2), written from the PAAYO implementation (ASP.NET Core MVC source code, database scripts and test results).                                                                                                                                                                         | 1.0         |
 | ---                                 | ---           | ---                                                                                                                                                                                                                                                                                                                             | ---         |
-| Banquil, Baquial, Comendador, Rosos | December 2026 | Completed Sections 3–6 and Appendices A–C. Aligned every requirement with the final development branch: doctor-proposed new times answered by the patient, no-show handling, early consultations, the five-open-request limit, overdue rules, account deactivation effects and the 34 automated test cases of Test Plan TP-001. | 1.1         |
+| Banquil, Baquial, Comendador, Rosos | December 2026 | Completed Sections 3–6 and Appendices A–C. Aligned every requirement with the final development branch: doctor-proposed new times answered by the patient, no-show handling, early consultations, the five-open-request limit, overdue rules, account deactivation effects and the 35 automated test cases of Test Plan TP-001. | 1.1         |
 | ---                                 | ---           | ---                                                                                                                                                                                                                                                                                                                             | ---         |
 
 # 1. Introduction
 
 ## **1.1 Purpose**
 
-This Software Requirements Specification (SRS) describes the functional and nonfunctional requirements of **PAAYO: A Clinic Appointment & Patient Management System**, Version 1.1. PAAYO is a web-based system that replaces a clinic's manual logbooks, spreadsheets and phone-call scheduling with one secure database and separate portals for administrators, receptionists, doctors and patients.
+This Software Requirements Specification (SRS) describes the functional and nonfunctional requirements of **PAAYO: A Clinic Appointment & Patient Management System**, Version 1.0. PAAYO is a web-based system that replaces a clinic's manual logbooks, spreadsheets and phone-call scheduling with one secure database and separate portals for administrators, receptionists, doctors and patients.
 
 The document covers the complete system: user authentication and role-based access, patient and doctor records, medical specializations, weekly doctor schedules, the appointment life cycle (request, approval, rescheduling, cancellation and completion), confidential consultation records, dashboards, notifications and the public information pages. It is the agreed reference for implementation, testing and the academic evaluation of the project, and it describes the system as built in the final development branch.
 
@@ -269,7 +269,7 @@ PAAYO is delivered with the following user documentation:
 - **In-app Help page ("How it works")** — available to every signed-in user from the sidebar; explains the life of an appointment and answers common questions.
 - **Installation and Configuration Guide** — how to set up MySQL, store the connection string, run the application and sign in with the demo accounts.
 - **ERD and Database Design document** — tables, relationships, constraints and enumerations.
-- **Test Plan TP-001 and Test Case Document** — the 34 test cases and their execution results.
+- **Test Plan TP-001 and Test Case Document** — the 35 test cases and their execution results.
 
 **How to request an appointment online (Patient)**
 
@@ -996,7 +996,7 @@ PAAYO does not control medical equipment; "safety" here means protecting medical
 | ---                 | ---                                                                                                                                                                                                     |
 | **Maintainability** | MVC with a service layer (AppointmentService, ScheduleService, AppointmentStatusRules, etc.), view models and partial views; all appointment rules live in one place.                                   |
 | ---                 | ---                                                                                                                                                                                                     |
-| **Testability**     | 34 automated Playwright + NUnit end-to-end tests run against an in-memory SQLite database with a frozen clinic clock (Tuesday 8 January 2030, 07:00), so every run gives the same result without MySQL. |
+| **Testability**     | 35 automated Playwright + NUnit end-to-end tests run against an in-memory SQLite database with a frozen clinic clock (Tuesday 8 January 2030, 07:00), so every run gives the same result without MySQL. |
 | ---                 | ---                                                                                                                                                                                                     |
 | **Portability**     | Runs on any OS supported by .NET 10 and MySQL 8; the interface works on desktop and mobile browsers from 360 px wide.                                                                                   |
 | ---                 | ---                                                                                                                                                                                                     |
@@ -1282,7 +1282,7 @@ Overdue is not a state in this model: it is a label shown for a Pending request 
 
 # Appendix C: Requirements Traceability and Test Results
 
-Test Plan TP-001 numbers its requirements FR-&lt;code&gt;-&lt;nn&gt; per tested feature. The table below links each of the 34 automated test cases to the Test Plan requirement and to the SRS requirement(s) it verifies. Execution results are recorded in the Test Case Document (Section 8) after running dotnet test on the final development branch.
+Test Plan TP-001 numbers its requirements FR-&lt;code&gt;-&lt;nn&gt; per tested feature. The table below links each of the 35 automated test cases to the Test Plan requirement and to the SRS requirement(s) it verifies. Execution results are recorded in the Test Case Document (Section 8) after running dotnet test on the final development branch.
 
 **Table 12.** Traceability Matrix
 
@@ -1312,7 +1312,7 @@ Test Plan TP-001 numbers its requirements FR-&lt;code&gt;-&lt;nn&gt; per tested 
 | ---           | ---              | ---                    | ---                                                  |
 | TC-BOOK-04    | FR-BOOK-04       | APP-03                 | T + 6 months accepted, + 1 day rejected              |
 | ---           | ---              | ---                    | ---                                                  |
-| TC-BOOK-05    | FR-BOOK-05       | APP-04, APP-05         | Same slot booked twice                               |
+| TC-BOOK-05    | FR-BOOK-05       | APP-04                 | Same slot booked twice                               |
 | ---           | ---              | ---                    | ---                                                  |
 | TC-BOOK-06    | FR-BOOK-06       | APP-04, SCH-01         | Day and time outside the schedule                    |
 | ---           | ---              | ---                    | ---                                                  |
@@ -1355,6 +1355,8 @@ Test Plan TP-001 numbers its requirements FR-&lt;code&gt;-&lt;nn&gt; per tested 
 | TC-CON-05     | FR-CON-05        | CON-06                 | Patient sees only released summary; draft 404        |
 | ---           | ---              | ---                    | ---                                                  |
 | TC-CON-06     | FR-CON-06        | CON-07                 | No second record for the same appointment            |
+| ---           | ---              | ---                    | ---                                                  |
+| TC-CON-07     | FR-CON-07        | CON-04                 | Edit another doctor's record; author can edit       |
 | ---           | ---              | ---                    | ---                                                  |
 
 Requirements not covered by TP-001 (authentication, dashboards, doctor and specialization management, information pages and nonfunctional requirements) are outside the test plan's scope and are verified by manual review.
