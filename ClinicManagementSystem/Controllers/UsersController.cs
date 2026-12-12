@@ -32,7 +32,7 @@ public class UsersController : AppController
         if (!string.IsNullOrWhiteSpace(search))
         {
             var t = search.Trim();
-            query = query.Where(u => u.FirstName.Contains(t) || u.LastName.Contains(t) || u.Email!.Contains(t));
+            query = query.Where(u => (u.FirstName + " " + u.LastName).Contains(t) || u.Email!.Contains(t));
         }
         var users = await query.OrderBy(u => u.LastName).ToListAsync();
 

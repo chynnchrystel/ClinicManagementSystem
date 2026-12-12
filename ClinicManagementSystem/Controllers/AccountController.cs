@@ -123,9 +123,10 @@ public class AccountController : AppController
         // The front desk may already have registered this person (walk-in) with the same e-mail.
         // Link that record instead of creating a duplicate – but only when last name and date of birth
         // also match: e-mail is not verified, so e-mail alone must never hand over someone's medical history.
+        // A deactivated record is not linked either: only the clinic can reactivate it.
         var email = model.Email.Trim();
         var existing = await _db.Patients.Where(p => p.Email == email).ToListAsync();
-        var toLink = existing.FirstOrDefault(p => p.UserId == null
+        var toLink = existing.FirstOrDefault(p => p.UserId == null && p.AccountStatus == RecordStatus.Active
             && string.Equals(p.LastName.Trim(), model.LastName.Trim(), StringComparison.OrdinalIgnoreCase)
             && p.DateOfBirth.Date == model.DateOfBirth!.Value.Date);
         if (toLink is null && existing.Count > 0)
@@ -240,16 +241,16 @@ public class AccountController : AppController
     {
         if (!ModelState.IsValid) return View(model);
         var user = await _users.FindByEmailAsync(model.Email);
-        if (user is not null)
+        // An unknown email gets the same answer as a bad link, so the page does not reveal who has an account.
+        var result = user is null
+            ? IdentityResult.Failed(_users.ErrorDescriber.InvalidToken())
+            : await _users.ResetPasswordAsync(user, model.Token, model.Password);
+        if (!result.Succeeded)
         {
-            var result = await _users.ResetPasswordAsync(user, model.Token, model.Password);
-            if (!result.Succeeded)
-            {
-                foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
-                return View(model);
-            }
-            await _activity.LogAsync("Password Reset", $"{user.Email} reset their password.", actor: user.Email);
+            foreach (var e in result.Errors) ModelState.AddModelError(string.Empty, e.Description);
+            return View(model);
         }
+        await _activity.LogAsync("Password Reset", $"{user!.Email} reset their password.", actor: user.Email);
         return View("ResetPasswordConfirmation");
     }
 

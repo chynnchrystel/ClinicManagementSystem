@@ -103,7 +103,8 @@
                 <div class="band-appt-list">
                     @foreach (var a in todayRows)
                     {
-                        var canStart = a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled;
+                        var confirmed = a.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled;
+                        var canStart = confirmed && a.ConsultationRecord is null;
                         var overdue = AppointmentStatusRules.IsAnyOverdue(a, Model.Now);
                         <div class="card-body band-appt @(overdue ? "is-overdue" : "")">
                             <div class="row g-4 align-items-center">
@@ -126,7 +127,11 @@
 
                                 <div class="col-lg-4">
                                     <div class="small mb-3 @(overdue ? "overdue-note fw-semibold" : canStart ? "text-success" : "text-warning-emphasis")">
-                                        @if (overdue)
+                                        @if (confirmed && !canStart)
+                                        {
+                                            <text><i class="bi bi-journal-check me-1"></i>Notes saved. Open it to mark the visit as completed.</text>
+                                        }
+                                        else if (overdue)
                                         {
                                             <text><i class="bi bi-exclamation-triangle-fill me-1"></i>@(canStart ? "Past its time. Needs action." : "Past its time. Front desk must reschedule.")</text>
                                         }

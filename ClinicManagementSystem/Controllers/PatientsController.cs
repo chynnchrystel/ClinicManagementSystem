@@ -205,6 +205,7 @@ public class PatientsController : AppController
     ///  * on deactivation, every open (Pending/Approved/Rescheduled) appointment is cancelled – upcoming ones
     ///    free the doctor's slots, and overdue ones whose time already passed are closed too, so no visit is
     ///    left open that can no longer be approved or moved. Reactivation does not bring them back.
+    ///    A visit that already has a consultation record is kept, so it can still be marked Completed.
     /// Returns how many appointments were cancelled.
     /// </summary>
     private async Task<int> ApplyAccountStatusAsync(Patient patient)

@@ -84,6 +84,6 @@ Clinic Appointment System/
 * **Rescheduling** is done by staff; it sets the status to *Rescheduled* (a confirmed booking at a new time).
 * **Forgot password**: no e-mail service is part of the project, so in *Development* the reset link is shown on screen; in production it is not shown, and the log records only that a reset was requested.
 * **Patients and doctors with history are never hard-deleted** – they are deactivated/archived to protect medical records.
-* Clinic name, address, phone and developer names are placeholders (`appsettings.json` → `Clinic`, `Views/About/Index.cshtml`).
+* Clinic name, address and phone are placeholders (`appsettings.json` → `Clinic`).
 * All people and medical data in the seed and SQL scripts are fictional.
 

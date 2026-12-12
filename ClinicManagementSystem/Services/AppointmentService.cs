@@ -261,6 +261,21 @@ public class AppointmentService : IAppointmentService
         return outcome.Result;
     }
 
+    /// <summary>Appointment.Remarks and AppointmentHistory.Notes hold at most this many characters.</summary>
+    private const int MaxNoteLength = 500;
+
+    private const string HasConsultationMessage =
+        "The doctor has already recorded a consultation for this visit, so it can no longer be cancelled, moved or marked as a no-show.";
+
+    private static string? FitNote(string? text)
+    {
+        text = text?.Trim();
+        return text?.Length > MaxNoteLength ? text[..MaxNoteLength] : text;
+    }
+
+    private Task<bool> HasConsultationAsync(int appointmentId) =>
+        _db.ConsultationRecords.AnyAsync(c => c.AppointmentId == appointmentId);
+
     private const string ChangedByOtherUserMessage =
         "This appointment was just changed by someone else. Please refresh the page and try again.";
 
@@ -276,11 +291,18 @@ public class AppointmentService : IAppointmentService
         if (newStatus == AppointmentStatus.Completed && appointment.AppointmentDate.Date > Now.Date && !allowEarly)
             return (ServiceResult.Fail("An appointment cannot be completed before its scheduled date."), appointment.Status);
 
+        // Notes prove the patient was seen: the visit may only be completed from here.
+        if (newStatus == AppointmentStatus.Cancelled && await HasConsultationAsync(appointmentId))
+            return (ServiceResult.Fail(HasConsultationMessage), appointment.Status);
+
+        // Callers may add a prefix ("Cancelled by patient: …") to a reason that is already at the limit.
+        remarks = FitNote(remarks);
+
         var from = appointment.Status;
         appointment.Status = newStatus;
         appointment.AwaitingPatientConfirmation = false; // any status change settles a pending doctor proposal
         appointment.UpdatedDate = Now;
-        if (!string.IsNullOrWhiteSpace(remarks)) appointment.Remarks = remarks.Trim();
+        if (!string.IsNullOrWhiteSpace(remarks)) appointment.Remarks = remarks;
 
         _db.AppointmentHistories.Add(new AppointmentHistory
         {
@@ -288,7 +310,7 @@ public class AppointmentService : IAppointmentService
             FromStatus = from,
             ToStatus = newStatus,
             Action = action,
-            Notes = remarks?.Trim(),
+            Notes = remarks,
             ChangedBy = actor,
             ChangedAt = Now
         });
@@ -316,6 +338,7 @@ public class AppointmentService : IAppointmentService
         }
         else if (!AppointmentStatusRules.CanTransition(appointment.Status, AppointmentStatus.Rescheduled))
             return ServiceResult.Fail($"A {appointment.Status} appointment cannot be rescheduled.");
+        if (await HasConsultationAsync(appointmentId)) return ServiceResult.Fail(HasConsultationMessage);
         var newStatus = asRequest ? AppointmentStatus.Pending : AppointmentStatus.Rescheduled;
         if (appointment.AppointmentDate == newDate.Date && appointment.AppointmentTime == newTime)
             return ServiceResult.Fail("Please choose a different date or time.");
@@ -342,7 +365,7 @@ public class AppointmentService : IAppointmentService
             FromStatus = from,
             ToStatus = newStatus,
             Action = asRequest ? "Reschedule requested" : "Rescheduled",
-            Notes = note.Length > 500 ? note[..500] : note,
+            Notes = FitNote(note),
             ChangedBy = actor,
             ChangedAt = Now
         });

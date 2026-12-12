@@ -113,6 +113,8 @@ erDiagram
         int Status "1 Draft, 2 Finalized"
         varchar2000 PatientSummary
         tinyint IsReleasedToPatient
+        datetime CreatedDate
+        datetime UpdatedDate
     }
     AppointmentHistories {
         int AppointmentHistoryId PK
