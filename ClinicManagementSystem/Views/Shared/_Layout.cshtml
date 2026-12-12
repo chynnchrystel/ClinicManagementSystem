@@ -33,8 +33,6 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @* Paayo branding + sidebar. Must load AFTER site.css so it can override it. *@
     <link rel="stylesheet" href="~/css/paayo-theme.css" asp-append-version="true" />
-    @* NEW: PAAYO patient theme. Shell rules only apply to <body class="theme-paayo"> (patients). *@
-    <link rel="stylesheet" href="~/css/patient-theme.css" asp-append-version="true" />
     @* Restore the collapsed sidebar before first paint so the page doesn't jump. *@
     <script>try { if (localStorage.getItem('paayo.sidebar') === 'collapsed') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) { }</script>
     
