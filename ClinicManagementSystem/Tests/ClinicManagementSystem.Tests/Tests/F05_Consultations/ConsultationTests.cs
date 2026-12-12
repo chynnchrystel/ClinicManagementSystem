@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace ClinicManagementSystem.Tests.Tests.F05_Consultations;
 
-/// <summary>F-05 – Consultation Records (Test Plan TP-001, section 7.5; FR-CON-01 … FR-CON-06). TC-CON-01 … TC-CON-06.</summary>
+/// <summary>F-05 – Consultation Records (Test Plan TP-001, section 7.5; FR-CON-01 … FR-CON-07). TC-CON-01 … TC-CON-07.</summary>
 [TestFixture, Category("F-05"), Category("Consultations")]
 public class ConsultationTests : BaseTest
 {
@@ -43,8 +43,12 @@ public class ConsultationTests : BaseTest
         Assert.Multiple(() =>
         {
             Assert.That(record!.Diagnosis, Is.EqualTo("Acute bronchitis"));
+            Assert.That(record.ConsultationDate, Is.EqualTo(ClinicDates.Today));
+            Assert.That(record.TreatmentNotes, Is.EqualTo(Bronchitis.TreatmentNotes));
             Assert.That(record.PrescriptionNotes, Is.EqualTo(Bronchitis.PrescriptionNotes));
             Assert.That(record.FollowUpDate, Is.EqualTo(Bronchitis.FollowUpDate));
+            Assert.That(record.PatientSummary, Is.EqualTo(Bronchitis.PatientSummary));
+            Assert.That(record.Status, Is.EqualTo(ConsultationStatus.Finalized));
             Assert.That(record.IsReleasedToPatient, Is.True);
         });
         Assert.That((await Db.AppointmentAsync(id)).Status, Is.EqualTo(AppointmentStatus.Completed));
@@ -54,11 +58,21 @@ public class ConsultationTests : BaseTest
     public async Task TC_CON_02_DoctorCannotRecordForAnotherDoctor()
     {
         var santosAppointment = await ArrangeAppointmentAsync(AppointmentStatus.Approved, ClinicDates.Today);
-        await LoginAsAsync(Accounts.DrCruz);
+        var dashboard = await LoginAsAsync(Accounts.DrCruz);
 
         await Form.OpenCreateAsync(santosAppointment);
-
         await Expect(Form.AccessDeniedHeading).ToBeVisibleAsync();
+
+        // Save a valid record anyway, without the form.
+        await dashboard.OpenAsync(); // a page of their own, to get a valid anti-forgery token
+        await dashboard.PostFormAsync("/Consultations/Create", new Dictionary<string, string>
+        {
+            ["AppointmentId"] = santosAppointment.ToString(),
+            ["ConsultationDate"] = ClinicDates.Today.Iso(),
+            ["Diagnosis"] = "Acute bronchitis",
+            ["Status"] = nameof(ConsultationStatus.Draft)
+        });
+        await Expect(dashboard.AccessDeniedHeading).ToBeVisibleAsync();
         Assert.That(await Db.ConsultationCountAsync(santosAppointment), Is.Zero);
     }
 
@@ -135,5 +149,58 @@ public class ConsultationTests : BaseTest
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/Consultations/Edit/{existing}$"));
         await Expect(Form.Toast).ToContainTextAsync("A consultation record already exists for this appointment.");
         Assert.That(await Db.ConsultationCountAsync(id), Is.EqualTo(1));
+    }
+
+    [Test, Description("F-05 · TC-CON-07 · Prohibited: a doctor cannot edit another doctor's consultation record; its author can.")]
+    public async Task TC_CON_07_DoctorCannotEditAnotherDoctorsConsultation()
+    {
+        // A Draft, so the lock on finalized records cannot hide a missing author check.
+        var visit = await ArrangeAppointmentAsync(AppointmentStatus.Completed, ClinicDates.Yesterday);
+        var consultation = await Db.CreateConsultationAsync(visit, "Acute bronchitis", ConsultationStatus.Draft,
+            patientSummary: "Rest and drink fluids.", prescription: "Carbocisteine 500 mg");
+        var before = (await Db.ConsultationForAppointmentAsync(visit))!;
+
+        var dashboard = await LoginAsAsync(Accounts.DrCruz);
+        await Form.OpenEditAsync(consultation);
+        await Expect(Form.AccessDeniedHeading).ToBeVisibleAsync();
+
+        // Save a valid edit anyway, without the form.
+        await dashboard.OpenAsync(); // a page of their own, to get a valid anti-forgery token
+        await dashboard.PostFormAsync($"/Consultations/Edit/{consultation}", new Dictionary<string, string>
+        {
+            ["ConsultationId"] = consultation.ToString(),
+            ["AppointmentId"] = visit.ToString(),
+            ["ConsultationDate"] = ClinicDates.Yesterday.Iso(),
+            ["Diagnosis"] = "Pneumonia",
+            ["TreatmentNotes"] = "Changed by another doctor.",
+            ["PrescriptionNotes"] = "Changed by another doctor.",
+            ["PatientSummary"] = "Changed by another doctor.",
+            ["Status"] = nameof(ConsultationStatus.Finalized),
+            ["IsReleasedToPatient"] = "true"
+        });
+        await Expect(dashboard.AccessDeniedHeading).ToBeVisibleAsync();
+
+        var after = (await Db.ConsultationForAppointmentAsync(visit))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(after.DoctorId, Is.EqualTo(before.DoctorId));
+            Assert.That(after.ConsultationDate, Is.EqualTo(before.ConsultationDate));
+            Assert.That(after.Diagnosis, Is.EqualTo(before.Diagnosis));
+            Assert.That(after.TreatmentNotes, Is.EqualTo(before.TreatmentNotes));
+            Assert.That(after.PrescriptionNotes, Is.EqualTo(before.PrescriptionNotes));
+            Assert.That(after.PatientSummary, Is.EqualTo(before.PatientSummary));
+            Assert.That(after.Status, Is.EqualTo(before.Status));
+            Assert.That(after.IsReleasedToPatient, Is.EqualTo(before.IsReleasedToPatient));
+        });
+
+        // The author can still edit the same record.
+        var authorPage = await NewSessionAsync();
+        var authorForm = new ConsultationFormPage(authorPage, BaseUrl);
+        await LoginAsAsync(Accounts.DrSantos, authorPage);
+        await authorForm.OpenEditAsync(consultation);
+        await authorForm.Diagnosis.FillAsync("Acute bronchitis, improving");
+        await authorForm.SaveAsync();
+        await Expect(authorForm.Toast).ToContainTextAsync("Consultation record updated.");
+        Assert.That((await Db.ConsultationForAppointmentAsync(visit))!.Diagnosis, Is.EqualTo("Acute bronchitis, improving"));
     }
 }
