@@ -69,7 +69,7 @@ Clinic Appointment System/
 | Document | File |
 |---|---|
 | Installation & configuration guide | [Docs/01_Installation_Guide.md](Docs/01_Installation_Guide.md) |
-| Software Requirements Specification (V1.1, current) | [Word](Docs/02_PaayoClinic_SRS_V1.1.docx) / [Markdown](Docs/02_PaayoClinic_SRS_V1.1.md) |
+| Software Requirements Specification (V1.1, current) | [Word](Docs/02_PaayoClinic_SRS_V1.1.docx) |
 | Older SRS (superseded, for reference) | [Word](Docs/02_SRS_Paayo.docx) / [Markdown](Docs/02_SRS.md) |
 | Entity Relationship Diagram & data dictionary | [Docs/03_ERD_and_Database.md](Docs/03_ERD_and_Database.md) |
 | Test Plan TP-001 | [Docs/Paayo_TestPlan_v2.docx](Docs/Paayo_TestPlan_v2.docx) |

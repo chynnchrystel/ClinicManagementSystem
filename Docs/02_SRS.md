@@ -1,5 +1,5 @@
 > **Superseded.** This is version 1.0, kept for reference only. The current SRS is version 1.1:
-> [02_PaayoClinic_SRS_V1.1.docx](02_PaayoClinic_SRS_V1.1.docx) / [02_PaayoClinic_SRS_V1.1.md](02_PaayoClinic_SRS_V1.1.md).
+> [02_PaayoClinic_SRS_V1.1.docx](02_PaayoClinic_SRS_V1.1.docx).
 
 # Software Requirements Specification
 ## Paayo – Clinic Appointment and Patient Management System
