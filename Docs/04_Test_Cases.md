@@ -179,7 +179,7 @@ final Playwright run. D-05 concerned the AI assistant and was removed from this 
 * Modules outside the five selected features (doctors, specializations CRUD, patient deactivation, contact form,
   dashboards and charts) are not part of the automated suite. Authentication (sign-in, registration, password
   rules, lockout, user accounts) is outside Test Plan TP-001 and has no automated tests.
-* Five cases from the earlier 39-case suite were removed when Test Plan TP-001 was set at 34 test cases, so these
+* Five cases from the earlier 39-case suite were removed when Test Plan TP-001 was set at 35 test cases, so these
   rules are no longer covered by an automated test: booking a doctor whose specialization is inactive; a doctor
   proposing a new time that the patient must accept; a schedule block whose end time is before its start time; a
   receptionist opening consultation records; and starting a confirmed consultation early.
