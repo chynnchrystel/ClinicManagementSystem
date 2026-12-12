@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.AppointmentWorkflow;
+namespace ClinicManagementSystem.Tests.Tests.F03_AppointmentWorkflow;
 
 /// <summary>F-03 – Appointment Status Workflow (Test Plan TP-001, section 7.3; FR-WF-01 … FR-WF-07). TC-WF-01 … TC-WF-07.</summary>
 [TestFixture, Category("F-03"), Category("AppointmentWorkflow")]

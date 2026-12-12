@@ -89,6 +89,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpContextAccessor();
 // One clock for the whole app, in the clinic's time zone (Clinic:TimeZone in appsettings.json).
 builder.Services.AddSingleton<TimeProvider>(ClinicTimeProvider.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton<ILoginAttemptTracker, LoginAttemptTracker>(); // counts across requests
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();

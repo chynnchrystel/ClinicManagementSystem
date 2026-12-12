@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.AppointmentBooking;
+namespace ClinicManagementSystem.Tests.Tests.F02_AppointmentBooking;
 
 /// <summary>F-02 – Appointment Booking (Test Plan TP-001, section 7.2; FR-BOOK-01 … FR-BOOK-07). TC-BOOK-01 … TC-BOOK-07.</summary>
 [TestFixture, Category("F-02"), Category("AppointmentBooking")]

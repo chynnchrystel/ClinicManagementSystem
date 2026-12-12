@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.DoctorSchedules;
+namespace ClinicManagementSystem.Tests.Tests.F04_DoctorSchedules;
 
 /// <summary>F-04 – Doctor Schedule Management (Test Plan TP-001, section 7.4; FR-SCH-01 … FR-SCH-06). TC-SCH-01 … TC-SCH-06.</summary>
 [TestFixture, Category("F-04"), Category("DoctorSchedules")]

@@ -19,11 +19,13 @@ public class AccountController : AppController
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<AccountController> _logger;
     private readonly TimeProvider _clock;
+    private readonly ILoginAttemptTracker _attempts;
 
     public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users,
         ApplicationDbContext db, IActivityLogService activity, IWebHostEnvironment env, ILogger<AccountController> logger,
-        TimeProvider clock)
+        TimeProvider clock, ILoginAttemptTracker attempts)
     {
+        _attempts = attempts;
         _clock = clock;
         _signIn = signIn;
         _users = users;
@@ -34,6 +36,20 @@ public class AccountController : AppController
     }
 
     // ------------------------------------------------------------------ Login
+    /// <summary>
+    /// The same response for every failed sign-in: unknown e-mail, wrong password, wrong role tab or locked
+    /// account. A separate "locked" message would reveal that the account exists, so from the 4th failure
+    /// the lockout rule is added instead, for any typed e-mail (see LoginAttemptTracker).
+    /// </summary>
+    private IActionResult LoginFailed(LoginViewModel model)
+    {
+        var message = "Invalid email, password, or selected role.";
+        if (_attempts.RecordFailure(model.Email))
+            message += " After 5 failed attempts, sign-in is locked for 10 minutes.";
+        ModelState.AddModelError(string.Empty, message);
+        return View(model);
+    }
+
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null)
     {
@@ -69,33 +85,23 @@ public class AccountController : AppController
                 _ => false
             };
         }
-        if (!matchesSelectedRole)
-        {
-            ModelState.AddModelError(string.Empty, "Invalid email, password, or selected role.");
-            return View(model);
-        }
+        if (!matchesSelectedRole) return LoginFailed(model);
 
         // lockoutOnFailure: 5 wrong passwords lock the account for 10 minutes (see Program.cs).
         var result = await _signIn.PasswordSignInAsync(user!, model.Password, model.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
+            _attempts.Reset(model.Email);
             await _activity.LogAsync("Login", $"{user!.Email} signed in.", actor: user.Email);
             // Only redirect to local URLs (prevents open-redirect attacks).
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
                 return LocalRedirect(model.ReturnUrl);
             return RedirectToAction("Index", "Dashboard"); // Dashboard routes each role to its own view
         }
-        if (result.IsLockedOut)
-        {
-            ModelState.AddModelError(string.Empty, "Too many failed attempts. Your account is locked for 10 minutes.");
-            return View(model);
-        }
 
-        // Must stay identical to the message above: unknown e-mail, wrong role tab and wrong password
-        // all look the same, so the form cannot be used to find out which accounts exist.
-        ModelState.AddModelError(string.Empty, "Invalid email, password, or selected role.");
-        return View(model);
+        // Wrong password or locked account: not told apart.
+        return LoginFailed(model);
     }
 
     // ------------------------------------------------------------------ Register (patients)

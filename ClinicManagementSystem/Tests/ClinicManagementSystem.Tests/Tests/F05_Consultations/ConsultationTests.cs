@@ -4,7 +4,7 @@ using ClinicManagementSystem.Tests.Pages;
 using ClinicManagementSystem.Tests.TestData;
 using static Microsoft.Playwright.Assertions;
 
-namespace ClinicManagementSystem.Tests.Tests.Consultations;
+namespace ClinicManagementSystem.Tests.Tests.F05_Consultations;
 
 /// <summary>F-05 – Consultation Records (Test Plan TP-001, section 7.5; FR-CON-01 … FR-CON-06). TC-CON-01 … TC-CON-06.</summary>
 [TestFixture, Category("F-05"), Category("Consultations")]
