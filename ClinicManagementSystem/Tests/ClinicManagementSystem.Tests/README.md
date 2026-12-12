@@ -32,11 +32,11 @@ ClinicManagementSystem.Tests/
 │  └─ FixedClinicClock.cs      The frozen TimeProvider
 ├─ Pages/                      Page objects (one per screen)
 │  ├─ BasePage.cs              Toasts, validation messages, confirm dialog, Access Denied
-│  ├─ LoginPage.cs  RegisterPage.cs  DashboardPage.cs
+│  ├─ LoginPage.cs  DashboardPage.cs
+│  ├─ PatientsListPage.cs  PatientFormPage.cs  PatientDetailsPage.cs  MyProfilePage.cs
 │  ├─ BookAppointmentPage.cs  AppointmentsListPage.cs  AppointmentDetailsPage.cs  ReschedulePage.cs
 │  ├─ DoctorSchedulesPage.cs  ScheduleFormPage.cs
-│  ├─ ConsultationFormPage.cs  VisitSummaryPage.cs
-│  └─ AdminPages.cs            User and specialization edit pages
+│  └─ ConsultationFormPage.cs  VisitSummaryPage.cs
 ├─ TestData/
 │  ├─ Accounts.cs              Seeded demo accounts and their login tab
 │  └─ ClinicDates.cs           Dates derived from the frozen clock
@@ -68,7 +68,7 @@ dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "
 ```
 
 ```powershell
-dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_AUTH_04"
+dotnet test ClinicManagementSystem/Tests/ClinicManagementSystem.Tests --filter "Name~TC_BOOK_05"
 ```
 
 Watch the browser while the tests run:

@@ -1,5 +1,5 @@
 -- =====================================================================
--- CareWell Clinic Management System – database & application user
+-- Paayo Clinic Management System – database & application user
 -- Run once as a MySQL administrator (e.g. root):
 --   mysql -u root -p < 00_create_database_and_user.sql
 -- Then put the same password in the app's connection string using

@@ -92,8 +92,9 @@ public class AccountController : AppController
             return View(model);
         }
 
-        // Same message for unknown e-mail and wrong password (no account enumeration).
-        ModelState.AddModelError(string.Empty, "Invalid email or password.");
+        // Must stay identical to the message above: unknown e-mail, wrong role tab and wrong password
+        // all look the same, so the form cannot be used to find out which accounts exist.
+        ModelState.AddModelError(string.Empty, "Invalid email, password, or selected role.");
         return View(model);
     }
 
