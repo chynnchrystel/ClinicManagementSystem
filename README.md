@@ -81,7 +81,7 @@ Clinic Appointment System/
 
 * **Rejecting a request** sets the status to *Cancelled* (only the five required statuses exist); the history records the action as *Rejected* with the reason.
 * **Staff bookings are approved immediately**; patient bookings start as *Pending*.
-* **Rescheduling** is done by staff; it sets the status to *Rescheduled* (a confirmed booking at a new time).
+* **Rescheduling** is done by staff, which sets the status to *Rescheduled* (a confirmed booking at a new time), or proposed by the doctor; a doctor's proposal stays *Pending* as *Awaiting patient confirmation* until the patient accepts it (then *Rescheduled*).
 * **Forgot password**: no e-mail service is part of the project, so in *Development* the reset link is shown on screen; in production it is not shown, and the log records only that a reset was requested.
 * **Patients and doctors with history are never hard-deleted** – they are deactivated/archived to protect medical records.
 * Clinic name, address and phone are placeholders (`appsettings.json` → `Clinic`).
