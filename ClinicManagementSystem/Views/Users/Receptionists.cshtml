@@ -1,0 +1,39 @@
+@model ReceptionistListViewModel
+@{
+    ViewData["Title"] = "Receptionists";
+}
+<div class="appt-page pt-page">
+
+    @* ---------- BANNER (same layout as the Doctors page) ---------- *@
+    <section class="appt-banner" aria-label="Our Receptionists">
+        <div class="appt-banner-text">
+            <h1 class="appt-banner-title">Our Receptionists</h1>
+            <p class="appt-banner-sub">View the front-desk team and manage their accounts.</p>
+        </div>
+        <div class="appt-notch">
+            <a asp-action="Index" class="btn btn-light btn-sm"><i class="bi bi-shield-lock me-1"></i>User Accounts</a>
+            <a asp-action="RegisterReceptionist" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Register receptionist</a>
+        </div>
+    </section>
+
+    @* ---------- FILTER BAND (live filter: data-ajax-filter) ---------- *@
+    <form asp-action="Receptionists" method="get" class="filter-bar pt-filters" data-ajax-filter="#receptionistResults">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name or email…" autocomplete="off" aria-label="Search receptionists" />
+        </div>
+        <select name="status" class="form-select" aria-label="Status">
+            <option value="">Any status</option>
+            @foreach (var s in Enum.GetValues<RecordStatus>())
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+        <noscript><button class="btn btn-primary">Filter</button></noscript>
+    </form>
+
+    <div id="receptionistResults">
+        <partial name="_ReceptionistCards" model="Model" />
+    </div>
+
+</div>
