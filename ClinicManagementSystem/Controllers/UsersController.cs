@@ -60,6 +60,36 @@ public class UsersController : AppController
         return View(new UserListViewModel { Users = items.ToList(), Search = search, Role = role });
     }
 
+    /// <summary>Receptionist directory: the Receptionist accounts as cards, in the same layout as the Doctors page.</summary>
+    public async Task<IActionResult> Receptionists(string? search, RecordStatus? status, int page = 1)
+    {
+        var query = from u in _users.Users.AsNoTracking()
+                    join ur in _db.UserRoles on u.Id equals ur.UserId
+                    join r in _db.Roles on ur.RoleId equals r.Id
+                    where r.Name == Roles.Receptionist
+                    select u;
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var t = search.Trim();
+            query = query.Where(u => (u.FirstName + " " + u.LastName).Contains(t) || u.Email!.Contains(t));
+        }
+        if (status.HasValue)
+        {
+            var active = status == RecordStatus.Active;
+            query = query.Where(u => u.IsActive == active);
+        }
+
+        var vm = new ReceptionistListViewModel
+        {
+            Search = search,
+            Status = status,
+            Receptionists = await PaginatedList<ApplicationUser>.CreateAsync(
+                query.OrderBy(u => u.LastName).ThenBy(u => u.FirstName).ThenBy(u => u.Id), page, 9)
+        };
+        if (IsAjaxRequest) return PartialView("_ReceptionistCards", vm);
+        return View(vm);
+    }
+
     [HttpGet]
     public IActionResult Create() => View(new UserCreateViewModel());
 
@@ -118,7 +148,7 @@ public class UsersController : AppController
         if (profileWarning is not null) Toast($"{model.Role} account created. {profileWarning}", "warning");
         else Toast($"{model.Role} account created for {user.Email}.");
         return model.IsReceptionistForm
-            ? RedirectToAction(nameof(Index), new { role = Roles.Receptionist })
+            ? RedirectToAction(nameof(Receptionists))
             : RedirectToAction(nameof(Index));
     }
 
@@ -166,8 +196,9 @@ public class UsersController : AppController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(string id)
+    public async Task<IActionResult> Edit(string id, bool fromReceptionists = false)
     {
+        ViewBag.FromReceptionists = fromReceptionists;
         var user = await _users.FindByIdAsync(id);
         if (user is null) return NotFound();
         var roles = await _users.GetRolesAsync(user);
@@ -184,8 +215,9 @@ public class UsersController : AppController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(string id, UserEditViewModel model)
+    public async Task<IActionResult> Edit(string id, UserEditViewModel model, bool fromReceptionists = false)
     {
+        ViewBag.FromReceptionists = fromReceptionists;
         if (id != model.Id) return BadRequest();
         var user = await _users.FindByIdAsync(id);
         if (user is null) return NotFound();
@@ -269,23 +301,27 @@ public class UsersController : AppController
         await _activity.LogAsync("User Updated", $"Account {user.Email} updated (role {model.Role}, {(user.IsActive ? "active" : "inactive")}).");
         if (profileWarning is not null) Toast($"User account updated. {profileWarning}", "warning");
         else Toast("User account updated.");
-        return RedirectToAction(nameof(Index));
+        return BackToList(fromReceptionists);
     }
 
     /// <summary>Clears a lockout caused by too many failed logins.</summary>
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Unlock(string id)
+    public async Task<IActionResult> Unlock(string id, bool fromReceptionists = false)
     {
         var user = await _users.FindByIdAsync(id);
         if (user is null) return NotFound();
         if (!user.IsActive)
         {
             Toast("Activate the account first.", "warning");
-            return RedirectToAction(nameof(Index));
+            return BackToList(fromReceptionists);
         }
         await _users.SetLockoutEndDateAsync(user, null);
         await _users.ResetAccessFailedCountAsync(user);
         Toast($"{user.Email} was unlocked.");
-        return RedirectToAction(nameof(Index));
+        return BackToList(fromReceptionists);
     }
+
+    /// <summary>Returns the admin to the list the action was opened from.</summary>
+    private IActionResult BackToList(bool fromReceptionists) =>
+        RedirectToAction(fromReceptionists ? nameof(Receptionists) : nameof(Index));
 }
