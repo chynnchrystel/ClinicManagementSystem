@@ -22,6 +22,13 @@ public class UserListViewModel
     public string? Role { get; set; }
 }
 
+public class ReceptionistListViewModel
+{
+    public PaginatedList<ApplicationUser> Receptionists { get; set; } = null!;
+    public string? Search { get; set; }
+    public RecordStatus? Status { get; set; }
+}
+
 public class UserCreateViewModel
 {
     [Required, StringLength(60), Display(Name = "First Name")]

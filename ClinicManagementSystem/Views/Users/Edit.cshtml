@@ -1,17 +1,19 @@
 @model UserEditViewModel
 @{
     ViewData["Title"] = "Edit User Account";
+    bool fromReceptionists = ViewBag.FromReceptionists ?? false;
+    var backAction = fromReceptionists ? "Receptionists" : "Index";
 }
 <div class="page-header">
     <div>
-        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">User Accounts</a></li><li class="breadcrumb-item active">Edit</li></ol></nav>
+        <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="@backAction">@(fromReceptionists ? "Receptionists" : "User Accounts")</a></li><li class="breadcrumb-item active">Edit</li></ol></nav>
         <h1 class="page-title">Edit account</h1>
         <p class="page-subtitle">@Model.Email</p>
     </div>
 </div>
 <div class="card" style="max-width:680px">
     <div class="card-body p-4">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate data-loading>
+        <form asp-action="Edit" asp-route-id="@Model.Id" asp-route-fromReceptionists="@fromReceptionists" method="post" novalidate data-loading>
             <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
             <input type="hidden" asp-for="Id" />
             <div class="row g-3">
@@ -52,7 +54,7 @@
                 </div>
             </div>
             <button type="submit" class="btn btn-primary mt-4"><i class="bi bi-check2 me-1"></i>Save changes</button>
-            <a asp-action="Index" class="btn btn-light mt-4 ms-2">Cancel</a>
+            <a asp-action="@backAction" class="btn btn-light mt-4 ms-2">Cancel</a>
         </form>
     </div>
 </div>

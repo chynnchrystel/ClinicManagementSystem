@@ -1,0 +1,44 @@
+@model ReceptionistListViewModel
+<div class="row g-3">
+    @foreach (var u in Model.Receptionists)
+    {
+        var locked = u.IsActive && u.LockoutEnd > DateTimeOffset.UtcNow;
+        <div class="col-sm-6 col-xl-4">
+            <div class="card doctor-card" data-receptionist="@u.Email">
+                <span class="avatar avatar-lg">@($"{u.FirstName.FirstOrDefault()}{u.LastName.FirstOrDefault()}")</span>
+                <div class="doc-name">@u.FullName</div>
+                <div class="doc-spec text-break">@u.Email</div>
+                <div class="mt-2">
+                    @if (!u.IsActive)
+                    {
+                        <span class="badge rounded-pill badge-soft-secondary">Inactive</span>
+                    }
+                    else if (locked)
+                    {
+                        <span class="badge rounded-pill badge-soft-warning">Locked</span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill badge-soft-success">Active</span>
+                    }
+                </div>
+                <p class="doc-desc">Account created @u.CreatedAt.ToString("MMM d, yyyy")</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    @if (locked)
+                    {
+                        <form asp-controller="Users" asp-action="Unlock" asp-route-id="@u.Id" asp-route-fromReceptionists="true" method="post" class="flex-fill"><button class="btn btn-sm btn-soft-success w-100"><i class="bi bi-unlock me-1"></i>Unlock</button></form>
+                    }
+                    <a asp-controller="Users" asp-action="Edit" asp-route-id="@u.Id" asp-route-fromReceptionists="true" class="btn btn-sm btn-light flex-fill"><i class="bi bi-pencil me-1"></i>Edit account</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+@if (!Model.Receptionists.Any())
+{
+    <div class="card"><div class="empty-state"><div class="empty-icon"><i class="bi bi-person-x"></i></div><div>No receptionists match your filters.</div></div></div>
+}
+<partial name="_Pagination" model='new PagerModel(Model.Receptionists.PageIndex, Model.Receptionists.TotalPages, Model.Receptionists.TotalCount,
+    Model.Receptionists.FirstItemIndex, Model.Receptionists.LastItemIndex, "Receptionists",
+    new Dictionary<string, string?> { ["search"] = Model.Search, ["status"] = Model.Status?.ToString() },
+    "#receptionistResults")' />

@@ -17,6 +17,7 @@
     
     var isApptList = string.Equals(controller, "Appointments", StringComparison.OrdinalIgnoreCase)
                      && string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase);
+    var isReceptionistPage = Active("Users", "Receptionists") != "" || Active("Users", "RegisterReceptionist") != "";
     var isRequests = isApptList && string.Equals(Context.Request.Query["status"], "Pending", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
@@ -103,13 +104,17 @@
                         <i class="bi bi-building"></i><span class="nav-label">Clinic</span><i class="bi bi-chevron-down nav-chevron"></i>
                     </button>
                     <div class="nav-sub">
+                        @if (isAdmin)
+                        {
+                            <a class="nav-link @(isReceptionistPage ? "active" : "")" asp-controller="Users" asp-action="Receptionists"><i class="bi bi-person-workspace"></i><span class="nav-label">Receptionists</span></a>
+                        }
                         <a class="nav-link @Active("Doctors")" asp-controller="Doctors" asp-action="Index"><i class="bi bi-person-badge"></i><span class="nav-label">Doctors</span></a>
                         <a class="nav-link @Active("DoctorSchedules")" asp-controller="DoctorSchedules" asp-action="Index"><i class="bi bi-clock-history"></i><span class="nav-label">Doctor Schedules</span></a>
                         @if (isAdmin)
                         {
                             <a class="nav-link @Active("Specializations")" asp-controller="Specializations" asp-action="Index"><i class="bi bi-diagram-3"></i><span class="nav-label">Specializations</span></a>
                             <a class="nav-link @Active("Consultations")" asp-controller="Consultations" asp-action="Index"><i class="bi bi-journal-medical"></i><span class="nav-label">Consultation Records</span></a>
-                            <a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i><span class="nav-label">User Accounts</span></a>
+                            <a class="nav-link @(isReceptionistPage ? "" : Active("Users"))" asp-controller="Users" asp-action="Index"><i class="bi bi-shield-lock"></i><span class="nav-label">User Accounts</span></a>
                         }
                         <a class="nav-link @Active("Contact", "Messages")" asp-controller="Contact" asp-action="Messages"><i class="bi bi-envelope-open"></i><span class="nav-label">Messages</span></a>
                     </div>
