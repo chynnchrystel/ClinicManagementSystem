@@ -14,7 +14,11 @@ public class ConsultationFormViewModel : IValidatableObject
     public int PatientId { get; set; }
     public string? DoctorName { get; set; }
     public DateTime AppointmentDate { get; set; }
+    public TimeSpan AppointmentTime { get; set; }
     public string? ReasonForVisit { get; set; }
+
+    /// <summary>Started before the appointment date ("Start consultation early"). Re-checked by the server.</summary>
+    public bool Early { get; set; }
 
     [Required, DataType(DataType.Date), Display(Name = "Consultation Date")]
     public DateTime? ConsultationDate { get; set; } // pre-filled by the controller from the clinic clock
@@ -44,6 +48,12 @@ public class ConsultationFormViewModel : IValidatableObject
     public bool CompleteAppointment { get; set; } = true;
 
     public bool AppointmentAlreadyCompleted { get; set; }
+
+    /// <summary>
+    /// The saved record is Finalized: clinical fields are read-only (the server ignores them);
+    /// only the patient summary and its release can still change.
+    /// </summary>
+    public bool IsLocked { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

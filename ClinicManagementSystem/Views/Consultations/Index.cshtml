@@ -2,18 +2,21 @@
 @{
     ViewData["Title"] = "Consultation Records";
 }
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Consultation records</h1>
-        <p class="page-subtitle">@(Model.IsDoctor ? "Records you have written. Confidential – visible only to authorized clinicians." : "All consultation records (read-only oversight).")</p>
-    </div>
-    @if (Model.IsDoctor)
-    {
-        <a asp-controller="Appointments" asp-action="Index" asp-route-status="Approved" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>Record from appointment</a>
-    }
-</div>
-<div class="card table-card">
-    <form asp-action="Index" method="get" class="filter-bar" data-ajax-filter="#consultResults">
+<div class="appt-page pt-page">
+    <section class="appt-banner @(Model.IsDoctor ? "" : "appt-banner-slim")" aria-label="Consultation Records">
+        <div class="appt-banner-text">
+            <h1 class="appt-banner-title">Consultation Records</h1>
+            <p class="appt-banner-sub">@(Model.IsDoctor ? "Records you have written. Confidential – visible only to authorized clinicians." : "All consultation records (read-only oversight).")</p>
+        </div>
+        @if (Model.IsDoctor)
+        {
+            <div class="appt-notch">
+                <a asp-controller="Appointments" asp-action="Index" asp-route-status="Approved" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>Record from appointment</a>
+            </div>
+        }
+    </section>
+
+    <form asp-action="Index" method="get" class="filter-bar pt-filters" data-ajax-filter="#consultResults">
         <div class="search-box">
             <i class="bi bi-search"></i>
             <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search by patient, doctor or diagnosis…" aria-label="Search consultations" />
@@ -26,6 +29,7 @@
             }
         </select>
     </form>
+
     <div id="consultResults">
         <partial name="_ConsultationTable" model="Model" />
     </div>

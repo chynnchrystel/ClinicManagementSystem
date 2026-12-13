@@ -21,7 +21,7 @@ public class DoctorSchedule
     [DataType(DataType.Time), Display(Name = "End Time")]
     public TimeSpan EndTime { get; set; }
 
-    [Range(10, 120), Display(Name = "Slot Length (minutes)")]
+    [Range(15, 60, ErrorMessage = "Slot length must be between 15 and 60 minutes."), Display(Name = "Slot Length (minutes)")]
     public int SlotDurationMinutes { get; set; } = 30;
 
     [Display(Name = "Schedule Status")]

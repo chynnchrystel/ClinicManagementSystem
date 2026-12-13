@@ -5,7 +5,7 @@
 <div class="page-header">
     <div>
         <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Consultations</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.ConsultationId">#@Model.ConsultationId</a></li><li class="breadcrumb-item active">Edit</li></ol></nav>
-        <h1 class="page-title">Edit consultation record</h1>
+        <h1 class="page-title">@(Model.IsLocked ? "Edit patient summary" : "Edit consultation record")</h1>
     </div>
 </div>
 <div class="card" style="max-width:980px">

@@ -55,7 +55,10 @@ public class DoctorsController : AppController
         ViewBag.ShowArchived = showArchived && IsAdmin;
         var vm = new DoctorListViewModel
         {
-            Search = search, SpecializationId = specializationId, Availability = availability, CanManage = IsAdmin,
+            Search = search,
+            SpecializationId = specializationId,
+            Availability = availability,
+            CanManage = IsAdmin,
             Specializations = await SpecializationOptions(specializationId, includeInactive: true),
             Doctors = await PaginatedList<Doctor>.CreateAsync(query.OrderBy(d => d.LastName).ThenBy(d => d.FirstName), page, 9)
         };
@@ -74,7 +77,8 @@ public class DoctorsController : AppController
             Doctor = doctor,
             CanManage = IsAdmin,
             CanBook = (User.IsInRole(Roles.Patient) || User.IsInRole(Roles.Receptionist) || IsAdmin)
-                      && doctor.AvailabilityStatus == AvailabilityStatus.Available && !doctor.IsArchived,
+                      && doctor.AvailabilityStatus == AvailabilityStatus.Available && !doctor.IsArchived
+                      && doctor.Specialization?.Status != RecordStatus.Inactive,
             Schedules = await _db.DoctorSchedules.AsNoTracking()
                 .Where(s => s.DoctorId == id && s.Status == RecordStatus.Active).ToListAsync(),
             UpcomingAppointments = await _db.Appointments.CountAsync(a => a.DoctorId == id && a.AppointmentDate >= today
@@ -125,8 +129,13 @@ public class DoctorsController : AppController
         {
             var user = new ApplicationUser
             {
-                UserName = doctor.Email, Email = doctor.Email, EmailConfirmed = true, CreatedAt = _clock.Now(),
-                FirstName = doctor.FirstName, LastName = doctor.LastName, PhoneNumber = doctor.ContactNumber
+                UserName = doctor.Email,
+                Email = doctor.Email,
+                EmailConfirmed = true,
+                CreatedAt = _clock.Now(),
+                FirstName = doctor.FirstName,
+                LastName = doctor.LastName,
+                PhoneNumber = doctor.ContactNumber
             };
             var result = await _users.CreateAsync(user, model.InitialPassword!);
             if (!result.Succeeded)
@@ -136,7 +145,15 @@ public class DoctorsController : AppController
                 model.Specializations = await SpecializationOptions(model.SpecializationId);
                 return View(model);
             }
-            await _users.AddToRoleAsync(user, Roles.Doctor);
+            var role = await _users.AddToRoleAsync(user, Roles.Doctor);
+            if (!role.Succeeded)
+            {
+                // Returning without a commit rolls back the new login as well.
+                _images.Delete(doctor.ProfileImagePath);
+                foreach (var e in role.Errors) ModelState.AddModelError(string.Empty, e.Description);
+                model.Specializations = await SpecializationOptions(model.SpecializationId);
+                return View(model);
+            }
             doctor.UserId = user.Id;
         }
         _db.Doctors.Add(doctor);
@@ -155,10 +172,16 @@ public class DoctorsController : AppController
         if (d is null) return NotFound();
         return View(new DoctorFormViewModel
         {
-            DoctorId = d.DoctorId, FirstName = d.FirstName, LastName = d.LastName, Email = d.Email,
-            ContactNumber = d.ContactNumber, SpecializationId = d.SpecializationId,
-            ProfessionalDescription = d.ProfessionalDescription, LicenseNumber = d.LicenseNumber,
-            AvailabilityStatus = d.AvailabilityStatus, ExistingImagePath = d.ProfileImagePath,
+            DoctorId = d.DoctorId,
+            FirstName = d.FirstName,
+            LastName = d.LastName,
+            Email = d.Email,
+            ContactNumber = d.ContactNumber,
+            SpecializationId = d.SpecializationId,
+            ProfessionalDescription = d.ProfessionalDescription,
+            LicenseNumber = d.LicenseNumber,
+            AvailabilityStatus = d.AvailabilityStatus,
+            ExistingImagePath = d.ProfileImagePath,
             HasAccount = d.UserId is not null,
             Specializations = await SpecializationOptions(d.SpecializationId)
         });
@@ -172,6 +195,14 @@ public class DoctorsController : AppController
         if (doctor is null) return NotFound();
 
         await ValidateDoctorAsync(model);
+
+        // The login account must follow the profile e-mail, so the new e-mail must not belong to another account.
+        var account = doctor.UserId is null ? null : await _users.FindByIdAsync(doctor.UserId);
+        var newEmail = model.Email.Trim();
+        if (account is not null && !string.Equals(account.Email, newEmail, StringComparison.OrdinalIgnoreCase)
+            && await _users.FindByEmailAsync(newEmail) is { } other && other.Id != account.Id)
+            ModelState.AddModelError(nameof(model.Email), "Another user account already uses this email.");
+
         if (!ModelState.IsValid)
         {
             model.ExistingImagePath = doctor.ProfileImagePath;
@@ -180,6 +211,9 @@ public class DoctorsController : AppController
             return View(model);
         }
 
+        // Photo files are only deleted once the database save has succeeded (see below): until then the
+        // old photo stays on disk, so a failed save never leaves the profile pointing at a deleted file.
+        var oldImage = doctor.ProfileImagePath;
         if (model.ProfileImage is not null)
         {
             var upload = await _images.SaveDoctorImageAsync(model.ProfileImage);
@@ -187,20 +221,47 @@ public class DoctorsController : AppController
             {
                 ModelState.AddModelError(nameof(model.ProfileImage), upload.Error!);
                 model.ExistingImagePath = doctor.ProfileImagePath;
+                model.HasAccount = doctor.UserId is not null;
                 model.Specializations = await SpecializationOptions(model.SpecializationId);
                 return View(model);
             }
-            _images.Delete(doctor.ProfileImagePath);
             doctor.ProfileImagePath = upload.Value;
         }
         else if (model.RemoveImage)
         {
-            _images.Delete(doctor.ProfileImagePath);
             doctor.ProfileImagePath = null;
         }
+        var newImage = doctor.ProfileImagePath != oldImage ? doctor.ProfileImagePath : null;
 
         Apply(model, doctor);
-        await _db.SaveChangesAsync();
+
+        // Profile and login account are saved together, so the doctor always signs in with the profile e-mail.
+        await using (var tx = await _db.Database.BeginTransactionAsync())
+        {
+            if (account is not null)
+            {
+                var emailChanged = !string.Equals(account.Email, doctor.Email, StringComparison.OrdinalIgnoreCase);
+                account.Email = doctor.Email;
+                account.UserName = doctor.Email;
+                account.FirstName = doctor.FirstName;
+                account.LastName = doctor.LastName;
+                account.PhoneNumber = doctor.ContactNumber;
+                var update = await _users.UpdateAsync(account); // also refreshes the normalized e-mail / user name
+                if (!update.Succeeded)
+                {
+                    foreach (var e in update.Errors) ModelState.AddModelError(nameof(model.Email), e.Description);
+                    _images.Delete(newImage); // discard the just-uploaded photo; the old one is untouched
+                    model.ExistingImagePath = oldImage;
+                    model.HasAccount = true;
+                    model.Specializations = await SpecializationOptions(model.SpecializationId);
+                    return View(model);
+                }
+                if (emailChanged) await _users.UpdateSecurityStampAsync(account); // sign out sessions using the old e-mail
+            }
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        if (oldImage != doctor.ProfileImagePath) _images.Delete(oldImage); // replaced or removed – now safe to delete
         await _activity.LogAsync("Doctor Updated", $"{doctor.FullName}'s profile was updated.", "Doctor", id);
 
         // Putting a doctor on leave / unavailable does not cancel their bookings – flag them for staff.
@@ -242,20 +303,42 @@ public class DoctorsController : AppController
                 Toast($"{doctor.FullName} still has {activeFuture} upcoming appointment(s). Reschedule or cancel them first.", "danger");
                 return RedirectToAction(nameof(Delete), new { id });
             }
-            doctor.IsArchived = true;
-            doctor.AvailabilityStatus = AvailabilityStatus.Unavailable;
-            foreach (var s in doctor.Schedules) s.Status = RecordStatus.Inactive;
-            await _db.SaveChangesAsync();
+            await using (var tx = await _db.Database.BeginTransactionAsync())
+            {
+                doctor.IsArchived = true;
+                doctor.AvailabilityStatus = AvailabilityStatus.Unavailable;
+                foreach (var s in doctor.Schedules) s.Status = RecordStatus.Inactive;
+                // An archived doctor must not keep access to patient records: block their login too.
+                await SetAccountActiveAsync(doctor.UserId, active: false);
+                await _db.SaveChangesAsync();
+                await tx.CommitAsync();
+            }
             await _activity.LogAsync("Doctor Archived", $"{doctor.FullName} was archived (has appointment history).", "Doctor", id);
-            Toast($"{doctor.FullName} has appointment history, so the profile was archived instead of deleted.", "warning");
+            Toast($"{doctor.FullName} has appointment history, so the profile was archived instead of deleted." +
+                  (doctor.UserId is null ? "" : " Their login account was deactivated."), "warning");
         }
         else
         {
-            _images.Delete(doctor.ProfileImagePath);
-            _db.Doctors.Remove(doctor); // schedules cascade
-            await _db.SaveChangesAsync();
+            await using (var tx = await _db.Database.BeginTransactionAsync())
+            {
+                // No history to keep, so the login account goes too (otherwise it would block re-adding this e-mail).
+                var account = doctor.UserId is null ? null : await _users.FindByIdAsync(doctor.UserId);
+                _db.Doctors.Remove(doctor); // schedules cascade
+                await _db.SaveChangesAsync();
+                if (account is not null)
+                {
+                    var removed = await _users.DeleteAsync(account);
+                    if (!removed.Succeeded)
+                    {
+                        Toast($"{doctor.FullName} could not be deleted: {string.Join(" ", removed.Errors.Select(e => e.Description))}", "danger");
+                        return RedirectToAction(nameof(Delete), new { id });
+                    }
+                }
+                await tx.CommitAsync();
+            }
+            _images.Delete(doctor.ProfileImagePath); // only after the delete is committed
             await _activity.LogAsync("Doctor Deleted", $"{doctor.FullName} was deleted.", "Doctor", id);
-            Toast($"{doctor.FullName} was deleted.");
+            Toast($"{doctor.FullName} was deleted." + (doctor.UserId is null ? "" : " Their login account was removed too."));
         }
         return RedirectToAction(nameof(Index));
     }
@@ -265,21 +348,54 @@ public class DoctorsController : AppController
     {
         var doctor = await _db.Doctors.FindAsync(id);
         if (doctor is null) return NotFound();
-        doctor.IsArchived = false;
-        await _db.SaveChangesAsync();
+        await using (var tx = await _db.Database.BeginTransactionAsync())
+        {
+            doctor.IsArchived = false;
+            await SetAccountActiveAsync(doctor.UserId, active: true);
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
         await _activity.LogAsync("Doctor Restored", $"{doctor.FullName} was restored from the archive.", "Doctor", id);
-        Toast($"{doctor.FullName} was restored. Set their availability and schedules to accept bookings.");
+        Toast($"{doctor.FullName} was restored" + (doctor.UserId is null ? "" : " and can sign in again") +
+              ". Set their availability and schedules to accept bookings.");
         return RedirectToAction(nameof(Edit), new { id });
     }
 
     // ------------------------------------------------------------------ helpers
+    /// <summary>
+    /// Deactivates (locks out and signs out) or reactivates the doctor's login account, the same way
+    /// User Accounts does. Does nothing when the doctor has no account.
+    /// </summary>
+    private async Task SetAccountActiveAsync(string? userId, bool active)
+    {
+        if (userId is null || await _users.FindByIdAsync(userId) is not { } user) return;
+        user.IsActive = active;
+        await _users.SetLockoutEndDateAsync(user, active ? null : ApplicationUser.LockedIndefinitely);
+        if (!active) await _users.UpdateSecurityStampAsync(user); // invalidates cookies already issued
+        await _users.UpdateAsync(user);
+    }
+
     private async Task ValidateDoctorAsync(DoctorFormViewModel model)
     {
-        var license = model.LicenseNumber.Trim();
+        // Licenses are saved upper-case (see Apply), so compare the upper-case form.
+        var license = model.LicenseNumber.Trim().ToUpperInvariant();
         if (await _db.Doctors.AnyAsync(d => d.LicenseNumber == license && d.DoctorId != model.DoctorId))
             ModelState.AddModelError(nameof(model.LicenseNumber), "This license number is already registered.");
-        if (model.SpecializationId.HasValue && !await _db.Specializations.AnyAsync(s => s.SpecializationId == model.SpecializationId))
-            ModelState.AddModelError(nameof(model.SpecializationId), "Invalid specialization.");
+        // One email per doctor: login accounts are linked to the doctor profile by email.
+        var email = model.Email?.Trim() ?? string.Empty;
+        if (email.Length > 0 && await _db.Doctors.AnyAsync(d => d.Email == email && d.DoctorId != model.DoctorId))
+            ModelState.AddModelError(nameof(model.Email), "Another doctor already uses this email address.");
+        if (model.SpecializationId.HasValue)
+        {
+            var spec = await _db.Specializations.AsNoTracking().FirstOrDefaultAsync(s => s.SpecializationId == model.SpecializationId);
+            // An inactive specialization is only kept when the doctor already has it (the form offers it only then).
+            var currentSpecId = model.DoctorId == 0 ? (int?)null
+                : await _db.Doctors.Where(d => d.DoctorId == model.DoctorId).Select(d => (int?)d.SpecializationId).FirstOrDefaultAsync();
+            if (spec is null)
+                ModelState.AddModelError(nameof(model.SpecializationId), "Invalid specialization.");
+            else if (spec.Status != RecordStatus.Active && spec.SpecializationId != currentSpecId)
+                ModelState.AddModelError(nameof(model.SpecializationId), $"{spec.Name} is inactive and cannot be assigned.");
+        }
         if (model.ProfileImage is { Length: > ImageUploadService.MaxBytes })
             ModelState.AddModelError(nameof(model.ProfileImage), "Profile images must be 2 MB or smaller.");
     }

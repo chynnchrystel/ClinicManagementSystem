@@ -46,7 +46,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.ToTable("Doctors");
             e.HasKey(d => d.DoctorId);
             e.HasIndex(d => d.LicenseNumber).IsUnique();
-            e.HasIndex(d => d.Email);
+            e.HasIndex(d => d.Email).IsUnique(); // one doctor profile per e-mail (login accounts are linked by e-mail)
             e.HasIndex(d => d.UserId).IsUnique();
             e.Ignore(d => d.FullName);
 
@@ -67,7 +67,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             e.HasIndex(p => new { p.LastName, p.FirstName });
             e.Property(p => p.DateOfBirth).HasColumnType("date");
             e.Ignore(p => p.FullName);
-            e.Ignore(p => p.Age);
 
             e.HasOne(p => p.User).WithMany()
                 .HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.SetNull);

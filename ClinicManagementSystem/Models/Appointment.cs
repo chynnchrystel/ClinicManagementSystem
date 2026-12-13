@@ -35,6 +35,13 @@ public class Appointment
     [StringLength(500)]
     public string? Remarks { get; set; }
 
+    /// <summary>
+    /// Set when the doctor proposed a new time for an overdue visit. The appointment is Pending at the
+    /// proposed time and waits for the PATIENT (not the front desk) to accept or decline it.
+    /// </summary>
+    [Display(Name = "Awaiting patient confirmation")]
+    public bool AwaitingPatientConfirmation { get; set; }
+
     public ConsultationRecord? ConsultationRecord { get; set; }
     public ICollection<AppointmentHistory> History { get; set; } = new List<AppointmentHistory>();
 

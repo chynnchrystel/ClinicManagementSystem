@@ -1,5 +1,5 @@
 ﻿/* ==========================================================================
-   CareWell – shared client-side behaviour
+   Paayo Clinic – shared client-side behaviour
    - App.toast / App.post / App.loading helpers used by page scripts
    - Responsive sidebar
    - Confirmation dialogs for any <form data-confirm="...">
@@ -84,9 +84,21 @@ window.App = (function () {
             icon.className = 'confirm-icon ' + (opts.variant === 'danger' ? 'danger' : opts.variant === 'success' ? 'success' : '');
             remarksWrap.classList.toggle('d-none', !opts.remarks);
             remarks.value = '';
+            remarks.classList.remove('is-invalid');
+            // remarks: 'required' makes the reason mandatory (OK stays disabled-in-effect until filled in).
+            const required = opts.remarks === 'required';
+            const label = document.getElementById('confirmRemarksLabel');
+            if (label) label.textContent = required ? 'Reason (required)' : 'Remarks (optional)';
             let ok = false;
-            const onOk = () => { ok = true; modal.hide(); };
-            okBtn.addEventListener('click', onOk, { once: true });
+            const onOk = () => {
+                if (required && !remarks.value.trim()) {
+                    remarks.classList.add('is-invalid');
+                    remarks.focus();
+                    return;
+                }
+                ok = true; modal.hide();
+            };
+            okBtn.addEventListener('click', onOk);
             modalEl.addEventListener('hidden.bs.modal', () => {
                 okBtn.removeEventListener('click', onOk);
                 resolve({ ok, remarks: remarks.value.trim() });
@@ -112,6 +124,39 @@ document.addEventListener('DOMContentLoaded', function () {
     toggle?.addEventListener('click', () => { sidebar.classList.toggle('show'); backdrop.classList.toggle('show'); });
     backdrop?.addEventListener('click', closeSidebar);
 
+    const root = document.documentElement;
+    const collapseBtn = document.getElementById('sidebarCollapse');
+    const syncRail = () => {
+        const collapsed = root.classList.contains('sidebar-collapsed');
+        // Collapsed links show only icons, so give them a tooltip with the label.
+        document.querySelectorAll('.sidebar .nav-link').forEach(a => {
+            const label = a.querySelector('.nav-label')?.textContent.trim();
+            if (!label) return;
+            if (collapsed) a.title = label; else a.removeAttribute('title');
+        });
+        collapseBtn?.setAttribute('aria-expanded', String(!collapsed));
+        collapseBtn?.setAttribute('aria-label', collapsed ? 'Expand menu' : 'Collapse menu');
+    };
+    collapseBtn?.addEventListener('click', () => {
+        const collapsed = root.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem('paayo.sidebar', collapsed ? 'collapsed' : 'expanded'); } catch { /* storage blocked */ }
+        syncRail();
+    });
+    syncRail();
+
+    // Menu groups (Front desk, Clinic, Help): open the one that holds the current page, toggle on click.
+    document.querySelectorAll('.sidebar .nav-group').forEach(group => {
+        const toggleBtn = group.querySelector('.nav-group-toggle');
+        if (group.querySelector('.nav-sub .active')) group.classList.add('open', 'has-active');
+        toggleBtn?.setAttribute('aria-expanded', String(group.classList.contains('open')));
+        toggleBtn?.addEventListener('click', () => {
+            const open = group.classList.toggle('open');
+            toggleBtn.setAttribute('aria-expanded', String(open));
+        });
+    });
+
+    //end new update
+
     // Confirmation dialogs: <form data-confirm="Message" data-confirm-title data-confirm-variant data-confirm-ok data-confirm-remarks>
     document.addEventListener('submit', async function (e) {
         const form = e.target;
@@ -122,10 +167,10 @@ document.addEventListener('DOMContentLoaded', function () {
             message: form.dataset.confirm,
             variant: form.dataset.confirmVariant,
             okText: form.dataset.confirmOk,
-            remarks: form.dataset.confirmRemarks === 'true'
+            remarks: form.dataset.confirmRemarks === 'required' ? 'required' : form.dataset.confirmRemarks === 'true'
         });
         if (!result.ok) return;
-        if (form.dataset.confirmRemarks === 'true') {
+        if (form.dataset.confirmRemarks === 'true' || form.dataset.confirmRemarks === 'required') {
             let field = form.querySelector('[name="remarks"]');
             if (!field) { field = document.createElement('input'); field.type = 'hidden'; field.name = 'remarks'; form.appendChild(field); }
             field.value = result.remarks;

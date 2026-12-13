@@ -14,19 +14,19 @@ NuGet packages (restored automatically):
 | Package | Version | Purpose |
 |---|---|---|
 | `MySql.EntityFrameworkCore` | 10.0.12 | Oracle's official EF Core provider for MySQL |
-| `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.12 | Identity tables & stores |
-| `Microsoft.EntityFrameworkCore.Design` | 10.0.12 | migrations tooling |
-| Test project: `xunit` 2.9.3, `Microsoft.AspNetCore.Mvc.Testing` 10.0.12, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.12 | | |
+| `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.16 | Identity tables & stores |
+| `Microsoft.EntityFrameworkCore.Design` | 10.0.16 | migrations tooling (local tool `dotnet-ef` 10.0.12) |
+| Test project: `Microsoft.Playwright.NUnit` 1.65.2, `NUnit` 4.4.0, `Microsoft.AspNetCore.Mvc.Testing` 10.0.16, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16 | | |
 
 > **Why Oracle's provider?** Pomelo's provider has no stable release for EF Core 10 yet; Oracle's
-> `MySql.EntityFrameworkCore` 10.0.12 matches EF Core 10.0.12 exactly.
+> `MySql.EntityFrameworkCore` 10.0.12 supports EF Core 10.
 
 ## 2. Create the database
 
 Choose **one**:
 
 **A. Let the app do it (simplest).** Use an account allowed to create databases (e.g. `root`) in the
-connection string. The app runs `Database.Migrate()` on start and creates `carewell_clinic_db`.
+connection string. The app runs `Database.Migrate()` on start and creates `paayo_clinic_db`.
 
 **B. Dedicated least-privilege user (recommended).** Edit the password in
 `Database/00_create_database_and_user.sql`, then:
@@ -39,7 +39,7 @@ connection string. The app runs `Database.Migrate()` on start and creates `carew
 
 ```powershell
 cd ClinicManagementSystem
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=carewell_clinic_db;user=clinic_app;password=<password>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=paayo_clinic_db;user=clinic_app;password=<password>"
 ```
 
 `appsettings.json` only contains a placeholder. User-secrets are stored in your Windows profile, not in
@@ -102,7 +102,7 @@ In Visual Studio open `ClinicManagementSystem.sln` and press **F5**.
 dotnet test ClinicManagementSystem.sln
 ```
 
-Tests use SQLite in-memory databases, so MySQL is not required. See `Docs/04_Test_Cases.md`.
+The tests are Playwright + NUnit UI tests: each one starts the app with an in-memory SQLite database and drives it in Microsoft Edge, so MySQL is not required. See `Docs/04_Test_Cases.md` and `ClinicManagementSystem/Tests/ClinicManagementSystem.Tests/README.md`.
 
 ## 8. Troubleshooting
 

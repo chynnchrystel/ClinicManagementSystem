@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Test run settings (picked up automatically through RunSettingsFilePath in the .csproj).
+  Values can be overridden from the command line after a double dash, see README.md
+  (for example to watch the browser: Playwright.LaunchOptions.Headless=false).
+-->
+<RunSettings>
+  <RunConfiguration>
+    <ResultsDirectory>./TestResults</ResultsDirectory>
+  </RunConfiguration>
+
+  <!-- Every test starts its own copy of the app, so run them one at a time. -->
+  <NUnit>
+    <NumberOfTestWorkers>1</NumberOfTestWorkers>
+  </NUnit>
+
+  <Playwright>
+    <BrowserName>chromium</BrowserName>
+    <!-- "msedge" uses the Microsoft Edge already installed on Windows, so no browser download is needed.
+         Clear it (empty value) to use Playwright's own Chromium after running playwright.ps1 install. -->
+    <ExpectTimeout>10000</ExpectTimeout>
+    <LaunchOptions>
+      <Headless>true</Headless>
+      <Channel>msedge</Channel>
+    </LaunchOptions>
+  </Playwright>
+</RunSettings>

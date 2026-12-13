@@ -53,9 +53,16 @@ public class PatientFormViewModel : IValidatableObject
 
     public static PatientFormViewModel From(Patient p) => new()
     {
-        PatientId = p.PatientId, FirstName = p.FirstName, LastName = p.LastName, DateOfBirth = p.DateOfBirth,
-        Gender = p.Gender, ContactNumber = p.ContactNumber, Email = p.Email, Address = p.Address,
-        EmergencyContactName = p.EmergencyContactName, EmergencyContactNumber = p.EmergencyContactNumber,
+        PatientId = p.PatientId,
+        FirstName = p.FirstName,
+        LastName = p.LastName,
+        DateOfBirth = p.DateOfBirth,
+        Gender = p.Gender,
+        ContactNumber = p.ContactNumber,
+        Email = p.Email,
+        Address = p.Address,
+        EmergencyContactName = p.EmergencyContactName,
+        EmergencyContactNumber = p.EmergencyContactNumber,
         AccountStatus = p.AccountStatus
     };
 

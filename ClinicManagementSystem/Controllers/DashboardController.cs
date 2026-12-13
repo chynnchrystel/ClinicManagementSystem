@@ -63,10 +63,14 @@ public class DashboardController : AppController
             Cancelled = C(AppointmentStatus.Cancelled),
             TodayCount = await _db.Appointments.CountAsync(a => a.AppointmentDate == today && a.Status != AppointmentStatus.Cancelled),
             NewPatientsThisMonth = await _db.Patients.CountAsync(p => p.RegistrationDate >= monthStart),
+            // Front-desk work: every Pending request except doctor proposals (those wait for the patient).
+            // Overdue requests from earlier days are included and sort first – they still need a new time.
             PendingRequests = await _db.Appointments.AsNoTracking()
-                .Include(a => a.Patient).Include(a => a.Doctor)
-                .Where(a => a.Status == AppointmentStatus.Pending && a.AppointmentDate >= today)
+                .Include(a => a.Patient).Include(a => a.Doctor).ThenInclude(d => d!.Specialization)
+                .Where(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation)
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(6).ToListAsync(),
+            DeskRequestCount = await _db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation),
+            Now = Now,
             RecentAppointments = await _db.Appointments.AsNoTracking()
                 .Include(a => a.Patient).Include(a => a.Doctor)
                 .OrderByDescending(a => a.CreatedDate).Take(6).ToListAsync(),
@@ -100,13 +104,18 @@ public class DashboardController : AppController
         {
             Now = Now,
             Doctor = await _db.Doctors.AsNoTracking().Include(d => d.Specialization).FirstAsync(d => d.DoctorId == doctorId),
-            TodayAppointments = await mine.Include(a => a.Patient)
+            TodayAppointments = await mine.Include(a => a.Patient).Include(a => a.ConsultationRecord)
                 .Where(a => a.AppointmentDate == today && a.Status != AppointmentStatus.Cancelled)
                 .OrderBy(a => a.AppointmentTime).ToListAsync(),
             UpcomingAppointments = await mine.Include(a => a.Patient)
                 .Where(a => a.AppointmentDate > today && AppointmentStatusRules.SlotBlockingStatuses.Contains(a.Status))
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(8).ToListAsync(),
-            PendingCount = await mine.CountAsync(a => a.Status == AppointmentStatus.Pending),
+            // Confirmed visits from earlier days that were never completed – shown first, flagged Overdue.
+            OverdueAppointments = await mine.Include(a => a.Patient).Include(a => a.ConsultationRecord)
+                .Where(a => a.AppointmentDate < today
+                            && (a.Status == AppointmentStatus.Approved || a.Status == AppointmentStatus.Rescheduled))
+                .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).ToListAsync(),
+            PendingCount = await mine.CountAsync(a => a.Status == AppointmentStatus.Pending && !a.AwaitingPatientConfirmation), // doctor proposals wait for the patient
             CompletedThisMonth = await mine.CountAsync(a => a.Status == AppointmentStatus.Completed && a.AppointmentDate >= monthStart),
             TotalPatients = await mine.Select(a => a.PatientId).Distinct().CountAsync(),
             DraftConsultations = await _db.ConsultationRecords.CountAsync(c => c.DoctorId == doctorId && c.Status == ConsultationStatus.Draft),
@@ -147,23 +156,23 @@ public class DashboardController : AppController
         var term = vm.Query;
 
         vm.Doctors = await _db.Doctors.AsNoTracking().Include(d => d.Specialization)
-            .Where(d => !d.IsArchived && (d.FirstName.Contains(term) || d.LastName.Contains(term) || d.Specialization!.Name.Contains(term)))
+            .Where(d => !d.IsArchived && ((d.FirstName + " " + d.LastName).Contains(term) || d.Specialization!.Name.Contains(term)))
             .Take(10).ToListAsync();
 
         if (User.IsInRole(Roles.Administrator) || User.IsInRole(Roles.Receptionist))
         {
             vm.Patients = await _db.Patients.AsNoTracking()
-                .Where(p => p.FirstName.Contains(term) || p.LastName.Contains(term) || p.ContactNumber.Contains(term) || (p.Email != null && p.Email.Contains(term)))
+                .Where(p => (p.FirstName + " " + p.LastName).Contains(term) || p.ContactNumber.Contains(term) || (p.Email != null && p.Email.Contains(term)))
                 .Take(10).ToListAsync();
             vm.Appointments = await _db.Appointments.AsNoTracking().Include(a => a.Patient).Include(a => a.Doctor)
-                .Where(a => a.ReasonForVisit.Contains(term) || a.Patient!.FirstName.Contains(term) || a.Patient.LastName.Contains(term))
+                .Where(a => a.ReasonForVisit.Contains(term) || (a.Patient!.FirstName + " " + a.Patient.LastName).Contains(term))
                 .OrderByDescending(a => a.AppointmentDate).Take(10).ToListAsync();
         }
         else if (User.IsInRole(Roles.Doctor))
         {
             var doctorId = await _me.GetDoctorIdAsync(User);
             vm.Appointments = await _db.Appointments.AsNoTracking().Include(a => a.Patient).Include(a => a.Doctor)
-                .Where(a => a.DoctorId == doctorId && (a.ReasonForVisit.Contains(term) || a.Patient!.FirstName.Contains(term) || a.Patient.LastName.Contains(term)))
+                .Where(a => a.DoctorId == doctorId && (a.ReasonForVisit.Contains(term) || (a.Patient!.FirstName + " " + a.Patient.LastName).Contains(term)))
                 .OrderByDescending(a => a.AppointmentDate).Take(10).ToListAsync();
             vm.Patients = vm.Appointments.Select(a => a.Patient!).DistinctBy(p => p.PatientId).ToList();
         }
@@ -171,7 +180,7 @@ public class DashboardController : AppController
         {
             var patientId = await _me.GetPatientIdAsync(User);
             vm.Appointments = await _db.Appointments.AsNoTracking().Include(a => a.Patient).Include(a => a.Doctor)
-                .Where(a => a.PatientId == patientId && (a.ReasonForVisit.Contains(term) || a.Doctor!.LastName.Contains(term)))
+                .Where(a => a.PatientId == patientId && (a.ReasonForVisit.Contains(term) || (a.Doctor!.FirstName + " " + a.Doctor.LastName).Contains(term)))
                 .OrderByDescending(a => a.AppointmentDate).Take(10).ToListAsync();
         }
         return View(vm);

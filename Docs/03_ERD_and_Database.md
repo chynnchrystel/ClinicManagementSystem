@@ -1,8 +1,13 @@
 # Entity Relationship Diagram & Database Design
 
-Database: **MySQL 8** schema `carewell_clinic_db` (utf8mb4). Created by EF Core migration
-`20261130071302_InitialCreate` (`ClinicManagementSystem/Migrations`). SQL equivalent:
-`Database/01_schema_from_migrations.sql`.
+Database: **MySQL 8** schema `paayo_clinic_db` (utf8mb4). Created by the EF Core migrations in
+`ClinicManagementSystem/Migrations`. SQL equivalent: `Database/01_schema_from_migrations.sql`.
+
+| Migration | What it does |
+|---|---|
+| `20261130071302_InitialCreate` | all tables, keys and indexes |
+| `20261205123403_AppointmentAwaitingPatientConfirmation` | adds `Appointments.AwaitingPatientConfirmation` |
+| `20261211120000_DoctorEmailUnique` | makes the index on `Doctors.Email` unique |
 
 ## 1. ERD
 
@@ -49,7 +54,7 @@ erDiagram
         varchar255 UserId FK,UK "nullable"
         varchar60 FirstName
         varchar60 LastName
-        varchar120 Email
+        varchar120 Email UK
         varchar20 ContactNumber
         int SpecializationId FK
         varchar1000 ProfessionalDescription
@@ -93,6 +98,7 @@ erDiagram
         datetime CreatedDate
         datetime UpdatedDate
         varchar500 Remarks
+        tinyint AwaitingPatientConfirmation "1 = doctor proposed a new time"
     }
     ConsultationRecords {
         int ConsultationId PK
@@ -107,6 +113,8 @@ erDiagram
         int Status "1 Draft, 2 Finalized"
         varchar2000 PatientSummary
         tinyint IsReleasedToPatient
+        datetime CreatedDate
+        datetime UpdatedDate
     }
     AppointmentHistories {
         int AppointmentHistoryId PK
@@ -143,7 +151,7 @@ Two stand-alone support tables are not shown: **ActivityLogs** (dashboard "recen
 | Table | Index / constraint |
 |---|---|
 | Specializations | UNIQUE (`Name`) |
-| Doctors | UNIQUE (`LicenseNumber`), UNIQUE (`UserId`), INDEX (`Email`) |
+| Doctors | UNIQUE (`LicenseNumber`), UNIQUE (`UserId`), UNIQUE (`Email`) |
 | Patients | UNIQUE (`UserId`), INDEX (`LastName`, `FirstName`) |
 | DoctorSchedules | INDEX (`DoctorId`, `AvailableDay`) |
 | Appointments | INDEX (`DoctorId`, `AppointmentDate`, `AppointmentTime`), INDEX (`PatientId`, `AppointmentDate`), INDEX (`Status`) |
@@ -171,7 +179,7 @@ inserts inside a **SERIALIZABLE transaction**, so two concurrent requests cannot
 
 | File | Purpose |
 |---|---|
-| `Database/00_create_database_and_user.sql` | creates `carewell_clinic_db` and a least-privilege `clinic_app` user |
+| `Database/00_create_database_and_user.sql` | creates `paayo_clinic_db` and a least-privilege `clinic_app` user |
 | `Database/01_schema_from_migrations.sql` | all `CREATE TABLE`, PK, FK and index statements (generated with `dotnet ef migrations script`) |
 | `Database/02_sample_data.sql` | fictional sample `INSERT` statements for every domain table |
 

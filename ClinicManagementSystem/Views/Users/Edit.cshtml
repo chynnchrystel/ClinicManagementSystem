@@ -41,7 +41,12 @@
                 </div>
                 <div class="col-md-8">
                     <label asp-for="NewPassword" class="form-label"></label>
-                    <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+                    <div class="input-group">
+                        <input asp-for="NewPassword" class="form-control" autocomplete="new-password" />
+                        <button type="button" class="btn btn-light border password-toggle" data-toggle-password="#NewPassword" aria-label="Show or hide password">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
                     <span asp-validation-for="NewPassword" class="text-danger"></span>
                     <div class="form-text">Leave blank to keep the current password.</div>
                 </div>

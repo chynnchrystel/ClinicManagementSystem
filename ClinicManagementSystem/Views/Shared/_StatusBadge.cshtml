@@ -1,2 +1,12 @@
 @model AppointmentStatus
-<span class="badge rounded-pill @AppointmentStatusRules.BadgeClass(Model)" data-status-badge>@Model</span>
+@* Pass view-data Overdue=true to show an appointment whose time has passed (unapproved request or
+   unfinished consultation) as "Overdue". *@
+@if (ViewData["Overdue"] is true)
+{
+    <span class="badge rounded-pill @AppointmentStatusRules.OverdueBadgeClass" data-status-badge
+          title="@(Model == AppointmentStatus.Pending ? "Not approved before the scheduled time" : "Scheduled time has passed – consultation not done yet")"><i class="bi bi-alarm me-1"></i>@AppointmentStatusRules.OverdueLabel</span>
+}
+else
+{
+    <span class="badge rounded-pill @AppointmentStatusRules.BadgeClass(Model)" data-status-badge>@Model</span>
+}

@@ -52,8 +52,11 @@ public static class DbInitializer
         {
             user = new ApplicationUser
             {
-                UserName = email, Email = email, EmailConfirmed = true,
-                FirstName = first, LastName = last
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FirstName = first,
+                LastName = last
             };
             var result = await um.CreateAsync(user, password);
             if (!result.Succeeded)
@@ -90,10 +93,15 @@ public static class DbInitializer
                 userId = (await EnsureUserAsync(um, email, first, last, Roles.Doctor, password)).Id;
             return new Doctor
             {
-                FirstName = first, LastName = last, Email = contactEmail, UserId = userId,
+                FirstName = first,
+                LastName = last,
+                Email = contactEmail,
+                UserId = userId,
                 ContactNumber = "+63 917 555 " + Random.Shared.Next(1000, 9999),
-                SpecializationId = spec.SpecializationId, LicenseNumber = license,
-                ProfessionalDescription = description, AvailabilityStatus = status
+                SpecializationId = spec.SpecializationId,
+                LicenseNumber = license,
+                ProfessionalDescription = description,
+                AvailabilityStatus = status
             };
         }
 
@@ -135,15 +143,20 @@ public static class DbInitializer
 
         Patient P(string first, string last, DateTime dob, Gender g, string? userId = null, string? email = null,
             RecordStatus status = RecordStatus.Active, int registeredDaysAgo = 120) => new()
-        {
-            FirstName = first, LastName = last, DateOfBirth = dob, Gender = g, UserId = userId,
-            Email = email ?? $"{first.ToLower()}.{last.ToLower()}@mail.example",
-            ContactNumber = "+63 918 444 " + Random.Shared.Next(1000, 9999),
-            Address = $"{Random.Shared.Next(1, 300)} Sample Street, Barangay {Random.Shared.Next(1, 30)}, Sample City",
-            EmergencyContactName = "Family Contact",
-            EmergencyContactNumber = "+63 919 333 " + Random.Shared.Next(1000, 9999),
-            RegistrationDate = now.AddDays(-registeredDaysAgo), AccountStatus = status
-        };
+            {
+                FirstName = first,
+                LastName = last,
+                DateOfBirth = dob,
+                Gender = g,
+                UserId = userId,
+                Email = email ?? $"{first.ToLower()}.{last.ToLower()}@mail.example",
+                ContactNumber = "+63 918 444 " + Random.Shared.Next(1000, 9999),
+                Address = $"{Random.Shared.Next(1, 300)} Sample Street, Barangay {Random.Shared.Next(1, 30)}, Sample City",
+                EmergencyContactName = "Family Contact",
+                EmergencyContactNumber = "+63 919 333 " + Random.Shared.Next(1000, 9999),
+                RegistrationDate = now.AddDays(-registeredDaysAgo),
+                AccountStatus = status
+            };
 
         var patients = new List<Patient>
         {
@@ -199,17 +212,24 @@ public static class DbInitializer
             if (created > now) created = now.AddHours(-rng.Next(1, 48));
             var appt = new Appointment
             {
-                PatientId = patient.PatientId, DoctorId = doctor.DoctorId, AppointmentDate = date, AppointmentTime = time,
-                ReasonForVisit = reasons[rng.Next(reasons.Length)], Status = status, CreatedDate = created,
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                AppointmentDate = date,
+                AppointmentTime = time,
+                ReasonForVisit = reasons[rng.Next(reasons.Length)],
+                Status = status,
+                CreatedDate = created,
                 Remarks = status == AppointmentStatus.Cancelled ? "Cancelled at patient's request." : null
             };
             appt.History.Add(new AppointmentHistory { ToStatus = AppointmentStatus.Pending, Action = "Requested", ChangedBy = "seed", ChangedAt = created });
             if (status != AppointmentStatus.Pending)
                 appt.History.Add(new AppointmentHistory
                 {
-                    FromStatus = AppointmentStatus.Pending, ToStatus = status == AppointmentStatus.Completed ? AppointmentStatus.Approved : status,
+                    FromStatus = AppointmentStatus.Pending,
+                    ToStatus = status == AppointmentStatus.Completed ? AppointmentStatus.Approved : status,
                     Action = status switch { AppointmentStatus.Cancelled => "Cancelled", AppointmentStatus.Rescheduled => "Rescheduled", _ => "Approved" },
-                    ChangedBy = "reception@clinic.local", ChangedAt = created.AddHours(2)
+                    ChangedBy = "reception@clinic.local",
+                    ChangedAt = created.AddHours(2)
                 });
             if (status == AppointmentStatus.Completed)
                 appt.History.Add(new AppointmentHistory { FromStatus = AppointmentStatus.Approved, ToStatus = AppointmentStatus.Completed, Action = "Completed", ChangedBy = doctor.Email, ChangedAt = date + time + TimeSpan.FromMinutes(30) });
@@ -241,9 +261,13 @@ public static class DbInitializer
         {
             appointments.Add(new Appointment
             {
-                PatientId = patients[4].PatientId, DoctorId = todayDoctor.DoctorId, AppointmentDate = today,
-                AppointmentTime = new TimeSpan(16, 30, 0), ReasonForVisit = "Blood pressure monitoring",
-                Status = AppointmentStatus.Approved, CreatedDate = now.AddDays(-3),
+                PatientId = patients[4].PatientId,
+                DoctorId = todayDoctor.DoctorId,
+                AppointmentDate = today,
+                AppointmentTime = new TimeSpan(16, 30, 0),
+                ReasonForVisit = "Blood pressure monitoring",
+                Status = AppointmentStatus.Approved,
+                CreatedDate = now.AddDays(-3),
                 History = { new AppointmentHistory { ToStatus = AppointmentStatus.Approved, Action = "Created", ChangedBy = "reception@clinic.local", ChangedAt = now.AddDays(-3) } }
             });
         }
@@ -268,8 +292,13 @@ public static class DbInitializer
             var released = i % 3 != 2;
             db.ConsultationRecords.Add(new ConsultationRecord
             {
-                AppointmentId = a.AppointmentId, PatientId = a.PatientId, DoctorId = a.DoctorId,
-                ConsultationDate = a.AppointmentDate, Diagnosis = dx, TreatmentNotes = tx, PrescriptionNotes = rx,
+                AppointmentId = a.AppointmentId,
+                PatientId = a.PatientId,
+                DoctorId = a.DoctorId,
+                ConsultationDate = a.AppointmentDate,
+                Diagnosis = dx,
+                TreatmentNotes = tx,
+                PrescriptionNotes = rx,
                 FollowUpDate = i % 2 == 0 ? a.AppointmentDate.AddDays(30) : null,
                 Status = released ? ConsultationStatus.Finalized : ConsultationStatus.Draft,
                 IsReleasedToPatient = released,

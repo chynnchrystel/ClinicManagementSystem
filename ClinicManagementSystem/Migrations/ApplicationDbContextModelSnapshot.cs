@@ -149,6 +149,9 @@ namespace ClinicManagementSystem.Migrations
                     b.Property<TimeSpan>("AppointmentTime")
                         .HasColumnType("time(6)");
 
+                    b.Property<bool>("AwaitingPatientConfirmation")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime(6)");
 
@@ -375,7 +378,8 @@ namespace ClinicManagementSystem.Migrations
 
                     b.HasKey("DoctorId");
 
-                    b.HasIndex("Email");
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.HasIndex("LicenseNumber")
                         .IsUnique();

@@ -43,7 +43,10 @@ form.querySelectorAll('[data-when]').forEach(btn => {
         approve: { title: 'Approve this appointment?', message: 'The patient will see it as confirmed.', ok: 'Approve', variant: 'success' },
         reject: { title: 'Decline this request?', message: 'The time slot will be freed. You can add a reason for the patient.', ok: 'Decline', variant: 'danger', remarks: true },
         cancel: { title: 'Cancel this appointment?', message: 'This cannot be undone. The time slot will be freed.', ok: 'Cancel appointment', variant: 'danger', remarks: true },
-        complete: { title: 'Mark as completed?', message: 'Confirm the patient has been seen.', ok: 'Mark completed', variant: 'success' }
+        complete: { title: 'Mark as completed?', message: 'Confirm the patient has been seen.', ok: 'Mark completed', variant: 'success' },
+        noshow: { title: 'Patient did not come?', message: 'The visit will be closed as a no-show. The patient will see that they did not attend.', ok: 'Mark no-show', variant: 'danger', remarks: true },
+        'accept-time': { title: 'Accept the new time?', message: 'Your appointment will be confirmed for the time your doctor proposed.', ok: 'Accept new time', variant: 'success' },
+        'decline-time': { title: 'Decline the new time?', message: 'The appointment will be cancelled and the slot freed. You can book again anytime.', ok: 'Decline', variant: 'danger', remarks: true }
     };
 
     // Event delegation on the whole page: also works for rows loaded later via AJAX.

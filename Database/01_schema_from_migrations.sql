@@ -259,3 +259,21 @@ VALUES ('20261130071302_InitialCreate', '10.0.12');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE `Appointments` ADD `AwaitingPatientConfirmation` tinyint(1) NOT NULL DEFAULT FALSE;
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261205123403_AppointmentAwaitingPatientConfirmation', '10.0.12');
+
+COMMIT;
+
+START TRANSACTION;
+ALTER TABLE `Doctors` DROP INDEX `IX_Doctors_Email`;
+
+CREATE UNIQUE INDEX `IX_Doctors_Email` ON `Doctors` (`Email`);
+
+INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+VALUES ('20261211120000_DoctorEmailUnique', '10.0.12');
+
+COMMIT;
+

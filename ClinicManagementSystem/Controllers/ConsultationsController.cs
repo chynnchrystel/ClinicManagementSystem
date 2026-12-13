@@ -37,9 +37,16 @@ public class ConsultationsController : AppController
     private bool IsAdmin => User.IsInRole(Roles.Administrator);
     private DateTime Today => _clock.GetLocalNow().Date;
 
-    /// <summary>True when the doctor has (had) at least one appointment with the patient.</summary>
+    /// <summary>
+    /// True when the doctor has (had) a CONFIRMED appointment with the patient. A request that was only
+    /// Pending, or was rejected/cancelled, does not make the patient "theirs" – otherwise any request
+    /// would open the patient's whole medical history to that doctor.
+    /// </summary>
     private Task<bool> IsAssignedPatient(int doctorId, int patientId) =>
-        _db.Appointments.AnyAsync(a => a.DoctorId == doctorId && a.PatientId == patientId);
+        _db.Appointments.AnyAsync(a => a.DoctorId == doctorId && a.PatientId == patientId
+                                       && (a.Status == AppointmentStatus.Approved
+                                           || a.Status == AppointmentStatus.Rescheduled
+                                           || a.Status == AppointmentStatus.Completed));
 
     [Authorize(Roles = Roles.AdminOrDoctor)]
     public async Task<IActionResult> Index(string? search, ConsultationStatus? status, int page = 1)
@@ -55,14 +62,16 @@ public class ConsultationsController : AppController
         if (!string.IsNullOrWhiteSpace(search))
         {
             var t = search.Trim();
-            query = query.Where(c => c.Diagnosis.Contains(t) || c.Patient!.FirstName.Contains(t) || c.Patient.LastName.Contains(t)
-                                     || c.Doctor!.LastName.Contains(t));
+            query = query.Where(c => c.Diagnosis.Contains(t) || (c.Patient!.FirstName + " " + c.Patient.LastName).Contains(t)
+                                     || (c.Doctor!.FirstName + " " + c.Doctor.LastName).Contains(t));
         }
         if (status.HasValue) query = query.Where(c => c.Status == status);
 
         var vm = new ConsultationListViewModel
         {
-            Search = search, Status = status, IsDoctor = isDoctor,
+            Search = search,
+            Status = status,
+            IsDoctor = isDoctor,
             Records = await PaginatedList<ConsultationRecord>.CreateAsync(
                 query.OrderByDescending(c => c.ConsultationDate).ThenByDescending(c => c.ConsultationId), page, PageSize)
         };
@@ -110,13 +119,15 @@ public class ConsultationsController : AppController
 
     // ------------------------------------------------------------------ Create
     [Authorize(Roles = Roles.Doctor), HttpGet]
-    public async Task<IActionResult> Create(int appointmentId)
+    public async Task<IActionResult> Create(int appointmentId, bool early = false)
     {
-        var (appointment, error) = await LoadOwnAppointmentForConsultation(appointmentId);
+        var (appointment, error) = await LoadOwnAppointmentForConsultation(appointmentId, early);
         if (error is not null) return error;
         return View(new ConsultationFormViewModel
         {
             AppointmentId = appointment!.AppointmentId,
+            Early = IsEarly(appointment),
+            AppointmentTime = appointment.AppointmentTime,
             PatientId = appointment.PatientId,
             PatientName = appointment.Patient!.FullName,
             DoctorName = appointment.Doctor!.FullName,
@@ -130,8 +141,14 @@ public class ConsultationsController : AppController
     [Authorize(Roles = Roles.Doctor), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ConsultationFormViewModel model)
     {
-        var (appointment, error) = await LoadOwnAppointmentForConsultation(model.AppointmentId);
+        var (appointment, error) = await LoadOwnAppointmentForConsultation(model.AppointmentId, model.Early);
         if (error is not null) return error;
+
+        // An early consultation always completes the appointment, so its future time slot is freed
+        // and it does not stay "upcoming" with notes already written.
+        var early = IsEarly(appointment!);
+        model.Early = early;
+        if (early) model.CompleteAppointment = true;
 
         if (!ModelState.IsValid)
         {
@@ -169,8 +186,12 @@ public class ConsultationsController : AppController
 
             if (model.CompleteAppointment && appointment.Status != AppointmentStatus.Completed)
             {
-                var done = await _appointments.ChangeStatusAsync(appointment.AppointmentId, AppointmentStatus.Completed, "Completed",
-                    "Consultation recorded.", Actor);
+                var done = early
+                    ? await _appointments.ChangeStatusAsync(appointment.AppointmentId, AppointmentStatus.Completed, "Completed early",
+                        $"Consultation started early (was scheduled for {appointment.AppointmentDate:MMM d, yyyy} at {DateTime.Today.Add(appointment.AppointmentTime):h:mm tt}).",
+                        Actor, allowEarly: true)
+                    : await _appointments.ChangeStatusAsync(appointment.AppointmentId, AppointmentStatus.Completed, "Completed",
+                        "Consultation recorded.", Actor);
                 if (!done.Succeeded)
                 {
                     _db.ChangeTracker.Clear();
@@ -200,11 +221,19 @@ public class ConsultationsController : AppController
 
         var vm = new ConsultationFormViewModel
         {
-            ConsultationId = record.ConsultationId, AppointmentId = record.AppointmentId,
-            ConsultationDate = record.ConsultationDate, Diagnosis = record.Diagnosis, TreatmentNotes = record.TreatmentNotes,
-            PrescriptionNotes = record.PrescriptionNotes, FollowUpDate = record.FollowUpDate, Status = record.Status,
-            PatientSummary = record.PatientSummary, IsReleasedToPatient = record.IsReleasedToPatient,
-            AppointmentAlreadyCompleted = true, CompleteAppointment = false
+            ConsultationId = record.ConsultationId,
+            AppointmentId = record.AppointmentId,
+            ConsultationDate = record.ConsultationDate,
+            Diagnosis = record.Diagnosis,
+            TreatmentNotes = record.TreatmentNotes,
+            PrescriptionNotes = record.PrescriptionNotes,
+            FollowUpDate = record.FollowUpDate,
+            Status = record.Status,
+            PatientSummary = record.PatientSummary,
+            IsReleasedToPatient = record.IsReleasedToPatient,
+            AppointmentAlreadyCompleted = true,
+            CompleteAppointment = false,
+            IsLocked = record.Status == ConsultationStatus.Finalized
         };
         FillContext(vm, record.Appointment!);
         vm.DoctorName = record.Doctor!.FullName;
@@ -220,17 +249,36 @@ public class ConsultationsController : AppController
         if (record is null) return NotFound();
         if (record.DoctorId != await _me.GetDoctorIdAsync(User)) return Forbid();
 
+        // A Finalized record is part of the medical record: its clinical notes can no longer change.
+        // Only the patient-facing summary and its release are still editable.
+        var locked = record.Status == ConsultationStatus.Finalized;
+        if (locked)
+        {
+            foreach (var field in new[] { nameof(model.ConsultationDate), nameof(model.Diagnosis), nameof(model.TreatmentNotes),
+                                          nameof(model.PrescriptionNotes), nameof(model.FollowUpDate), nameof(model.Status) })
+                ModelState.Remove(field);
+        }
+
         if (!ModelState.IsValid)
         {
             FillContext(model, record.Appointment!);
             model.DoctorName = record.Doctor!.FullName;
             model.AppointmentAlreadyCompleted = true;
+            model.IsLocked = locked;
+            if (locked) KeepClinicalFields(model, record);
             return View(model);
         }
-        Apply(model, record);
+        if (locked)
+        {
+            record.PatientSummary = model.PatientSummary?.Trim();
+            record.IsReleasedToPatient = model.IsReleasedToPatient;
+        }
+        else Apply(model, record);
         record.UpdatedDate = _clock.GetLocalNow().DateTime;
         await _db.SaveChangesAsync();
-        await _activity.LogAsync("Consultation Updated", $"Consultation #{id} was updated.", "ConsultationRecord", id);
+        await _activity.LogAsync("Consultation Updated",
+            locked ? $"Patient summary of finalized consultation #{id} was updated." : $"Consultation #{id} was updated.",
+            "ConsultationRecord", id);
         Toast("Consultation record updated.");
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -259,7 +307,10 @@ public class ConsultationsController : AppController
     }
 
     // ------------------------------------------------------------------ helpers
-    private async Task<(Appointment?, IActionResult?)> LoadOwnAppointmentForConsultation(int appointmentId)
+    private bool IsEarly(Appointment a) => a.Status != AppointmentStatus.Completed && a.AppointmentDate.Date > Today;
+
+    /// <param name="early">The doctor chose "Start consultation early"; required for a future appointment.</param>
+    private async Task<(Appointment?, IActionResult?)> LoadOwnAppointmentForConsultation(int appointmentId, bool early = false)
     {
         var appointment = await _db.Appointments.Include(a => a.Patient).Include(a => a.Doctor)
             .Include(a => a.ConsultationRecord).FirstOrDefaultAsync(a => a.AppointmentId == appointmentId);
@@ -274,10 +325,14 @@ public class ConsultationsController : AppController
             return (null, RedirectToAction(nameof(Edit), new { id = appointment.ConsultationRecord.ConsultationId }));
         }
         var eligible = appointment.Status == AppointmentStatus.Completed
-                       || (appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled && appointment.AppointmentDate <= Today);
+                       || (appointment.Status is AppointmentStatus.Approved or AppointmentStatus.Rescheduled && appointment.AppointmentDate <= Today)
+                       || (early && AppointmentStatusRules.CanStartEarly(appointment, Today));
         if (!eligible)
         {
-            Toast("Consultations can only be recorded for approved appointments on or after their date.", "danger");
+            Toast(appointment.Status == AppointmentStatus.Pending
+                    ? "This request has not been approved yet. The clinic must approve it before a consultation can start."
+                    : "Consultations can only be recorded for approved appointments on or after their date. Use \"Start consultation early\" if the patient is here now.",
+                "danger");
             return (null, RedirectToAction("Details", "Appointments", new { id = appointmentId }));
         }
         return (appointment, null);
@@ -289,8 +344,20 @@ public class ConsultationsController : AppController
         vm.PatientName = a.Patient?.FullName;
         vm.DoctorName ??= a.Doctor?.FullName;
         vm.AppointmentDate = a.AppointmentDate;
+        vm.AppointmentTime = a.AppointmentTime;
         vm.ReasonForVisit = a.ReasonForVisit;
         vm.AppointmentAlreadyCompleted = a.Status == AppointmentStatus.Completed;
+    }
+
+    /// <summary>Re-shows the saved clinical values (not whatever was posted) on a locked record's form.</summary>
+    private static void KeepClinicalFields(ConsultationFormViewModel m, ConsultationRecord r)
+    {
+        m.ConsultationDate = r.ConsultationDate;
+        m.Diagnosis = r.Diagnosis;
+        m.TreatmentNotes = r.TreatmentNotes;
+        m.PrescriptionNotes = r.PrescriptionNotes;
+        m.FollowUpDate = r.FollowUpDate;
+        m.Status = r.Status;
     }
 
     private static void Apply(ConsultationFormViewModel m, ConsultationRecord r)
