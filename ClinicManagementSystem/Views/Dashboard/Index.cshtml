@@ -133,8 +133,16 @@
                                         }
                                     </div>
                                     <div class="d-flex gap-2">
-                                        <button type="button" class="btn btn-primary flex-fill" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
-                                        <button type="button" class="btn btn-soft-danger flex-fill" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                                        @if (overdue)
+                                        {
+                                            @* Overdue requests can no longer be approved or declined, only moved to a new time. *@
+                                            <a asp-controller="Appointments" asp-action="Reschedule" asp-route-id="@a.AppointmentId" class="btn btn-soft-warning flex-fill"><i class="bi bi-arrow-repeat me-1"></i>Reschedule</a>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-primary flex-fill" data-status-action="approve" data-id="@a.AppointmentId"><i class="bi bi-check-lg me-1"></i>Approve</button>
+                                            <button type="button" class="btn btn-soft-danger flex-fill" data-status-action="reject" data-id="@a.AppointmentId"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                                        }
                                     </div>
                                     <a asp-controller="Appointments" asp-action="Details" asp-route-id="@a.AppointmentId" class="d-block text-center small mt-2">Open request</a>
                                 </div>
@@ -168,7 +176,7 @@
                         })
                         {
                             <a asp-controller="Appointments" asp-action="Index" asp-route-status="@status" class="d-flex justify-content-between py-1 small text-body">
-                                <span><span class="legend-dot legend-@status.ToString().ToLowerInvariant()"></span>@label</span>
+                                <span><span class="legend-dot" style="background:@AppointmentStatusRules.ColorHex(status)"></span>@label</span>
                                 <strong>@value</strong>
                             </a>
                         }

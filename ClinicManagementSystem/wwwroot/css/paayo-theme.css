@@ -512,27 +512,6 @@
         font-weight: 600;
     }
 
-/* Legend dots (match the chart colors) */
-.home-charts .legend-pending {
-    background: #F5A524;
-}
-
-.home-charts .legend-approved {
-    background: #166E68;
-}
-
-.home-charts .legend-rescheduled {
-    background: #0BD8CA;
-}
-
-.home-charts .legend-completed {
-    background: #7FD8CF;
-}
-
-.home-charts .legend-cancelled {
-    background: #E5484D;
-}
-
 /* Lists: thin dividers instead of gray stripes */
 .home-lists .card.table-card {
     display: flex;
