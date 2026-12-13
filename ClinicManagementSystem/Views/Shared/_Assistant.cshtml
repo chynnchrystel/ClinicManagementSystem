@@ -1,0 +1,28 @@
+@* Floating appointment assistant for signed-in users. Behaviour: wwwroot/js/assistant.js → POST /Assistant/Ask *@
+<button class="assistant-fab no-print" id="assistantFab" type="button" aria-label="Open appointment assistant" aria-expanded="false" aria-controls="assistantPanel">
+    <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+</button>
+<section class="assistant-panel no-print" id="assistantPanel" role="dialog" aria-label="Appointment assistant" hidden>
+    <header class="assistant-header">
+        <span class="assistant-avatar"><i class="bi bi-robot" aria-hidden="true"></i></span>
+        <div class="flex-grow-1">
+            <div class="assistant-title">Appointment Assistant</div>
+            <div class="assistant-subtitle">Booking help · no medical advice</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" id="assistantClose" aria-label="Close assistant"></button>
+    </header>
+    <div class="assistant-messages" id="assistantMessages" role="log" aria-live="polite" tabindex="0">
+        <div class="assistant-msg bot">Hi! I can help with booking, appointment statuses, finding a doctor and clinic hours.</div>
+        <div class="assistant-chips">
+            <button type="button" class="assistant-chip" data-question="How do I book an appointment?">How do I book?</button>
+            <button type="button" class="assistant-chip" data-question="What do the appointment statuses mean?">Statuses</button>
+            <button type="button" class="assistant-chip" data-question="Which specializations do you offer?">Find a doctor</button>
+            <button type="button" class="assistant-chip" data-question="What are your clinic hours?">Clinic hours</button>
+        </div>
+    </div>
+    <form class="assistant-input" id="assistantForm" autocomplete="off">
+        <input type="text" class="form-control" id="assistantText" maxlength="500" placeholder="Ask about appointments…" aria-label="Your question" required />
+        <button class="btn btn-primary" type="submit" aria-label="Send"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+    </form>
+    <p class="assistant-note">Don't enter personal or health details. Questions may be answered by Google Gemini, and AI can make mistakes. In an emergency, call your local emergency number.</p>
+</section>
