@@ -19,6 +19,9 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 cd ClinicManagementSystem
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=paayo_clinic_db;user=root;password=<your password>"
 
+# Optional: let Google Gemini answer in the chat assistant (without a key it uses its built-in FAQ)
+dotnet user-secrets set "Assistant:GeminiApiKey" "<your key>"
+
 # 2. Run (migrations + demo data are applied automatically on first start)
 dotnet run --launch-profile http
 ```
@@ -61,7 +64,7 @@ Clinic Appointment System/
 │  ├─ Tests/ClinicManagementSystem.Tests/   Playwright + NUnit UI tests (page objects, 35 test cases)
 │  ├─ Program.cs, appsettings.json, ClinicManagementSystem.csproj
 ├─ Database/                         MySQL scripts (create DB/user, schema, sample data)
-└─ Docs/                             SRS, ERD, installation guide, test plan, test cases, presentation
+└─ Docs/                             SRS, ERD, installation guide, test plan, test cases
 ```
 
 ## Documentation
@@ -69,12 +72,11 @@ Clinic Appointment System/
 | Document | File |
 |---|---|
 | Installation & configuration guide | [Docs/01_Installation_Guide.md](Docs/01_Installation_Guide.md) |
-| Software Requirements Specification (V1.1, current) | [Word](Docs/02_PaayoClinic_SRS_V1.1.docx) |
+| Software Requirements Specification (V1.1, current) | [Word](Docs/02_LhychiePlan_SRS.docx) / [Markdown](Docs/02_LhychiePlan_SRS.md) |
 | Older SRS (superseded, for reference) | [Word](Docs/02_SRS_Paayo.docx) / [Markdown](Docs/02_SRS.md) |
 | Entity Relationship Diagram & data dictionary | [Docs/03_ERD_and_Database.md](Docs/03_ERD_and_Database.md) |
-| Test Plan TP-001 | [Docs/Paayo_TestPlan_v2.docx](Docs/Paayo_TestPlan_v2.docx) |
+| Test Plan TP-001 | [Docs/02_LhychiePlan_TestPlan.docx](Docs/02_LhychiePlan_TestPlan.docx) |
 | Test case document (with executed results) | [Docs/04_Test_Cases.md](Docs/04_Test_Cases.md) |
-| Presentation outline with speaker notes | [Docs/05_Presentation.md](Docs/05_Presentation.md) |
 | Raw output of the last test run | [Docs/test-run-output.txt](Docs/test-run-output.txt) |
 
 ## Assumptions
@@ -84,6 +86,7 @@ Clinic Appointment System/
 * **Rescheduling** is done by staff, which sets the status to *Rescheduled* (a confirmed booking at a new time), or proposed by the doctor; a doctor's proposal stays *Pending* as *Awaiting patient confirmation* until the patient accepts it (then *Rescheduled*).
 * **Forgot password**: no e-mail service is part of the project, so in *Development* the reset link is shown on screen; in production it is not shown, and the log records only that a reset was requested.
 * **Patients and doctors with history are never hard-deleted** – they are deactivated/archived to protect medical records.
+* **Chat assistant**: gives booking help only, never medical advice. Health questions it recognizes are not sent to Gemini, and no patient records are ever sent. The free Gemini service is for demonstration only, not for a real clinic.
 * Clinic name, address and phone are placeholders (`appsettings.json` → `Clinic`).
 * All people and medical data in the seed and SQL scripts are fictional.
 
