@@ -46,6 +46,18 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;
 the project folder. In production use an environment variable instead:
 `ConnectionStrings__DefaultConnection=...`.
 
+### Optional: AI answers in the appointment assistant
+
+The chat assistant works without any setup by answering from its built-in FAQ. To let Google Gemini answer,
+create a free API key at <https://aistudio.google.com/api-keys> and store it the same way, then restart the app:
+
+```powershell
+dotnet user-secrets set "Assistant:GeminiApiKey" "<your key>"
+```
+
+Never put the key in `appsettings.json` or Git. The free Gemini service is for demonstration only: Google may use
+the text sent to it, and its terms do not allow personal data or use in clinical practice.
+
 ## 4. Apply migrations
 
 Migrations run automatically at start-up. To run them manually:
@@ -83,6 +95,8 @@ Settings (`appsettings*.json`):
 |---|---|
 | `Seed:DemoPassword` | password for all demo accounts (set only in `appsettings.Development.json`). If empty, no accounts are created. |
 | `Seed:DemoData` | `false` to create only roles/admin/receptionist |
+| `Assistant:GeminiApiKey` | Gemini API key (user-secrets or environment variable only). If empty, the assistant uses its FAQ. |
+| `Assistant:Model` | Gemini model used by the assistant |
 
 `Database/02_sample_data.sql` contains equivalent INSERT statements if you prefer loading data by hand.
 
@@ -112,5 +126,6 @@ The tests are Playwright + NUnit UI tests: each one starts the app with an in-me
 | `Table '…' already exists` on update | the database already contains tables from another project – use a new database name |
 | `Connection string 'DefaultConnection' not found` | user-secrets not set and environment is not Development |
 | Demo login fails | check `Seed:DemoPassword` in `appsettings.Development.json`; accounts are created only the first time |
+| Assistant answers are always labelled *Clinic FAQ* | no Gemini key is set, the key is wrong, or the free limit is used up; the app's log shows the reason |
 | Port in use | change `applicationUrl` in `Properties/launchSettings.json` |
 | Uploaded doctor photos | stored in `wwwroot/uploads/doctors` (JPG/PNG/WEBP, ≤ 2 MB, signature-checked) |

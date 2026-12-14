@@ -54,7 +54,8 @@
                     ("bi-person-badge", "Doctors & specializations", "Doctor profile cards with photos, specializations and availability."),
                     ("bi-clock", "Doctor schedules", "Weekly availability with overlap prevention and generated time slots."),
                     ("bi-calendar-check", "Appointments", "Booking, approval, rescheduling, cancellation, history and calendar view."),
-                    ("bi-journal-medical", "Consultation records", "Confidential clinical notes with patient-released summaries.")
+                    ("bi-journal-medical", "Consultation records", "Confidential clinical notes with patient-released summaries."),
+                    ("bi-robot", "Appointment assistant", "AI chat for booking questions, with a built-in FAQ. It never gives medical advice.")
                 })
                 {
                     <div class="ab-card ab-feature ab-reveal">
@@ -75,7 +76,7 @@
                     <div class="ab-card ab-reveal">
                         <div class="ab-card-header"><h2 class="ab-card-title">Technologies used</h2></div>
                         <div class="d-flex flex-wrap gap-2">
-                            @foreach (var t in new[] { "ASP.NET Core MVC (.NET 10)", "C#", "Entity Framework Core 10", "MySQL 8", "ASP.NET Core Identity", "Bootstrap 5", "Bootstrap Icons", "JavaScript (Fetch API)", "jQuery Validation", "Chart.js", "Playwright", "NUnit" })
+                            @foreach (var t in new[] { "ASP.NET Core MVC (.NET 10)", "C#", "Entity Framework Core 10", "MySQL 8", "ASP.NET Core Identity", "Bootstrap 5", "Bootstrap Icons", "JavaScript (Fetch API)", "jQuery Validation", "Chart.js", "Google Gemini API", "Playwright", "NUnit" })
                             {
                                 <span class="ab-pill"><i class="bi bi-check2" aria-hidden="true"></i>@t</span>
                             }
