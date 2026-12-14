@@ -27,7 +27,7 @@ public sealed class GeminiAssistantModel : IAssistantModel, IDisposable
 
     public GeminiAssistantModel(IConfiguration config)
     {
-        _model = config["Assistant:Model"] is { Length: > 0 } model ? model : "gemini-4-hydrogen";
+        _model = config["Assistant:Model"] is { Length: > 0 } model ? model : "gemini-3.5-flash-lite";
         var apiKey = config["Assistant:GeminiApiKey"]?.Trim();
         if (string.IsNullOrEmpty(apiKey)) return;
 
