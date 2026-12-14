@@ -319,6 +319,7 @@ PAAYO is delivered with the following user documentation:
 - Doctor leave days and holidays are handled by setting the doctor's availability to On Leave or deactivating schedule blocks. Existing appointments are never moved automatically; staff are warned to reschedule them.
 - The clinic name, address and telephone number in the configuration are placeholders, and all demo people and medical data are fictional.
 - The system depends on the third-party packages listed in Section 3.3; a change in their major versions may require changes to this SRS.
+- AI answers in the appointment assistant need Internet access on the server and a Gemini API key; without them the built-in FAQ answers.
 
 ## 3. External Interface Requirements
 
@@ -499,7 +500,7 @@ PAAYO has no direct hardware interfaces; it does not connect to medical devices,
 | **Bootstrap Icons** | 1.11.3 | Icons (CDN) |
 | **Chart.js** | 4.4.4 | Dashboard charts (CDN) |
 | **Google Fonts (Inter, Nunito)** | — | Web fonts (CDN) |
-| **Google.GenAI** | 2.5.0 | Google Gemini client for the appointment assistant (model gemini-4-hydrogen) |
+| **Google.GenAI** | 2.5.0 | Google Gemini client for the appointment assistant (model gemini-3.5-flash-lite) |
 | **Microsoft.Playwright.NUnit / NUnit** | 1.65.2 / 4.4.0 | Automated end-to-end tests |
 | **Microsoft.AspNetCore.Mvc.Testing, EF Core SQLite** | 10.0.16 | Hosting the app with an in-memory database during tests |
 
