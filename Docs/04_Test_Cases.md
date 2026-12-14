@@ -1,7 +1,7 @@
 # Test Case Document
 
 **System:** Paayo – Clinic Appointment and Patient Management System
-**Test plan:** TP-001 (`Docs/Paayo_TestPlan_v2.docx`) – 5 features, 35 test cases
+**Test plan:** TP-001 (`Docs/02_LhychiePlan_TestPlan.docx`) – 5 features, 35 test cases
 **Automated run:** December 12, 2026  **Environment:** Windows 11, .NET SDK 11.0.101 (targeting .NET 10), Microsoft Edge (headless), Playwright for .NET 1.65, NUnit 4.4
 
 Two kinds of testing were performed and **only executed tests are marked Pass**:
