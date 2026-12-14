@@ -1,0 +1,139 @@
+/* Appointment assistant chat widget. Uses the Paayo colours from paayo-theme.css. */
+.assistant-fab {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1030;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--pa-deep), var(--cw-teal));
+    box-shadow: 0 10px 24px rgba(13, 58, 54, .3);
+    transition: transform .15s ease;
+}
+
+.assistant-fab:hover { transform: scale(1.06); }
+
+.assistant-fab:focus-visible { outline: 3px solid var(--pa-bright); outline-offset: 3px; }
+
+/* Room to scroll the last buttons of a page clear of the chat button. */
+.main-wrapper { padding-bottom: 72px; }
+
+.assistant-panel {
+    position: fixed;
+    right: 24px;
+    bottom: 92px;
+    z-index: 1036;
+    display: flex;
+    flex-direction: column;
+    width: 370px;
+    max-width: calc(100vw - 32px);
+    height: 540px;
+    max-height: calc(100vh - 116px);
+    overflow: hidden;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(13, 58, 54, .28);
+}
+
+.assistant-panel[hidden] { display: none; }
+
+.assistant-header {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .9rem 1rem;
+    color: #fff;
+    background: linear-gradient(120deg, var(--pa-deep), var(--cw-teal));
+}
+
+.assistant-avatar {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    background: rgba(255, 255, 255, .18);
+}
+
+.assistant-title { font-family: var(--pa-font); font-weight: 800; line-height: 1.2; }
+
+.assistant-subtitle { font-size: .75rem; }
+
+.assistant-messages {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    padding: 1rem;
+    overflow-y: auto;
+    background: #F5FAF9;
+}
+
+.assistant-msg {
+    max-width: 86%;
+    padding: .6rem .85rem;
+    border-radius: 16px;
+    font-size: .88rem;
+    line-height: 1.45;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.assistant-msg.bot {
+    align-self: flex-start;
+    background: #fff;
+    border: 1px solid rgba(22, 110, 104, .14);
+    border-bottom-left-radius: 5px;
+}
+
+.assistant-msg.user {
+    align-self: flex-end;
+    color: #fff;
+    background: var(--pa-deep);
+    border-bottom-right-radius: 5px;
+}
+
+.assistant-msg.typing { color: #5B706D; font-style: italic; }
+
+.assistant-source { display: block; margin-top: .35rem; font-size: .7rem; color: #5B706D; }
+
+.assistant-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+.assistant-chip {
+    padding: .3rem .75rem;
+    border: 1px solid #99D5CF;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--pa-deep);
+    background: #fff;
+}
+
+.assistant-chip:hover { background: var(--pa-mist); }
+
+.assistant-input {
+    display: flex;
+    gap: .5rem;
+    padding: .75rem .75rem .5rem;
+    border-top: 1px solid rgba(22, 110, 104, .12);
+}
+
+.assistant-note { margin: 0; padding: 0 .9rem .7rem; font-size: .7rem; line-height: 1.35; color: #5B706D; }
+
+@media (max-width: 575.98px) {
+    .assistant-fab { right: 16px; bottom: 16px; }
+    .assistant-panel { right: 16px; bottom: 82px; max-height: calc(100vh - 98px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .assistant-fab { transition: none; }
+}
+
+@media print {
+    .main-wrapper { padding-bottom: 0; }
+}

@@ -45,6 +45,7 @@
     *@
     
     @await RenderSectionAsync("Styles", required: false)
+    <link rel="stylesheet" href="~/css/assistant.css" asp-append-version="true" />
 </head>
 @* NEW: theme-paayo class is added for patients only *@
 <body class="app-body @(isPatient ? "theme-paayo" : "")">
@@ -199,11 +200,13 @@
 
     <partial name="_Toasts" />
     <partial name="_ConfirmModal" />
+    <partial name="_Assistant" />
     <div class="loading-overlay" id="loadingOverlay"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div></div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/assistant.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

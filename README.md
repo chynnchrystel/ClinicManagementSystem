@@ -19,6 +19,9 @@ weekly doctor schedules, appointments and consultation records, with role-based 
 cd ClinicManagementSystem
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "server=localhost;port=3306;database=paayo_clinic_db;user=root;password=<your password>"
 
+# Optional: let Google Gemini answer in the chat assistant (without a key it uses its built-in FAQ)
+dotnet user-secrets set "Assistant:GeminiApiKey" "<your key>"
+
 # 2. Run (migrations + demo data are applied automatically on first start)
 dotnet run --launch-profile http
 ```
@@ -83,6 +86,7 @@ Clinic Appointment System/
 * **Rescheduling** is done by staff, which sets the status to *Rescheduled* (a confirmed booking at a new time), or proposed by the doctor; a doctor's proposal stays *Pending* as *Awaiting patient confirmation* until the patient accepts it (then *Rescheduled*).
 * **Forgot password**: no e-mail service is part of the project, so in *Development* the reset link is shown on screen; in production it is not shown, and the log records only that a reset was requested.
 * **Patients and doctors with history are never hard-deleted** – they are deactivated/archived to protect medical records.
+* **Chat assistant**: gives booking help only, never medical advice. Health questions it recognizes are not sent to Gemini, and no patient records are ever sent. The free Gemini service is for demonstration only, not for a real clinic.
 * Clinic name, address and phone are placeholders (`appsettings.json` → `Clinic`).
 * All people and medical data in the seed and SQL scripts are fictional.
 

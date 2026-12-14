@@ -72,7 +72,7 @@ builder.Services.AddControllersWithViews(options =>
 });
 
 // ---------------------------------------------------------------------------
-// Rate limiting: stops the public contact form from being spammed.
+// Rate limiting: stops the public contact form and the chat assistant from being spammed.
 // Over the limit → 429 Too Many Requests (friendly error page).
 // ---------------------------------------------------------------------------
 builder.Services.AddRateLimiter(options =>
@@ -83,6 +83,11 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(RateLimitPolicies.ContactForm, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+
+    // Chat assistant (signed-in users): limit by account, so one user cannot use up the free Gemini quota.
+    options.AddPolicy(RateLimitPolicies.Assistant, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.Identity?.Name ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 // Application services (dependency injection)
@@ -95,6 +100,8 @@ builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<IUserContextService, UserContextService>();
 builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
+builder.Services.AddSingleton<IAssistantModel, GeminiAssistantModel>(); // FAQ only until Assistant:GeminiApiKey is set
+builder.Services.AddScoped<IAssistantService, AssistantService>();
 
 var app = builder.Build();
 
