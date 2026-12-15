@@ -234,9 +234,10 @@
                         var parts = ActivityIcon(log.Action).Split(' ');
                         <div class="activity-item">
                             <div class="activity-icon @parts[1]"><i class="bi @parts[0]"></i></div>
-                            <div class="small">
+                            <div class="small flex-grow-1" style="min-width:0">
                                 <div class="fw-semibold">@log.Action</div>
-                                <div class="text-muted" style="font-size:.72rem">@log.UserName · @log.Timestamp.ToString("MMM d, h:mm tt")</div>
+                                <div class="text-muted text-truncate" style="font-size:.72rem" title="@log.UserName">@log.UserName</div>
+                                <div class="text-muted" style="font-size:.72rem">@log.Timestamp.ToString("MMM d, h:mm tt")</div>
                             </div>
                         </div>
                     }
