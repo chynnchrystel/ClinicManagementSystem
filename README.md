@@ -72,10 +72,10 @@ Clinic Appointment System/
 | Document | File |
 |---|---|
 | Installation & configuration guide | [Docs/01_Installation_Guide.md](Docs/01_Installation_Guide.md) |
-| Software Requirements Specification (V1.1, current) | [Word](Docs/02_LhychiePlan_SRS.docx) / [Markdown](Docs/02_LhychiePlan_SRS.md) |
+| Software Requirements Specification (V1.1, current) | [Docs/02_LhychiePlan_SRS.docx](Docs/02_LhychiePlan_SRS.docx) / [Docs/02_LhychiePlan_SRS.md](Docs/02_LhychiePlan_SRS.md) |
 | Older SRS (superseded, for reference) | [Word](Docs/02_SRS_Paayo.docx) / [Markdown](Docs/02_SRS.md) |
 | Entity Relationship Diagram & data dictionary | [Docs/03_ERD_and_Database.md](Docs/03_ERD_and_Database.md) |
-| Test Plan TP-001 | [Docs/02_LhychiePlan_TestPlan.docx](Docs/02_LhychiePlan_TestPlan.docx) |
+| Test Plan TP-001 | [Docs/04_LhychiePlan_TestPlan.docx](Docs/04_LhychiePlan_TestPlan.docx) |
 | Test case document (with executed results) | [Docs/04_Test_Cases.md](Docs/04_Test_Cases.md) |
 | Raw output of the last test run | [Docs/test-run-output.txt](Docs/test-run-output.txt) |
 
