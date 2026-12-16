@@ -43,7 +43,7 @@
             </div>
             <div class="col-md-6">
                 <label asp-for="ContactNumber" class="form-label required"></label>
-                <input asp-for="ContactNumber" class="form-control" />
+                <input asp-for="ContactNumber" class="form-control" maxlength="11" inputmode="numeric" placeholder="09XXXXXXXXX" />
                 <span asp-validation-for="ContactNumber" class="text-danger"></span>
             </div>
             <div class="col-md-6">

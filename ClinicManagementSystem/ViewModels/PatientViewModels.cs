@@ -24,7 +24,8 @@ public class PatientFormViewModel : IValidatableObject
     [Required]
     public Gender? Gender { get; set; }
 
-    [Required, Phone, StringLength(20), Display(Name = "Contact Number")]
+    [Required, RegularExpression(@"^\d{1,11}$", ErrorMessage = "Contact number must contain numbers only and be at most 11 digits.")]
+    [Display(Name = "Contact Number")]
     public string ContactNumber { get; set; } = string.Empty;
 
     [EmailAddress, StringLength(120)]
@@ -36,7 +37,7 @@ public class PatientFormViewModel : IValidatableObject
     [StringLength(120), Display(Name = "Emergency Contact Name")]
     public string? EmergencyContactName { get; set; }
 
-    [Phone, StringLength(20), Display(Name = "Emergency Contact Number")]
+    [RegularExpression(@"^\d{1,11}$", ErrorMessage = "Emergency contact number must contain numbers only and be at most 11 digits."), Display(Name = "Emergency Contact Number")]
     public string? EmergencyContactNumber { get; set; }
 
     [Display(Name = "Account Status")]
@@ -84,7 +85,8 @@ public class PatientFormViewModel : IValidatableObject
 /// <summary>Fields a patient may change about themselves.</summary>
 public class PatientSelfProfileViewModel
 {
-    [Required, Phone, StringLength(20), Display(Name = "Contact Number")]
+    [Required, RegularExpression(@"^\d{1,11}$", ErrorMessage = "Contact number must contain numbers only and be at most 11 digits.")]
+    [Display(Name = "Contact Number")]
     public string ContactNumber { get; set; } = string.Empty;
 
     [StringLength(250)]
@@ -93,7 +95,7 @@ public class PatientSelfProfileViewModel
     [StringLength(120), Display(Name = "Emergency Contact Name")]
     public string? EmergencyContactName { get; set; }
 
-    [Phone, StringLength(20), Display(Name = "Emergency Contact Number")]
+    [RegularExpression(@"^\d{1,11}$", ErrorMessage = "Emergency contact number must contain numbers only and be at most 11 digits."), Display(Name = "Emergency Contact Number")]
     public string? EmergencyContactNumber { get; set; }
 }
 

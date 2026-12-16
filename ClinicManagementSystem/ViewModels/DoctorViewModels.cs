@@ -17,7 +17,7 @@ public class DoctorFormViewModel
     [Required, EmailAddress, StringLength(120)]
     public string Email { get; set; } = string.Empty;
 
-    [Required, Phone, StringLength(20), Display(Name = "Contact Number")]
+    [Required, RegularExpression(@"^\d{1,11}$", ErrorMessage = "Contact number must contain numbers only and be at most 11 digits."), Display(Name = "Contact Number")]
     public string ContactNumber { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Please select a specialization."), Display(Name = "Specialization")]

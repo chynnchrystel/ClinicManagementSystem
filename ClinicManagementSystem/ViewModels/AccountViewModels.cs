@@ -52,8 +52,7 @@ public class RegisterViewModel
     public Gender? Gender { get; set; }
 
     [Required(ErrorMessage = "Contact number is required.")]
-    [Phone(ErrorMessage = "Enter a valid contact number.")]
-    [StringLength(20, ErrorMessage = "Contact number can be at most {1} characters.")]
+    [RegularExpression(@"^\d{1,11}$", ErrorMessage = "Contact number must contain numbers only and be at most 11 digits.")]
     [Display(Name = "Contact Number")]
     public string ContactNumber { get; set; } = string.Empty;
 

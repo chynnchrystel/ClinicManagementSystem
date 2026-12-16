@@ -86,7 +86,7 @@
                                 <label asp-for="ContactNumber" class="form-label fw-semibold required"></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-telephone"></i></span>
-                                    <input asp-for="ContactNumber" class="form-control" placeholder="+63 9XX XXX XXXX" autocomplete="tel" />
+                                    <input asp-for="ContactNumber" class="form-control" maxlength="11" inputmode="numeric" placeholder="09XXXXXXXXX" autocomplete="tel" />
                                 </div>
                                 <span asp-validation-for="ContactNumber" class="text-danger"></span>
                             </div>
